@@ -104,12 +104,62 @@ publishable = [it for it in items if it.reviewed]  # 未审核条目在此被挡
 **扫描不能替代人工终审**：只覆盖已配置模式，图片文字/编码变体/新客户名均可能绕过
 （TM-003），发布前仍须逐篇人工复核。
 
+## 语法转换器（convert.py）
+
+> 依据：`docs/需求文档.md` 11.2「两个必须解决的坑」；`docs/设计文档.md` 5.4 格式转换。
+
+同步层的**第 ② 步**：把 Obsidian 专有语法转成标准 Markdown，只转换**目标已放行**的引用。
+纯字符串处理，不读文件系统；`route_map` / `image_map` 由上层构建后传入。
+
+### 支持的语法
+
+| 输入（Obsidian） | 输出（Markdown） | 条件 |
+|---|---|---|
+| `[[文章名]]` | `[文章名](/notes/xxx/)` | 文章名在 `route_map` |
+| `[[文章名\|显示文字]]` | `[显示文字](/notes/xxx/)` | 同上 |
+| `[[文章名#锚点]]` | `[文章名#锚点](/notes/xxx/#锚点)` | 同上；锚点 slug 化 |
+| `[[文章名#锚点\|显示文字]]` | `[显示文字](/notes/xxx/#锚点)` | 同上 |
+| `![[图片名.png]]` | `![](/img/图片名.png)` | 图片名在 `image_map` |
+| `[text](https://…)` | 原样保留 | 标准 Markdown，本模块不触碰 |
+
+- `route_map`：文章名 → 站点路由，**仅含已放行文章**（由 T08 判定结果构建）。
+- `image_map`：图片名 → 站点路径，**仅含已放行文章所引用的图片**。
+- 锚点 slug 规则：小写、空白转 `-`、去标点，保留中日韩字符与数字。
+
+### API
+
+```python
+from convert import convert_wikilinks, convert_images, convert_text
+
+r = convert_text(md, route_map, image_map)
+if not r.ok:            # r.errors 非空 = 存在死链/未收集图片
+    raise SystemExit("\n".join(r.errors))   # 发布中止，逼维护者修链
+print(r.text)
+```
+
+- `convert_wikilinks(text, route_map) -> ConvertResult`
+- `convert_images(text, image_map) -> ConvertResult`
+- `convert_text(text, route_map, image_map) -> ConvertResult`：串联图片 → wikilink
+- `ConvertResult`：`text`（转换后文本）、`errors`（可读错误元组）、`ok`（无错误）
+
+### 未放行目标报错，而非静默降级
+
+`[[未放行文章]]` **不会**被悄悄变成纯文字，而是记入 `errors` 并**保留原语法**，
+让构建/同步失败。理由（docs/设计文档.md 5.4 推荐策略）：
+
+- 静默降级 → 读者看到排版正常但断掉的导航，维护者收不到任何信号；
+- 构建失败 → 响亮且可恢复，代价只是修一条链，阻止一次不完整的发布。
+
+同一取向贯穿同步层：失效方向必须指向「漏发/报错」，而非「悄悄产出错误产物」。
+一条坏链报错**不阻止**同篇其他已放行链接的转换，便于一次修完。
+
 ## 测试
 
 ```bash
 C:/Python/Python313/python.exe -m pytest scripts/publish/test_manifest.py -v
 C:/Python/Python313/python.exe -m pytest scripts/publish/test_policy.py -v
 C:/Python/Python313/python.exe -m pytest scripts/publish/test_scanner.py -v
+C:/Python/Python313/python.exe -m pytest scripts/publish/test_convert.py -v
 ```
 
 > 注：派工单写的是 `manifest.test.py` / `policy.test.py`，但 pytest 会把带点的文件名当作包路径（`policy.test`）而收集失败（`ModuleNotFoundError: No module named 'policy'`）。故采用 pytest 标准命名 `test_manifest.py` / `test_policy.py`，语义等价。
