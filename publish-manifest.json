@@ -1,0 +1,23 @@
+{
+  "_comment": "发布清单（deny-by-default 唯一放行入口）。全部为合成示例数据，禁止写入真实主库内容。reviewed=false 的条目不得发布。",
+  "items": [
+    {
+      "source": "2_Wiki/概念/个人成长/示例学习笔记A.md",
+      "route": "/notes/sample-note-a/",
+      "type": "note",
+      "reviewed": true
+    },
+    {
+      "source": "10_Skill/示例学习笔记B.md",
+      "route": "/notes/sample-note-b/",
+      "type": "note",
+      "reviewed": true
+    },
+    {
+      "source": "7_项目/示例脱敏案例.md",
+      "route": "/work/sample-case/",
+      "type": "case",
+      "reviewed": false
+    }
+  ]
+}
