@@ -56,10 +56,40 @@ publishable = [it for it in items if it.reviewed]  # 未审核条目在此被挡
 - 校验失败抛 `ManifestError`，消息含**条目序号**（从 1 开始）与原因，便于定位。
 - 覆盖的错误情形：文件不存在、非法 JSON、顶层非对象、缺 `items`、空清单、条目缺字段、`type` 非法、`route` 不以 `/` 开头、`source` 为空、`reviewed` 非布尔。
 
+## 放行判定引擎（policy.py）
+
+> 依据：`docs/需求文档.md` 9.2 分级与默认值、9.3 三层防线之「① 同步层」；`docs/设计文档.md` 5.1 内容来源映射。
+
+同步层的**主防线**（对应威胁 TM-001 critical）：私有内容在同步阶段就被拦下，不落盘站点目录。
+
+`decide(source_rel_path, front_matter) -> Decision`，纯函数，不碰文件系统。
+
+### 判定顺序（短路）
+
+| 序 | 条件 | 结果 |
+|---|---|---|
+| ① | 源路径越界（绝对路径 / 盘符 / `..` 回溯 / 空） | 拒绝 |
+| ② | 目录默认私有且 front matter 无 `publish: true` | 拒绝 |
+| ③ | 目录默认公开候选但 front matter `publish: false` | 拒绝 |
+| ④ | 其余 | 放行 |
+
+### 目录默认值表
+
+| 目录前缀 | 默认 | 站点板块 |
+|---|---|---|
+| `2_Wiki/概念/个人成长/`、`10_Skill/` | 公开候选 | `/notes` |
+| `2_Wiki/概念/SAP知识/`、`2_Wiki/概念/项目运维/`、`7_项目/` | **私有** | `/work` |
+| 其他（含未来新增目录） | **私有** | — |
+
+**为什么危险区域用白名单而非黑名单**：黑名单的失效方向是「泄露」且不可撤回——新增目录、改名、大小写差异都会让私有内容静默落入公开集合；白名单（只有显式列为公开候选才可能放行）的失效方向是「漏发」，可恢复。
+
+`publish` 仅接受布尔 `true` / `false`；字符串 `"true"`、数字 `1` 等一律不视为放行，避免 YAML 式隐式真值陷阱。
+
 ## 测试
 
 ```bash
 C:/Python/Python313/python.exe -m pytest scripts/publish/test_manifest.py -v
+C:/Python/Python313/python.exe -m pytest scripts/publish/test_policy.py -v
 ```
 
-> 注：派工单写的是 `manifest.test.py`，但 pytest 会把带点的文件名当作包路径（`manifest.test`）而收集失败（`ModuleNotFoundError: No module named 'manifest'`）。故采用 pytest 标准命名 `test_manifest.py`，语义等价。
+> 注：派工单写的是 `manifest.test.py` / `policy.test.py`，但 pytest 会把带点的文件名当作包路径（`policy.test`）而收集失败（`ModuleNotFoundError: No module named 'policy'`）。故采用 pytest 标准命名 `test_manifest.py` / `test_policy.py`，语义等价。
