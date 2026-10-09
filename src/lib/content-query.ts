@@ -5,9 +5,9 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { CollectionName } from './content-types';
 
-/** 条目是否可公开渲染。 */
+/** 条目是否可公开渲染。私有（publish: false）与草稿（draft: true）均不进入公开产物。 */
 export function isPublic(entry: CollectionEntry<CollectionName>): boolean {
-	return entry.data.publish !== false;
+	return entry.data.publish !== false && entry.data.draft !== true;
 }
 
 /** 读取指定集合，过滤私有条目并按 date 倒序排列。 */

@@ -1,10 +1,61 @@
 ---
-// 站内搜索占位（需求文档 8.1 节 /search）。
-// TODO(T13): Pagefind 构建期静态索引接入后替换本页。
+// 站内全文搜索（需求文档 FR-N-04 / US-22）。
+// 索引由构建后置步骤 `pagefind --site dist` 生成（见 package.json 的 build 脚本），
+// 页面只加载本站自托管的 /pagefind/ 静态资源，浏览器侧查询，不请求第三方搜索服务
+// （设计文档 D8 / TM-012：不引第三方脚本）。
+// 搜索页本身无正文价值，用 data-pagefind-ignore 排除，避免污染索引。
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+// 站点可能部署在子路径下，bundle 路径跟随 BASE_URL。
+const bundle = `${import.meta.env.BASE_URL}pagefind/`.replace(/\/{2,}/g, '/');
+const bundlePath = `${bundle}pagefind-ui.js`;
+const stylesheetPath = `${bundle}pagefind-ui.css`;
 ---
 
-<BaseLayout title="搜索" description="站内搜索。">
-	<h1>搜索</h1>
-	<p>站内搜索尚未接入（T13）。当前为占位页面。</p>
+<BaseLayout title="搜索" description="站内全文搜索。">
+	<Fragment slot="head">
+		<link rel="stylesheet" href={stylesheetPath} />
+		<script is:inline src={bundlePath}></script>
+	</Fragment>
+
+	<div data-pagefind-ignore>
+		<h1>搜索</h1>
+		<div id="search"></div>
+		<noscript>
+			<p>
+				站内搜索需要启用 JavaScript。你也可以通过
+				<a href="/notes">学习记录</a>、<a href="/work">工作经历</a>、
+				<a href="/life">日常生活</a> 逐篇浏览。
+			</p>
+		</noscript>
+	</div>
+
+	<script is:inline define:vars={{ bundle }}>
+		// pagefind-ui.js 在本站自托管，PagefindUI 为全局构造函数（IIFE）。
+		// 中文化文案，并明确「无结果」提示（验收：输入关键词能出结果，无结果有提示）。
+		function initSearch() {
+			new window.PagefindUI({
+				element: '#search',
+				showSubResults: true,
+				translations: {
+					placeholder: '搜索…',
+					clear_search: '清除',
+					load_more: '加载更多结果',
+					search_label: '搜索本站',
+					filters_label: '筛选',
+					zero_results: '未找到与 [SEARCH_TERM] 相关的内容',
+					many_results: '共 [COUNT] 条结果，关键词 [SEARCH_TERM]',
+					one_result: '共 [COUNT] 条结果，关键词 [SEARCH_TERM]',
+					alt_search: '未找到与 [SEARCH_TERM] 相关的内容，改为显示 [DIFFERENT_TERM] 的结果',
+					search_suggestion: '未找到与 [SEARCH_TERM] 相关的内容，试试以下关键词：',
+					searching: '搜索 [SEARCH_TERM]…',
+				},
+			});
+		}
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', initSearch);
+		} else {
+			initSearch();
+		}
+	</script>
 </BaseLayout>

@@ -14,6 +14,12 @@ interface Props {
 
 const { title, description = SITE_DESCRIPTION } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+
+// canonical 与 RSS 的绝对 URL 基于环境级 site（astro.config.mjs），
+// 不把预览/测试域名固化为生产 canonical（设计文档 7.2 节）。
+// site 未配置时 Astro.site 为 undefined，此时跳过 canonical 与 feed 声明。
+const canonicalURL = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 ---
 
 <!doctype html>
@@ -26,7 +32,18 @@ const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={description} />
+		{canonicalURL && <link rel="canonical" href={canonicalURL.href} />}
+		{rssURL && (
+			<link
+				rel="alternate"
+				type="application/rss+xml"
+				title={`${SITE_NAME} RSS`}
+				href={rssURL.href}
+			/>
+		)}
 		<title>{pageTitle}</title>
+		<!-- 页面级 head 扩展（如搜索页的 Pagefind 资源） -->
+		<slot name="head" />
 	</head>
 	<body>
 		<header>

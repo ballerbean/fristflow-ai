@@ -1,5 +1,5 @@
 ---
-// 站点页脚：版权与站点说明占位。
+// 站点页脚：版权、站点说明与订阅入口占位。
 import { SITE_NAME } from '../lib/site-config';
 
 const year = new Date().getFullYear();
@@ -8,5 +8,8 @@ const year = new Date().getFullYear();
 <footer>
 	<p>
 		© {year} {SITE_NAME}
+	</p>
+	<p>
+		<a href="/rss.xml">RSS 订阅</a>
 	</p>
 </footer>
