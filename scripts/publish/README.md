@@ -85,11 +85,31 @@ publishable = [it for it in items if it.reviewed]  # 未审核条目在此被挡
 
 `publish` 仅接受布尔 `true` / `false`；字符串 `"true"`、数字 `1` 等一律不视为放行，避免 YAML 式隐式真值陷阱。
 
+## 敏感信息扫描器（scanner.py）
+
+> 依据：`docs/需求文档.md` 9.3 之「② 扫描层」；`docs/设计文档.md` 9.1 发布安全门。
+> 规则清单与新增规则方式见 `docs/敏感词规则.md`。
+
+放行判定之后的**第二道防线**，兜底误放行。按 `rules.json` 的正则黑名单匹配，
+命中即中止同步。
+
+- `load_rules(path) -> list[Rule]`：加载并编译规则集，失败抛 `RuleError`。
+- `scan_text(text, rules=None) -> list[Finding]`：返回命中列表。
+- `scan_file(path, rules=None) -> list[Finding]`：按 UTF-8 读取后扫描。
+- CLI：`scanner.py <文件> ...`，有命中打印脱敏摘要并返回退出码 **2**，无命中 **0**，用法错误 **1**。
+
+**脱敏铁律**：命中详情只输出「规则 id + 行号 + 截断上下文」，窗口内所有命中片段
+替换为 `[已屏蔽]`，绝不输出整行原文或敏感值明文（日志同样不可撤回）。
+
+**扫描不能替代人工终审**：只覆盖已配置模式，图片文字/编码变体/新客户名均可能绕过
+（TM-003），发布前仍须逐篇人工复核。
+
 ## 测试
 
 ```bash
 C:/Python/Python313/python.exe -m pytest scripts/publish/test_manifest.py -v
 C:/Python/Python313/python.exe -m pytest scripts/publish/test_policy.py -v
+C:/Python/Python313/python.exe -m pytest scripts/publish/test_scanner.py -v
 ```
 
 > 注：派工单写的是 `manifest.test.py` / `policy.test.py`，但 pytest 会把带点的文件名当作包路径（`policy.test`）而收集失败（`ModuleNotFoundError: No module named 'policy'`）。故采用 pytest 标准命名 `test_manifest.py` / `test_policy.py`，语义等价。
