@@ -1,0 +1,13 @@
+---
+// 错误页占位（需求文档 8.1 节 /404，US-06：提供返回首页入口）。
+// TODO(T14): 视觉样式待后续任务。
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="页面未找到" description="请求的页面不存在。">
+	<h1>404 — 页面未找到</h1>
+	<p>你访问的页面不存在或已移动。</p>
+	<p>
+		<a href="/">返回首页</a>
+	</p>
+</BaseLayout>

@@ -1,0 +1,29 @@
+---
+// 简历占位（需求文档 8.1 节 /resume）。
+// resume 集合条目按 date 倒序渲染正文；联系方式是否公开由负责人逐项选择（设计文档 5.1 节）。
+// TODO(T14): 简历分栏排版与打印样式待后续任务。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { render } from 'astro:content';
+import { getPublicEntries } from '../lib/content-query';
+import { COLLECTIONS } from '../lib/content-types';
+
+const entries = await getPublicEntries(COLLECTIONS.resume);
+const rendered = await Promise.all(
+	entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
+---
+
+<BaseLayout title="个人简历" description="个人简历。">
+	<h1>个人简历</h1>
+
+	{rendered.length === 0 ? (
+		<p>暂无公开的简历内容。</p>
+	) : (
+		rendered.map(({ entry, Content }) => (
+			<article>
+				<h2>{entry.data.title}</h2>
+				<Content />
+			</article>
+		))
+	)}
+</BaseLayout>

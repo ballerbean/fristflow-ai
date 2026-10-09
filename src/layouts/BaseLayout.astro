@@ -1,0 +1,41 @@
+---
+// 全站统一布局：html 骨架 + head 元信息 + 常驻导航 + main + 页脚。
+// 样式体系留待 T14，本任务只保证结构与语义正确。
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { SITE_NAME, SITE_DESCRIPTION } from '../lib/site-config';
+
+interface Props {
+	/** 页面标题；会与站点名拼接。首页传 undefined 时仅显示站点名。 */
+	title?: string;
+	/** 页面描述，缺省回退到站点一句话定位。 */
+	description?: string;
+}
+
+const { title, description = SITE_DESCRIPTION } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<!-- favicon 占位：T14 视觉体系落地后替换 -->
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content={description} />
+		<title>{pageTitle}</title>
+	</head>
+	<body>
+		<header>
+			<a href="/">{SITE_NAME}</a>
+			<SiteNav />
+		</header>
+		<main>
+			<slot />
+		</main>
+		<SiteFooter />
+	</body>
+</html>

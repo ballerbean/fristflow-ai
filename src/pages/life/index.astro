@@ -1,0 +1,31 @@
+---
+// 日常生活列表占位（需求文档 8.1 节 /life）。
+// TODO(T14): 相册与样式待后续任务。
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublicEntries } from '../../lib/content-query';
+import { COLLECTIONS } from '../../lib/content-types';
+
+const entries = await getPublicEntries(COLLECTIONS.life);
+---
+
+<BaseLayout title="日常生活" description="日常生活记录。">
+	<h1>日常生活</h1>
+
+	{entries.length === 0 ? (
+		<p>暂无公开的生活记录。</p>
+	) : (
+		<ul>
+			{entries.map((entry) => (
+				<li>
+					<h2>
+						<a href={`/life/${entry.id}/`}>{entry.data.title}</a>
+					</h2>
+					<time datetime={entry.data.date.toISOString()}>
+						{entry.data.date.toISOString().slice(0, 10)}
+					</time>
+					<p>{entry.data.summary}</p>
+				</li>
+			))}
+		</ul>
+	)}
+</BaseLayout>

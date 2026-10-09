@@ -1,0 +1,26 @@
+---
+// 顶部导航：全站常驻（需求文档 US-04）。
+// 当前路径由 Astro.url.pathname 推导，用于标记当前板块。
+import { NAV_ITEMS } from '../lib/site-config';
+
+const pathname = Astro.url.pathname;
+
+function isCurrent(href: string): boolean {
+	if (href === '/') return pathname === '/';
+	return pathname === href || pathname.startsWith(`${href}/`);
+}
+---
+
+<nav aria-label="站点导航">
+	<ul>
+		{
+			NAV_ITEMS.map((item) => (
+				<li>
+					<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+						{item.label}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>

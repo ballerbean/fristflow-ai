@@ -1,18 +1,27 @@
 ---
-// 占位首页：本阶段只验证骨架可构建、可访问，不实现业务信息架构（T04 负责）。
+// 首页占位：一句话定位 + 三个板块入口。
+// TODO(T14): 精选内容与近况需真实样式与排序策略；此处只验证路由与结构。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_DESCRIPTION } from '../lib/site-config';
+
+const sections = [
+	{ label: '工作经历 / 项目经历', href: '/work' },
+	{ label: '学习记录', href: '/notes' },
+	{ label: '日常生活', href: '/life' },
+];
 ---
 
-<html lang="zh-CN">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>my-site</title>
-	</head>
-	<body>
-		<h1>my-site</h1>
-		<p>个人门户站骨架：简历、工作案例、学习记录与生活记录的对外入口。</p>
-	</body>
-</html>
+<BaseLayout>
+	<h1>{SITE_DESCRIPTION}</h1>
+
+	<section aria-labelledby="sections-heading">
+		<h2 id="sections-heading">板块入口</h2>
+		<ul>
+			{sections.map((section) => (
+				<li>
+					<a href={section.href}>{section.label}</a>
+				</li>
+			))}
+		</ul>
+	</section>
+</BaseLayout>

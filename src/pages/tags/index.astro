@@ -1,0 +1,39 @@
+---
+// 标签聚合占位（需求文档 8.1 节 /tags）。
+// 跨集合汇总 tags 并去重；点击后跳转标签筛选页待 T14/后续任务实现，
+// 因此此处先渲染为纯文本，不产生死链。
+// TODO(T14): 标签详情页 /tags/<tag> 与样式待后续任务。
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublicEntries } from '../../lib/content-query';
+import { COLLECTIONS } from '../../lib/content-types';
+
+const groups = await Promise.all([
+	getPublicEntries(COLLECTIONS.notes),
+	getPublicEntries(COLLECTIONS.work),
+	getPublicEntries(COLLECTIONS.life),
+]);
+
+const tagCounts = new Map<string, number>();
+for (const entry of groups.flat()) {
+	for (const tag of entry.data.tags) {
+		tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+	}
+}
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout title="标签" description="按标签浏览全站内容。">
+	<h1>标签</h1>
+
+	{tags.length === 0 ? (
+		<p>暂无公开内容，因此没有标签。</p>
+	) : (
+		<ul>
+			{tags.map(([tag, count]) => (
+				<li>
+					{tag} <span>({count})</span>
+				</li>
+			))}
+		</ul>
+	)}
+</BaseLayout>
