@@ -1,0 +1,428 @@
+/*
+ * 全站样式基线（T14 响应式与无障碍基线）。
+ *
+ * 方案：纯 CSS + CSS 变量，不引 Tailwind（依赖树最小、无构建复杂度；
+ * 见 docs/样式规范.md 的选择理由）。
+ *
+ * 约定：
+ *   - 颜色/间距/字号/圆角一律走本文件顶部的设计令牌，页面与组件不得硬编码色值。
+ *   - 亮色为默认；深色有两处来源——系统偏好与手动 data-theme（见「主题切换」）。
+ *   - 色彩对比度满足 WCAG AA（正文 ≥ 4.5:1），系统字体栈，不引外部 Web Font。
+ */
+
+/* ==========================================================================
+   1. 设计令牌（Design Tokens）
+   ========================================================================== */
+
+:root {
+	/* 颜色 —— 亮色主题 */
+	--color-bg: #ffffff;
+	--color-surface: #f6f6f7;
+	--color-text: #1a1a1a;
+	--color-text-muted: #5c5c66;
+	--color-border: #e2e2e6;
+	--color-accent: #1a5fb4;
+	--color-accent-hover: #164e93;
+	--color-focus: #1a5fb4;
+	--color-selection: #cfe0fb;
+
+	/* 间距刻度（4px 基准） */
+	--space-2xs: 0.25rem;
+	--space-xs: 0.5rem;
+	--space-sm: 0.75rem;
+	--space-md: 1rem;
+	--space-lg: 1.5rem;
+	--space-xl: 2.5rem;
+	--space-2xl: 4rem;
+
+	/* 字号刻度 */
+	--text-sm: 0.875rem;
+	--text-base: 1rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.375rem;
+	--text-2xl: 1.75rem;
+	--text-3xl: 2rem;
+
+	/* 行高 */
+	--leading-tight: 1.25;
+	--leading-normal: 1.7;
+
+	/* 圆角 */
+	--radius-sm: 4px;
+	--radius-md: 8px;
+	--radius-full: 999px;
+
+	/* 字体栈 —— 系统字体，含中文回退，不引外部 CDN */
+	--font-sans:
+		system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
+		'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+	--font-mono:
+		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+	/* 布局 */
+	--layout-max: 48rem;
+	--layout-pad: var(--space-md);
+
+	/* 主题切换的过渡（被 prefers-reduced-motion 关闭） */
+	--theme-transition: 120ms ease;
+
+	/* 让原生控件/滚动条跟随主题 */
+	color-scheme: light;
+}
+
+/* 深色主题 —— 手动指定优先于系统偏好 */
+:root[data-theme='dark'] {
+	--color-bg: #14161a;
+	--color-surface: #1c1f24;
+	--color-text: #e8e8ea;
+	--color-text-muted: #a3a7b0;
+	--color-border: #2c3037;
+	--color-accent: #6ea8fe;
+	--color-accent-hover: #94bcff;
+	--color-focus: #6ea8fe;
+	--color-selection: #2a3a55;
+	color-scheme: dark;
+}
+
+/* 深色主题 —— 跟随系统；:not([data-theme='light']) 保证手动选亮色时不被打回 */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--color-bg: #14161a;
+		--color-surface: #1c1f24;
+		--color-text: #e8e8ea;
+		--color-text-muted: #a3a7b0;
+		--color-border: #2c3037;
+		--color-accent: #6ea8fe;
+		--color-accent-hover: #94bcff;
+		--color-focus: #6ea8fe;
+		--color-selection: #2a3a55;
+		color-scheme: dark;
+	}
+}
+
+/* ==========================================================================
+   2. 基础重置与元素样式
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	/* 锚点跳转与 skip link 定位的平滑滚动由 reduced-motion 关闭 */
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-bg);
+	color: var(--color-text);
+	font-family: var(--font-sans);
+	font-size: var(--text-base);
+	line-height: var(--leading-normal);
+	/* 长 URL/英文单词在窄屏换行，避免撑出横向滚动 */
+	overflow-wrap: break-word;
+	transition:
+		background-color var(--theme-transition),
+		color var(--theme-transition);
+}
+
+/* 内容容器：正文宽度上限 + 居中；header/footer 的边框仍铺满整行 */
+.container {
+	width: 100%;
+	max-width: var(--layout-max);
+	margin-inline: auto;
+	padding-inline: var(--layout-pad);
+}
+
+/* 链接：始终带下划线，保证不依赖颜色也可辨识 */
+a {
+	color: var(--color-accent);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+a:hover {
+	color: var(--color-accent-hover);
+}
+
+/* 键盘焦点：统一可见的 focus 样式 */
+:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+	border-radius: var(--radius-sm);
+}
+
+/* 标题层级与间距（h1→h2→h3 由页面结构保证，这里只管视觉） */
+h1,
+h2,
+h3,
+h4 {
+	line-height: var(--leading-tight);
+	margin-block: var(--space-xl) var(--space-sm);
+}
+
+h1 {
+	font-size: var(--text-3xl);
+	margin-block-start: var(--space-lg);
+}
+
+h2 {
+	font-size: var(--text-2xl);
+}
+
+h3 {
+	font-size: var(--text-xl);
+}
+
+p,
+ul,
+ol,
+figure,
+pre,
+table {
+	margin-block: var(--space-md);
+}
+
+/* 图片自适应：任何视口下不超过容器宽度 */
+img,
+picture,
+video,
+svg {
+	max-width: 100%;
+	height: auto;
+}
+
+code,
+pre {
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+}
+
+code {
+	background-color: var(--color-surface);
+	padding: 0.1em 0.35em;
+	border-radius: var(--radius-sm);
+}
+
+pre {
+	background-color: var(--color-surface);
+	padding: var(--space-md);
+	border-radius: var(--radius-md);
+	overflow-x: auto;
+}
+
+pre code {
+	background: none;
+	padding: 0;
+}
+
+hr {
+	border: 0;
+	border-top: 1px solid var(--color-border);
+	margin-block: var(--space-xl);
+}
+
+blockquote {
+	margin-inline: 0;
+	padding-inline-start: var(--space-md);
+	border-inline-start: 3px solid var(--color-border);
+	color: var(--color-text-muted);
+}
+
+::selection {
+	background-color: var(--color-selection);
+}
+
+/* ==========================================================================
+   3. 站点骨架：header / main / footer
+   ========================================================================== */
+
+.site-header {
+	border-bottom: 1px solid var(--color-border);
+}
+
+.site-header__inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-xs) var(--space-lg);
+	padding-block: var(--space-sm);
+}
+
+.site-brand {
+	font-size: var(--text-lg);
+	font-weight: 600;
+	color: var(--color-text);
+	text-decoration: none;
+}
+
+/* 导航：允许换行，窄屏折成多行而不产生横向滚动 */
+.site-nav ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs) var(--space-md);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.site-nav a {
+	color: var(--color-text-muted);
+	text-decoration: none;
+}
+
+.site-nav a:hover {
+	color: var(--color-text);
+}
+
+.site-nav a[aria-current='page'] {
+	color: var(--color-text);
+	font-weight: 600;
+}
+
+/* main 由 skip link 以 tabindex="-1" 聚焦，去掉其聚焦描边（非交互目标） */
+main:focus {
+	outline: none;
+}
+
+main {
+	padding-block: var(--space-lg) var(--space-2xl);
+}
+
+.site-footer {
+	border-top: 1px solid var(--color-border);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.site-footer__inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-xs) var(--space-lg);
+	padding-block: var(--space-lg);
+}
+
+.site-footer ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs) var(--space-md);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.site-footer p {
+	margin: 0;
+}
+
+/* ==========================================================================
+   4. 主题切换按钮
+   ========================================================================== */
+
+.theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2xs);
+	min-width: 2.25rem;
+	min-height: 2.25rem;
+	padding: var(--space-2xs) var(--space-xs);
+	background-color: transparent;
+	color: var(--color-text-muted);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-full);
+	font: inherit;
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.theme-toggle:hover {
+	color: var(--color-text);
+	border-color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   5. 跳转链接「跳到主内容」
+   ========================================================================== */
+
+.skip-link {
+	position: absolute;
+	top: 0;
+	left: var(--space-md);
+	z-index: 10;
+	padding: var(--space-xs) var(--space-md);
+	background-color: var(--color-bg);
+	color: var(--color-accent);
+	border: 1px solid var(--color-border);
+	border-radius: 0 0 var(--radius-md) var(--radius-md);
+	/* 默认移出视口，键盘聚焦时落回可见 */
+	transform: translateY(-120%);
+}
+
+.skip-link:focus {
+	transform: translateY(0);
+}
+
+/* ==========================================================================
+   6. 内容列表（列表页卡片位）
+   ========================================================================== */
+
+.post-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.post-list li {
+	padding-block: var(--space-md);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.post-list h2 {
+	margin: 0;
+	font-size: var(--text-xl);
+}
+
+.post-list time {
+	display: block;
+	margin-block-start: var(--space-2xs);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.post-list p {
+	margin-block: var(--space-xs) 0;
+}
+
+/* 文章头部：标题 + 时间 */
+.post-header time {
+	display: block;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/* 404 等错误页：与全局同一套令牌，仅留出呼吸空间 */
+.error-page {
+	max-width: 34rem;
+	padding-block-start: var(--space-xl);
+}
+
+/* ==========================================================================
+   7. 无障碍：尊重「减少动态效果」
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

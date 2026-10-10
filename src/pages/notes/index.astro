@@ -14,7 +14,7 @@ const entries = await getPublicEntries(COLLECTIONS.notes);
 	{entries.length === 0 ? (
 		<p>暂无公开的学习记录。</p>
 	) : (
-		<ul>
+		<ul class="post-list">
 			{entries.map((entry) => (
 				<li>
 					<h2>

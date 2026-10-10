@@ -15,7 +15,7 @@ const entries = await getPublicEntries(COLLECTIONS.work);
 	{entries.length === 0 ? (
 		<p>暂无可公开的项目案例（工作类内容默认私有，需逐篇人工放行）。</p>
 	) : (
-		<ul>
+		<ul class="post-list">
 			{entries.map((entry) => (
 				<li>
 					<h2>
