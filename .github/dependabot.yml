@@ -1,0 +1,64 @@
+# Dependabot 依赖更新配置
+#
+# 设计依据：docs/设计文档.md 第 9.3 节「Dependabot + npm audit 纳入 CI」，
+# 对应 TM-004（供应链攻击：安装被投毒的依赖）。
+#
+# 策略说明：
+#   - 周更而非日更：单人项目，日更会产生大量 PR 噪音反而降低审查质量。
+#   - 分组更新：把同类依赖合并进一个 PR，避免每个小版本单独占一个 PR。
+#   - 限制并发 PR 数：防止依赖更新 PR 淹没内容与功能 PR。
+#   - 更新 PR 仍须过 CI（npm ci + npm run check + 构建 + 发布测试），
+#     lockfile 变更会被 CI 强制验证，不会绕过质量门。
+#
+# 注意：Dependabot 自身开 PR 时，其触发的 workflow 同样受 ci.yml 的
+# 最小 permissions 约束，不会获得写权限（TM-009）。
+
+version: 2
+updates:
+  # ---------- npm 依赖 ----------
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      # 遵循仓库提交信息规范：<类型>: <描述>
+      prefix: '工程基线'
+      include: scope
+    groups:
+      # 开发依赖合并更新；生产依赖单独开 PR，便于逐项评估供应链面。
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # Astro 生态相关包一并更新，避免版本错配。
+      astro:
+        patterns:
+          - astro
+          - '@astrojs/*'
+
+  # ---------- Python 依赖 ----------
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: '工程基线'
+      include: scope
+    groups:
+      # requirements-dev.txt 与 requirements.txt 一并纳入检查。
+      python-deps:
+        patterns:
+          - '*'
