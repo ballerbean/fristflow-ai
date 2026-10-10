@@ -40,7 +40,10 @@ htmlcov/
 # data/ 存放本地素材、草稿、导出中间产物，一律不纳入 git
 data/
 # 发布流水线的隔离导出目录（设计文档 5.3 节：staging）
+# 同步脚本 sync.py 的 --out 产物；两种命名都忽略，防止误提交未放行内容。
 staging/
+.staging/
+dist-staging/
 
 # ---------- 测试与浏览器产物 ----------
 playwright-report/
