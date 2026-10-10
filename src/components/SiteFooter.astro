@@ -1,14 +1,23 @@
 ---
-// 站点页脚：版权、站点说明与订阅入口占位。
-import { SITE_NAME } from '../lib/site-config';
+// 站点页脚：版权、作者与社交链接、订阅入口占位。
+import { site } from '../site.config';
 
 const year = new Date().getFullYear();
 ---
 
 <footer>
 	<p>
-		© {year} {SITE_NAME}
+		© {year} {site.author.name}
 	</p>
+	<ul>
+		{
+			site.author.social.map((link) => (
+				<li>
+					<a href={link.href} rel="noopener">{link.label}</a>
+				</li>
+			))
+		}
+	</ul>
 	<p>
 		<a href="/rss.xml">RSS 订阅</a>
 	</p>

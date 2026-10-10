@@ -2,7 +2,7 @@
 // 首页占位：一句话定位 + 三个板块入口。
 // TODO(T14): 精选内容与近况需真实样式与排序策略；此处只验证路由与结构。
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE_DESCRIPTION } from '../lib/site-config';
+import { site } from '../site.config';
 
 const sections = [
 	{ label: '工作经历 / 项目经历', href: '/work' },
@@ -12,7 +12,7 @@ const sections = [
 ---
 
 <BaseLayout>
-	<h1>{SITE_DESCRIPTION}</h1>
+	<h1>{site.description}</h1>
 
 	<section aria-labelledby="sections-heading">
 		<h2 id="sections-heading">板块入口</h2>

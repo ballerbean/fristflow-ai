@@ -8,7 +8,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { getPublicEntries } from '../lib/content-query';
 import { COLLECTIONS, type CollectionName } from '../lib/content-types';
-import { SITE_NAME, SITE_DESCRIPTION } from '../lib/site-config';
+import { site } from '../site.config';
 
 /** 集合 → 站点 URL 前缀，与各详情页路由（src/pages/<name>/[...slug].astro）一致。 */
 const COLLECTION_PATHS: Record<CollectionName, string> = {
@@ -42,8 +42,8 @@ export async function GET(context: APIContext) {
 		}));
 
 	return rss({
-		title: SITE_NAME,
-		description: SITE_DESCRIPTION,
+		title: site.title,
+		description: site.description,
 		site: context.site!,
 		items,
 	});

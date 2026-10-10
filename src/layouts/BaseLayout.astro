@@ -3,7 +3,7 @@
 // 样式体系留待 T14，本任务只保证结构与语义正确。
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import { SITE_NAME, SITE_DESCRIPTION } from '../lib/site-config';
+import { site } from '../site.config';
 
 interface Props {
 	/** 页面标题；会与站点名拼接。首页传 undefined 时仅显示站点名。 */
@@ -12,8 +12,8 @@ interface Props {
 	description?: string;
 }
 
-const { title, description = SITE_DESCRIPTION } = Astro.props;
-const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+const { title, description = site.description } = Astro.props;
+const pageTitle = title ? `${title} | ${site.title}` : site.title;
 
 // canonical 与 RSS 的绝对 URL 基于环境级 site（astro.config.mjs），
 // 不把预览/测试域名固化为生产 canonical（设计文档 7.2 节）。
@@ -23,7 +23,7 @@ const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={site.defaultLocale}>
 	<head>
 		<meta charset="utf-8" />
 		<!-- favicon 占位：T14 视觉体系落地后替换 -->
@@ -32,12 +32,13 @@ const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={description} />
+		<meta name="author" content={site.author.name} />
 		{canonicalURL && <link rel="canonical" href={canonicalURL.href} />}
 		{rssURL && (
 			<link
 				rel="alternate"
 				type="application/rss+xml"
-				title={`${SITE_NAME} RSS`}
+				title={`${site.title} RSS`}
 				href={rssURL.href}
 			/>
 		)}
@@ -47,7 +48,7 @@ const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 	</head>
 	<body>
 		<header>
-			<a href="/">{SITE_NAME}</a>
+			<a href="/">{site.title}</a>
 			<SiteNav />
 		</header>
 		<main>
