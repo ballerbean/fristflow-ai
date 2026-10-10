@@ -19,11 +19,7 @@ const COLLECTION_PATHS: Record<CollectionName, string> = {
 };
 
 /** 订阅流纳入的集合（不含 resume）。 */
-const FEED_COLLECTIONS: CollectionName[] = [
-	COLLECTIONS.notes,
-	COLLECTIONS.work,
-	COLLECTIONS.life,
-];
+const FEED_COLLECTIONS: CollectionName[] = [COLLECTIONS.notes, COLLECTIONS.work, COLLECTIONS.life];
 
 export async function GET(context: APIContext) {
 	const groups = await Promise.all(FEED_COLLECTIONS.map((name) => getPublicEntries(name)));

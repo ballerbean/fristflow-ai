@@ -54,8 +54,7 @@ export interface SiteConfig {
 export const site: SiteConfig = {
 	url: import.meta.env.SITE ?? FALLBACK_URL,
 	title: 'my-site',
-	description:
-		'为已有的 Obsidian 知识库开一扇对外的窗：简历、工作项目、学习记录与生活记录。',
+	description: '为已有的 Obsidian 知识库开一扇对外的窗：简历、工作项目、学习记录与生活记录。',
 	author: {
 		name: '站长',
 		email: PLACEHOLDER_EMAIL,

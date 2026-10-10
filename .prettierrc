@@ -1,0 +1,23 @@
+{
+	"singleQuote": true,
+	"semi": true,
+	"printWidth": 100,
+	"useTabs": true,
+	"trailingComma": "all",
+	"endOfLine": "lf",
+	"plugins": ["prettier-plugin-astro"],
+	"overrides": [
+		{
+			"files": "*.astro",
+			"options": {
+				"parser": "astro"
+			}
+		},
+		{
+			"files": ["*.json", "*.jsonc"],
+			"options": {
+				"useTabs": false
+			}
+		}
+	]
+}

@@ -1,0 +1,37 @@
+# Prettier 忽略清单
+# 设计依据：docs/设计文档.md 12 节（CI 的 lint / typecheck 必需检查）
+
+# ---------- 依赖与构建产物 ----------
+node_modules/
+dist/
+.astro/
+.output/
+.vercel/
+.wrangler/
+
+# ---------- 本地数据与隔离导出目录 ----------
+# data/ 为本地素材；staging/ 为发布流水线的隔离导出目录（设计文档 5.3 节）。
+data/
+staging/
+.staging/
+dist-staging/
+
+# ---------- 机器生成，不参与人工格式审查 ----------
+package-lock.json
+
+# ---------- 内容 Markdown ----------
+# src/content/ 下的文章由发布脚本从 Obsidian 主库单向同步生成，
+# 其格式归主库所有；Prettier 若改写会与同步流水线产生伪差异。
+# docs/ 与 README 为人工散文，同样不做强制排版。
+**/*.md
+
+# ---------- 测试基准数据 ----------
+# fixtures 是同步脚本的黄金样本，改写会破坏断言，必须保持原样。
+tests/fixtures/
+
+# ---------- 工具与编辑器状态 ----------
+.vscode/
+.kanban/
+
+# ---------- 静态资源 ----------
+public/

@@ -24,14 +24,15 @@ const stylesheetPath = `${bundle}pagefind-ui.css`;
 		<noscript>
 			<p>
 				站内搜索需要启用 JavaScript。你也可以通过
-				<a href="/notes">学习记录</a>、<a href="/work">工作经历</a>、
-				<a href="/life">日常生活</a> 逐篇浏览。
+				<a href="/notes">学习记录</a>、<a href="/work">工作经历</a>、<a href="/life">日常生活</a>{' '}
+				逐篇浏览。
 			</p>
 		</noscript>
 	</div>
 
-	<script is:inline define:vars={{ bundle }}>
+	<script is:inline>
 		// pagefind-ui.js 在本站自托管，PagefindUI 为全局构造函数（IIFE）。
+		// 资源路径已由上面的 link/script 标签解析（含 BASE_URL），此处无需再注入。
 		// 中文化文案，并明确「无结果」提示（验收：输入关键词能出结果，无结果有提示）。
 		function initSearch() {
 			new window.PagefindUI({

@@ -1,20 +1,21 @@
 ---
 // 学习记录详情占位（需求文档 8.1 节 /notes/<slug>）。
 // TODO(T14): 目录、上一篇/下一篇与样式待后续任务。
-import type { GetStaticPaths } from 'astro';
+import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
 
-export const getStaticPaths: GetStaticPaths = async () => {
+export async function getStaticPaths() {
 	const entries = await getPublicEntries(COLLECTIONS.notes);
 	return entries.map((entry) => ({
 		params: { slug: entry.id },
 		props: { entry },
 	}));
-};
+}
 
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
