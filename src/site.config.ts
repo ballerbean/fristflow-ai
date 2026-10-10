@@ -11,9 +11,9 @@ const FALLBACK_URL = 'http://localhost:4321';
 /** 公开邮箱占位，禁止写入真实个人联系方式（用 example.com 保留域）。 */
 const PLACEHOLDER_EMAIL = 'you@example.com';
 
-/** 社交链接占位：href 用 example.com 保留域，后续替换为真实主页。 */
-const PLACEHOLDER_SOCIAL = [
-	{ label: 'GitHub', href: 'https://github.com/example' },
+/** 社交链接。GitHub 为站长真实主页，其余为占位（href 用 example.com 保留域）。 */
+const SOCIAL_LINKS = [
+	{ label: 'GitHub', href: 'https://github.com/ballerbean' },
 	{ label: 'X', href: 'https://x.com/example' },
 ] as const;
 
@@ -58,7 +58,7 @@ export const site: SiteConfig = {
 	author: {
 		name: '站长',
 		email: PLACEHOLDER_EMAIL,
-		social: PLACEHOLDER_SOCIAL,
+		social: SOCIAL_LINKS,
 	},
 	nav: [
 		{ label: '首页', href: '/' },
