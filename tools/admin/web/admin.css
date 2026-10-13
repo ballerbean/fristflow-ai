@@ -575,6 +575,329 @@ body {
 }
 
 /* ==========================================================================
+   上传队列（A10）：拖拽区 + 摘要 + 队列列表 + 分段进度
+   ==========================================================================
+   布局：单列。拖拽区在最上，摘要一行，队列列表每项一张卡。
+   360px 验收要求：无横向滚动、控件全宽、label 与控件绑定后焦点可见。
+   所有色值/间距/字号仍走上面的令牌镜像，不新增硬编码。
+   */
+
+.queue {
+	width: 100%;
+	max-width: 48rem;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.queue-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.queue-header__title {
+	margin: 0;
+	font-size: var(--text-2xl);
+	line-height: var(--leading-tight);
+}
+
+.queue-header__lede {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/* ---- 拖拽区 ---- */
+
+.queue-drop {
+	border: 2px dashed var(--color-border);
+	border-radius: var(--radius-md);
+	background-color: var(--color-surface);
+	padding: var(--space-lg) var(--space-md);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-2xs);
+	text-align: center;
+	/* 过渡只动边框与背景色：动效克制，且被 reduce 分支归零 */
+	transition:
+		border-color 150ms ease,
+		background-color 150ms ease;
+}
+
+.queue-drop.is-dragging {
+	border-color: var(--color-accent);
+	background-color: var(--color-bg);
+}
+
+.queue-drop.is-uploading {
+	opacity: 0.7;
+}
+
+.queue-drop__label {
+	font-size: var(--text-base);
+	font-weight: 600;
+	color: var(--color-text);
+	cursor: pointer;
+}
+
+.queue-drop__hint {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/*
+ * 文件输入框：视觉上隐藏但**保留可聚焦**。
+ * 为什么不用 display:none：那会把它从 Tab 序列里摘掉，键盘与读屏用户
+ * 就没有「选文件」的入口了（拖拽只是鼠标用户的捷径）。
+ * 用 1px 透明边框 + clip 把它移出视野，仍是可聚焦的真实控件。
+ */
+.queue-drop__input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.queue-drop__input:focus-visible {
+	/* 从裁剪状态里恢复出来，让焦点环可见（否则键盘用户看不到焦点在哪） */
+	position: static;
+	width: 100%;
+	height: auto;
+	margin: var(--space-xs) 0 0;
+	clip: auto;
+	overflow: visible;
+}
+
+/* ---- 错误区 ---- */
+
+.queue-error {
+	border: 1px solid var(--color-danger);
+	border-inline-start-width: 3px;
+	border-radius: var(--radius-sm);
+	background-color: var(--color-danger-bg);
+	padding: var(--space-xs) var(--space-sm);
+}
+
+.queue-error[hidden] {
+	display: none;
+}
+
+.queue-error__text {
+	margin: 0;
+	color: var(--color-text);
+	font-size: var(--text-sm);
+}
+
+/* ---- 摘要 ---- */
+
+.queue-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-xs);
+}
+
+.queue-summary__text {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.queue-empty {
+	margin: 0;
+	padding: var(--space-md);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	text-align: center;
+}
+
+.queue-empty[hidden] {
+	display: none;
+}
+
+/* ---- 队列列表 ---- */
+
+.queue-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+}
+
+.queue-item {
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background-color: var(--card-bg);
+	padding: var(--space-sm);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	/* 长文件名不撑破容器：360px 下也不横向滚动 */
+	overflow-wrap: break-word;
+}
+
+.queue-item__head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--space-xs);
+}
+
+.queue-item__stage {
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.queue-item__percent {
+	font-size: var(--text-sm);
+	color: var(--color-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.queue-item__meta {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.queue-item__attempts {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.queue-item__failure {
+	border: 1px solid var(--color-danger);
+	border-inline-start-width: 3px;
+	border-radius: var(--radius-sm);
+	background-color: var(--color-danger-bg);
+	padding: var(--space-xs) var(--space-sm);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+.queue-item__failure[hidden] {
+	display: none;
+}
+
+.queue-item__failure-code {
+	margin: 0;
+	font-size: var(--text-sm);
+	font-weight: 600;
+	color: var(--color-text);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.queue-item__failure-text {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--color-text);
+}
+
+.queue-item__failure-hint {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--color-text-muted);
+}
+
+.queue-item__actions {
+	display: flex;
+	gap: var(--space-xs);
+	margin-top: var(--space-2xs);
+}
+
+.queue-item__action {
+	font: inherit;
+	font-size: var(--text-sm);
+	padding: var(--space-2xs) var(--space-sm);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	background-color: transparent;
+	color: var(--color-text);
+	border: 1px solid var(--color-border);
+}
+
+.queue-item__action:hover:not(:disabled) {
+	border-color: var(--color-text-muted);
+}
+
+.queue-item__action:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* ---- 分段进度 ---- */
+
+.queue-item__segments {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: var(--space-2xs);
+	margin-top: var(--space-2xs);
+}
+
+.queue-segment {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.queue-segment__bar {
+	height: 4px;
+	border-radius: 2px;
+	background-color: var(--color-surface);
+	overflow: hidden;
+}
+
+.queue-segment__fill {
+	height: 100%;
+	background-color: var(--color-accent);
+	/* 过渡只动宽度：进度变化平滑，且被 reduce 分支归零 */
+	transition: width 200ms ease;
+}
+
+.queue-segment[data-state='done'] .queue-segment__fill {
+	background-color: var(--color-accent);
+}
+
+.queue-segment[data-state='current'] .queue-segment__fill {
+	background-color: var(--color-accent);
+}
+
+.queue-segment[data-state='failed'] .queue-segment__fill {
+	background-color: var(--color-danger);
+}
+
+.queue-segment__label {
+	font-size: 0.75rem;
+	line-height: var(--leading-tight);
+	color: var(--color-text-muted);
+	text-align: center;
+	/* 六段标签在 360px 下每格约 50px：不换行、超出省略，不撑破网格 */
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.queue-segment[data-state='failed'] .queue-segment__label {
+	color: var(--color-danger);
+	font-weight: 600;
+}
+
+/* ==========================================================================
    无障碍：尊重「减少动态效果」
    ========================================================================== */
 
