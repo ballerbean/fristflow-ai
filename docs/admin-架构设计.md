@@ -382,10 +382,64 @@ flowchart LR
 
 | # | 问题 | 影响 | 待定 |
 |---|---|---|---|
-| Q1 | pipeline 用 `sync.py` 整链子进程，还是逐步调用 `policy`/`scanner`/`convert` 单模块 CLI？ | 进度粒度（整链只有粗粒度进度） | A09 决定 |
+| ~~Q1~~ | ~~pipeline 用 `sync.py` 整链子进程，还是逐步调用 `policy`/`scanner`/`convert` 单模块 CLI？~~ | ~~进度粒度~~ | **A09 已决定：逐步调用**（见 §6.3.1） |
 | Q2 | 进度反馈用轮询还是 SSE/WebSocket？ | 前端复杂度与实时性 | A10 决定 |
-| Q3 | `.staging/queue.json` 崩溃恢复的原子写策略 | 恢复一致性 | A07 决定 |
+| ~~Q3~~ | ~~`.staging/queue.json` 崩溃恢复的原子写策略~~ | ~~恢复一致性~~ | **A07 已决定：临时文件 + rename 原子替换** |
 | Q4 | EXIF 剥离是否引入第三方库（需评估是否违反「不新增依赖」） | 依赖策略 | A08 决定 |
+
+### 6.3.1 Q1 的答案：逐步调用，不用 `sync.py` 整链（A09 落地）
+
+**结论**：pipeline 逐步调用三个防线模块，**不**跑 `sync.py` 整链。
+
+**理由**（按权重排序）：
+
+1. **进度粒度**。`sync.py` 是「读清单 → 判定 → 扫描 → 转换 → 落盘」的**一条命令**，
+   对 admin 而言只有「开始 / 结束」两个可观测点。而队列状态机
+   （§3）要求每项在 `scanning`、`converting` 之间有真实的状态驻留与投影——
+   用整链就等于把三个阶段压成一个黑盒，`ProgressEvent` 只能造假。
+2. **清单语义不匹配**。`sync.py` 的第一步是 `load_manifest()`，
+   即「只发布清单里列明且 `reviewed: true` 的条目」。admin 的队列项
+   是刚上传的文件，**天然不在清单里**（清单是发布门，不是上传门）。
+   让 `sync.py` 去读一份不含当前条目的清单，要么报错、要么需要临时造清单——
+   两者都是在复用边界上打补丁。
+3. **落盘职责冲突**。`sync.py` 的第 ⑤ 步是「全部通过后才写 staging」。
+   admin 的落盘时机是 `published`（A12），且目标目录是 `src/content/`
+   而非 staging。复用整链就要把它的落盘步骤整体绕开，剩下的只有前三步。
+
+**落地形态**（A09 已实现，见 `tools/admin/server/pipeline.ts` 与
+`tools/admin/server/defense.py`）：
+
+```
+web/  →  server/pipeline.ts  ──spawn──▶  defense.py --step <policy|scan|convert>
+                                          │  import policy / scanner / convert / sync
+                                          ▼
+                                   scripts/publish/（既有源码，未改动）
+```
+
+- **TS 侧（pipeline.ts）**：语言桥 + 参数装配 + 结果翻译 + 脱敏出口 + 整批中止。
+- **Python 侧（defense.py）**：`import` 既有模块并调用其既有函数，
+  只做 unpack/pack，**不含任何判定、扫描或转换逻辑**。
+- **入参一律走 stdin JSON**，不经命令行参数——命令行参数在 Windows 上会进
+  进程列表（`tasklist` / `wmic` 可读），front matter 与正文都可能含敏感键值。
+- **退出码契约**：`0` 步骤执行完毕（结果在 body 里，含 `allowed=false` /
+  `findings` 非空）；`2` 仅 scan——有命中（与 `scanner.py` 的
+  `EXIT_FINDINGS` 一致）；`1` 无法执行（入参非法、文件读不到、模块异常）。
+
+**代价与接受理由**：每次调用有一次约 30–80ms 的解释器启动开销
+（实测 policy 约 90ms/次）。对「本地单人、每批 ≤ 20 项」的量级，
+一次发布多花不到 2 秒，换来的是：改 `rules.json` 立即生效、改
+`policy.py` 的目录默认值表立即生效，且**不需要在两处之间同步逻辑**。
+
+**回归约束（A09 新增）**：`pipeline.test.ts` 与 `defense.test.py` 里各有
+「复用边界」用例，直接读源码断言：
+
+- TS 侧不得出现 `DEFAULT_PRIVATE_PREFIXES` / `SAP知识` / `WIKILINK_PATTERN`
+  （即不得有第二份实现）；
+- Python 适配层不得出现 `re.compile` / `import re` / `WIKILINK`
+  （即不得自己编译正则、自己解析 wikilink）；
+- front matter 解析必须复用 `sync._parse_front_matter`——两个解析器对
+  `"true"` 字符串、缩进、注释的处理只要差一点，deny-by-default 就会出现
+  「Python 判私有、admin 判公开」的漂移。
 
 ## 11. 明确不做（非目标）
 

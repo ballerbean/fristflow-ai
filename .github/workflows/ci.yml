@@ -53,6 +53,11 @@ jobs:
       - name: 静态检查（lint / format / typecheck）
         run: npm run check
 
+      # admin 本地工具的 Node 原生测试（A02–A13）：node --test + 类型剥离，
+      # 零新增 npm 依赖。与站点生产构建相互独立。
+      - name: admin 单元测试
+        run: npm run test:admin
+
       # 生产构建：astro build + pagefind 索引（package.json 的 build 脚本）。
       - name: 生产构建
         run: npm run build
@@ -93,8 +98,9 @@ jobs:
 
       # 覆盖三层防线集成测试（T11）：私有内容不落 staging、敏感词中止、
       # 报告记录全部条目判定。fixture 全为合成数据，不含真实工作内容。
+      # 同时覆盖 admin 适配层（A09）：defense.py 把入参正确递交给既有防线。
       - name: 运行发布流水线测试
-        run: python -m pytest scripts/publish/ -v
+        run: python -m pytest scripts/publish/ tools/admin/server/defense.test.py -v
 
   # ---------- 部署（占位，暂未启用） ----------
   # 部署步骤待托管平台确认后启用，当前不连接任何凭据。

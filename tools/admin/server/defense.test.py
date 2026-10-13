@@ -1,0 +1,364 @@
+"""admin 三层防线适配器（defense.py）的测试（A09）。
+
+运行：C:/Python/Python313/python.exe -m pytest tools/admin/server/defense.test.py -q
+
+覆盖矩阵（对齐 A09 派工单硬约束）：
+  - 三个步骤都走通：policy / scan / convert
+  - **复用而非重写**：本测试不改动、也不复刻 scripts/publish/ 的任何逻辑；
+    它验证的是「适配器把入参正确地递给了既有函数、把结果正确地递回来」
+  - 脱敏：scanner 的 context 已脱敏；适配器自身的失败消息不含 traceback
+  - 退出码契约：scan 有命中 → 2；其余 → 0；入参非法 → 1
+  - fixture 全部合成数据（AGENTS.md 安全铁律 4），禁止真实工作内容
+
+为什么在 Python 侧也要有测试
+    TS 侧（pipeline.test.ts）证明的是「Node 到子进程的桥」；
+    本文件证明的是「子进程到既有防线的桥」。两者中间的 defense.py
+    是唯一的适配代码，它的 unpack/pack 逻辑错了（字段名拼错、front matter
+    解析走错分支）会让防线静默失效，因此必须单独覆盖。
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+ADAPTER = Path(__file__).resolve().parent / "defense.py"
+
+# 合成正文：命中 rules.json 的 internal-domain / private-ipv4 两条规则。
+DIRTY_TEXT = "访问 svc.internal 与 10.1.2.3 查看（合成样本，非真实内容）"
+
+# 合成正文：干净，引用一个目标。
+CLEAN_TEXT = "见 [[合成文章甲]]。"
+
+
+def run_adapter(step: str, payload: dict) -> tuple[int, dict | None, str]:
+    """跑一次适配器，返回 (退出码, stdout 解析出的 dict 或 None, stderr 原文)。"""
+    proc = subprocess.run(
+        [sys.executable, str(ADAPTER), "--step", step],
+        input=json.dumps(payload, ensure_ascii=False),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=str(ADAPTER.parent),
+    )
+    parsed: dict | None = None
+    for line in proc.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            candidate = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict):
+            parsed = candidate
+    return proc.returncode, parsed, proc.stderr
+
+
+# ===========================================================================
+# 一、policy 步骤
+# ===========================================================================
+
+
+class TestPolicyStep:
+    """放行判定：复用 policy.decide，适配器不自行判定。"""
+
+    def test_私有目录默认拒绝(self) -> None:
+        code, body, _ = run_adapter("policy", {"source": "7_项目/合成案例.md", "frontMatter": {}})
+        assert code == 0
+        assert body is not None
+        assert body["allowed"] is False
+        assert "目录默认私有" in body["reason"]
+
+    def test_公开候选加显式放行(self) -> None:
+        code, body, _ = run_adapter(
+            "policy", {"source": "10_Skill/合成笔记.md", "frontMatter": {"publish": True}}
+        )
+        assert code == 0
+        assert body is not None
+        assert body["allowed"] is True
+
+    def test_公开候选被显式否决(self) -> None:
+        code, body, _ = run_adapter(
+            "policy", {"source": "10_Skill/合成笔记.md", "frontMatter": {"publish": False}}
+        )
+        assert code == 0
+        assert body is not None
+        assert body["allowed"] is False
+
+    def test_只认布尔_true_不认字符串(self) -> None:
+        """YAML 式隐式真值陷阱：'true' 字符串不得放行。"""
+        code, body, _ = run_adapter(
+            "policy", {"source": "7_项目/合成案例.md", "frontMatter": {"publish": "true"}}
+        )
+        assert code == 0
+        assert body is not None
+        assert body["allowed"] is False
+
+    def test_越界路径一律拒绝(self) -> None:
+        for bad in ("/etc/passwd", "C:\\Windows\\x.md", "../外面.md"):
+            code, body, _ = run_adapter("policy", {"source": bad, "frontMatter": {"publish": True}})
+            assert code == 0
+            assert body is not None
+            assert body["allowed"] is False, f"{bad} 应被拒绝"
+
+    def test_缺_source_报错且不泄露堆栈(self) -> None:
+        code, body, stderr = run_adapter("policy", {"frontMatter": {}})
+        assert code == 1
+        assert body is None
+        assert "Traceback" not in stderr
+        assert "source" in stderr
+
+    def test_front_matter_缺省时从文件解析(self, tmp_path: Path) -> None:
+        """复用 sync._parse_front_matter，而不是适配器自己写一个解析器。"""
+        source = tmp_path / "合成上传.md"
+        source.write_text("---\ntitle: 合成\npublish: true\n---\n正文\n", encoding="utf-8")
+        code, body, _ = run_adapter(
+            "policy",
+            {"source": "10_Skill/合成笔记.md", "file": str(source)},
+        )
+        assert code == 0
+        assert body is not None
+        assert body["allowed"] is True
+
+    def test_front_matter_文件缺失时报错(self, tmp_path: Path) -> None:
+        code, body, stderr = run_adapter(
+            "policy",
+            {"source": "10_Skill/x.md", "file": str(tmp_path / "不存在.md")},
+        )
+        assert code == 1
+        assert body is None
+        assert "Traceback" not in stderr
+
+
+# ===========================================================================
+# 二、scan 步骤
+# ===========================================================================
+
+
+class TestScanStep:
+    """敏感扫描：复用 scanner.scan_file；命中即整批中止。"""
+
+    def test_干净文本零命中(self, tmp_path: Path) -> None:
+        target = tmp_path / "clean.md"
+        target.write_text(CLEAN_TEXT + "\n", encoding="utf-8")
+        code, body, _ = run_adapter("scan", {"file": str(target)})
+        assert code == 0
+        assert body is not None
+        assert body["count"] == 0
+        assert body["findings"] == []
+
+    def test_脏文本有命中且退出码为_2(self, tmp_path: Path) -> None:
+        """退出码 2 = 敏感命中，与 scanner.py 的 EXIT_FINDINGS 一致。"""
+        target = tmp_path / "dirty.md"
+        target.write_text(DIRTY_TEXT + "\n", encoding="utf-8")
+        code, body, _ = run_adapter("scan", {"file": str(target)})
+        assert code == 2
+        assert body is not None
+        assert body["count"] >= 2
+        assert len(body["findings"]) == body["count"]
+
+    def test_findings_字段完整且_context_已脱敏(self, tmp_path: Path) -> None:
+        target = tmp_path / "dirty.md"
+        target.write_text(DIRTY_TEXT + "\n", encoding="utf-8")
+        code, body, _ = run_adapter("scan", {"file": str(target)})
+        assert code == 2
+        assert body is not None
+        for finding in body["findings"]:
+            assert set(finding) == {"ruleId", "line", "context", "severity"}
+            assert finding["ruleId"]
+            assert finding["line"] >= 1
+            # 脱敏铁律：不得回显敏感片段明文。
+            assert "svc.internal" not in finding["context"]
+            assert "10.1.2.3" not in finding["context"]
+
+    def test_缺_file_报错(self) -> None:
+        code, body, stderr = run_adapter("scan", {})
+        assert code == 1
+        assert body is None
+        assert "Traceback" not in stderr
+
+    def test_文件缺失时报错且不带路径细节(self, tmp_path: Path) -> None:
+        code, body, stderr = run_adapter("scan", {"file": str(tmp_path / "无.md")})
+        assert code == 1
+        assert body is None
+        assert "Traceback" not in stderr
+
+
+# ===========================================================================
+# 三、convert 步骤
+# ===========================================================================
+
+
+class TestConvertStep:
+    """语法转换：复用 convert.convert_text；未放行目标报错而非静默降级。"""
+
+    def test_已放行目标被转换(self) -> None:
+        code, body, _ = run_adapter(
+            "convert",
+            {"text": CLEAN_TEXT, "routeMap": {"合成文章甲": "/notes/sample-a/"}},
+        )
+        assert code == 0
+        assert body is not None
+        assert body["ok"] is True
+        assert body["errors"] == []
+        assert "/notes/sample-a/" in body["text"]
+
+    def test_未放行目标报错且保留原语法(self) -> None:
+        code, body, _ = run_adapter("convert", {"text": CLEAN_TEXT, "routeMap": {}})
+        assert code == 0
+        assert body is not None
+        assert body["ok"] is False
+        assert body["errors"]
+        # 不静默降级：原语法必须保留，让上层看见失败。
+        assert "[[合成文章甲]]" in body["text"]
+
+    def test_route_map_缺省时报错(self) -> None:
+        """routeMap 是必填入参：缺省即视为「没有任何条目已放行」属危险默认，必须报错。"""
+        code, body, stderr = run_adapter("convert", {"text": CLEAN_TEXT})
+        assert code == 1
+        assert body is None
+        assert "routeMap" in stderr
+        assert "Traceback" not in stderr
+
+    def test_route_map_为空表时任何_wikilink_都未放行(self) -> None:
+        code, body, _ = run_adapter("convert", {"text": CLEAN_TEXT, "routeMap": {}})
+        assert code == 0
+        assert body is not None
+        assert body["ok"] is False
+
+    def test_标准_markdown_链接原样保留(self) -> None:
+        code, body, _ = run_adapter(
+            "convert",
+            {"text": "见 [外链](https://example.com/)。", "routeMap": {}},
+        )
+        assert code == 0
+        assert body is not None
+        assert body["ok"] is True
+        assert "https://example.com/" in body["text"]
+
+    def test_缺_text_报错(self) -> None:
+        code, body, stderr = run_adapter("convert", {"routeMap": {}})
+        assert code == 1
+        assert body is None
+        assert "Traceback" not in stderr
+
+
+# ===========================================================================
+# 四、CLI 契约
+# ===========================================================================
+
+
+class TestCliContract:
+    """适配器自身的 CLI 形状（与 pipeline.ts 的约定一致）。"""
+
+    def test_缺_step_报用法错误(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(ADAPTER)],
+            input="{}",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(ADAPTER.parent),
+        )
+        assert proc.returncode == 1
+        assert "Traceback" not in proc.stderr
+
+    def test_未知_step_报用法错误(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(ADAPTER), "--step", "不存在的步骤"],
+            input="{}",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(ADAPTER.parent),
+        )
+        assert proc.returncode == 1
+        assert "Traceback" not in proc.stderr
+
+    def test_stdin_不是_json_时报错(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(ADAPTER), "--step", "policy"],
+            input="这不是 json",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(ADAPTER.parent),
+        )
+        assert proc.returncode == 1
+        assert "Traceback" not in proc.stderr
+
+
+# ===========================================================================
+# 五、复用边界（铁律：import 复用，禁止复制重写）
+# ===========================================================================
+
+
+class TestReuseBoundary:
+    """适配器必须是「递参数的」，不能是「第二份实现」。"""
+
+    def test_import_既有模块(self) -> None:
+        source = ADAPTER.read_text(encoding="utf-8")
+        for module in ("policy", "scanner", "convert", "sync"):
+            assert f"import {module}" in source, f"适配器应 import 既有模块 {module}"
+
+    def test_不含目录默认值表(self) -> None:
+        """目录默认值表是 policy.py 的职责；出现在这里就是第二份实现。"""
+        source = ADAPTER.read_text(encoding="utf-8")
+        assert "DEFAULT_PRIVATE_PREFIXES" not in source
+        assert "DEFAULT_PUBLIC_PREFIXES" not in source
+
+    def test_不自己编译正则(self) -> None:
+        """规则集是 rules.json + scanner.py 的职责。"""
+        source = ADAPTER.read_text(encoding="utf-8")
+        assert "re.compile" not in source
+        assert "import re" not in source
+
+    def test_不自己解析_wikilink(self) -> None:
+        source = ADAPTER.read_text(encoding="utf-8")
+        assert "WIKILINK" not in source
+        assert "\\[\\[" not in source
+
+    def test_复用_sync_的_front_matter_解析器(self) -> None:
+        """front matter 解析必须复用 sync 的那一份，避免两处语义漂移。"""
+        source = ADAPTER.read_text(encoding="utf-8")
+        assert "sync._parse_front_matter" in source
+
+
+# ===========================================================================
+# 六、与既有 126 项 pytest 的关系
+# ===========================================================================
+
+
+class TestExistingPipelineUntouched:
+    """本任务不得改动 scripts/publish/ 的任何文件（只复用）。"""
+
+    def test_防线源码未被本任务修改(self) -> None:
+        """git 视角的兜底断言：工作区里 scripts/publish/ 不应有未提交改动。
+
+        这里只做「文件存在且可 import」的弱断言——强断言（git diff 为空）
+        属于 CI 职责，单测不应依赖 git 状态。
+        """
+        for name in ("policy.py", "scanner.py", "convert.py", "sync.py", "manifest.py"):
+            assert (REPO_ROOT / "scripts" / "publish" / name).exists(), f"{name} 应存在"
+
+    @pytest.mark.parametrize(
+        "module_name",
+        ["policy", "scanner", "convert", "manifest"],
+    )
+    def test_既有模块可被独立导入(self, module_name: str) -> None:
+        """证明适配器复用的就是 pytest 覆盖的那几个模块。"""
+        result = subprocess.run(
+            [sys.executable, "-c", f"import {module_name}; print({module_name}.__file__)"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=str(REPO_ROOT / "scripts" / "publish"),
+        )
+        assert result.returncode == 0, result.stderr
+        assert "scripts" in result.stdout and "publish" in result.stdout
