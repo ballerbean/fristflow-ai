@@ -94,8 +94,11 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 			type: 'file',
 			multiple: '',
 			accept: '.png,.jpg,.jpeg,.webp,.pdf,.md',
-			// 视觉上隐藏但保留可聚焦：键盘用户 Tab 到它、回车即弹出选择框。
-			hidden: '',
+			// **不能加 hidden**：hidden 属性会把它从 Tab 序列里摘掉，键盘/读屏
+			// 用户就再没有「选文件」的入口（拖拽只是鼠标用户的捷径）。
+			// 视觉隐藏由 admin.css 的 .queue-drop__input（1px + clip）负责，
+			// 那条规则的目的正是「移出视野但保留可聚焦」。
+			tabindex: '0',
 		},
 	});
 
@@ -170,7 +173,10 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 				summaryText.textContent = UNSYNCED_TEXT;
 				emptyBox.hidden = false;
 				emptyText.textContent = UNSYNCED_TEXT;
+				// 与 renderRows 同一套焦点保持：这条错误路径也会重建列表。
+				captureFocusForRender();
 				rowsBox.replaceChildren();
+				restoreFocusAfterRender();
 			}
 		},
 	);
@@ -196,11 +202,71 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 			// 真的空（已同步过）才说「队列为空」
 			emptyText.textContent = EMPTY_TEXT;
 			emptyBox.hidden = false;
+			captureFocusForRender();
 			rowsBox.replaceChildren();
+			restoreFocusAfterRender();
 			return;
 		}
 		emptyBox.hidden = true;
+		captureFocusForRender();
 		rowsBox.replaceChildren(...rows.map((row) => renderRow(row)));
+		restoreFocusAfterRender();
+	}
+
+	/**
+	 * 跨重绘保持键盘焦点。
+	 *
+	 * 为什么必须有它：列表每 1 秒被整块 replaceChildren 重建，而焦点元素
+	 * 正被这次重建替换掉。没有这一步时，用户 Tab 到某个按钮、下一轮询一到，
+	 * 焦点就掉回 <body>——键盘用户每次轮询都丢失位置，等于 Tab 不可用。
+	 *
+	 * 记的是「语义坐标」（哪个队列项的哪个按钮）而不是 DOM 节点引用：
+	 * 节点本身已被丢弃，但同一语义位置在新 DOM 里仍可定位。写操作
+	 * （取消中…）期间的临时禁用同理：按钮被重建后仍要恢复 disabled 状态。
+	 */
+	function restoreFocusAfterRender(): void {
+		const anchor = pendingFocus;
+		if (anchor === null) {
+			return;
+		}
+		// data-id 即队列项 id（renderRow 写的就是它）。CSS.escape 防止 id 里
+		// 出现引号/方括号把选择器拆坏（id 由服务端生成，不保证是裸标识符）。
+		const next =
+			anchor.id === ''
+				? null
+				: rowsBox.querySelector<HTMLElement>(
+						`[data-id="${CSS.escape(anchor.id)}"] [data-action="${anchor.action}"]`,
+					);
+		pendingFocus = null;
+		if (next === null) {
+			// 语义位置已消失（该项被取消/发布后离开列表）：焦点交还列表容器，
+			// 至少让后续 Tab 从队列内部继续，而不是被打回页面顶部。
+			if (rowsBox.querySelector('.queue-item') !== null) {
+				rowsBox.setAttribute('tabindex', '-1');
+				rowsBox.focus();
+			}
+			return;
+		}
+		next.focus();
+	}
+
+	/** 记录重绘前应恢复的语义焦点；null 表示无待恢复焦点。 */
+	let pendingFocus: { readonly id: string; readonly action: string } | null = null;
+
+	/** 记下当前焦点所属的语义坐标（在 replaceChildren 之前调用）。 */
+	function captureFocusForRender(): void {
+		const active = document.activeElement;
+		if (!(active instanceof HTMLElement) || !rowsBox.contains(active)) {
+			pendingFocus = null;
+			return;
+		}
+		const row = active.closest<HTMLElement>('[data-id]');
+		const action = active.getAttribute('data-action');
+		if (row === null || action === null) {
+			pendingFocus = null;
+			return;
+		}
+		pendingFocus = { id: row.getAttribute('data-id') ?? '', action };
 	}
 
 	/** 一行队列项（分段进度 + 脱敏失败原因 + 取消/重试按钮）。 */
