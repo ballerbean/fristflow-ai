@@ -34,6 +34,17 @@ export const API_ROUTES = {
 	queueItemCancel: '/api/queue/:id/cancel',
 	/** 发布已 ready 的队列项，落盘 src/content/ + public/img/。 */
 	publish: '/api/publish',
+	/**
+	 * 编辑器保存（A11）：前端提交 frontmatter 草稿，服务端用**同一份**规则
+	 * 双校验后重新序列化 Markdown。保存≠发布——落盘 src/content/ 仍是
+	 * published 阶段的职责（铁律 7：admin 不得成为绕过 deny-by-default 的通道）。
+	 */
+	editorSave: '/api/editor/save',
+	/**
+	 * 卡片预览（A11）：服务端渲染真实的 src/components/ContentCard.astro，
+	 * 返回 HTML 片段。这是 web → src 唯一合法例外（§2.4）的执行点。
+	 */
+	preview: '/api/preview',
 } as const;
 
 /** 一条路由的完整契约描述。 */
@@ -92,6 +103,22 @@ export const API_ROUTE_TABLE: readonly ApiRouteDefinition[] = [
 		method: 'POST',
 		path: API_ROUTES.publish,
 		summary: '发布已 ready 的项：落盘 src/content/<collection>/ 与 public/img/<slug>/',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.editorSave,
+		summary: '编辑器保存：服务端双校验 frontmatter 草稿并重新序列化 Markdown（保存≠发布）',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.preview,
+		summary: '卡片预览：服务端渲染真实 ContentCard.astro，返回 HTML 片段',
 		requiresAuth: true,
 		requiresCsrf: true,
 		successStatus: 200,

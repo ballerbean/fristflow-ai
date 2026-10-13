@@ -67,4 +67,17 @@ export default defineConfig(
 			globals: globals.node,
 		},
 	},
+
+	// admin 本地工具的 Node 脚本（tools/admin/**\/*.mjs）。
+	// 与根 .mjs 规则同源，只是路径匹配不到根 glob（根规则只覆盖仓库根的
+	// *.mjs/*.cjs）。tools/admin 下的脚本同样在 Node 里跑：globals.node。
+	// verify-guard.mjs 里的 DOM 桩会用到浏览器全局名（sessionStorage、
+	// setTimeout、URL…），这些名字是**赋值给 globalThis** 的，不是引用，
+	// 因此再叠一份 globals.browser，让 no-undef 认识它们。
+	{
+		files: ['tools/admin/**/*.mjs', 'tools/admin/**/*.cjs'],
+		languageOptions: {
+			globals: { ...globals.node, ...globals.browser },
+		},
+	},
 );

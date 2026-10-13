@@ -1,0 +1,589 @@
+/*
+ * admin 前端样式（A04）。
+ *
+ * 铁律：颜色/间距/字号/圆角一律沿用 src/styles/global.css 的设计令牌，
+ * 不散落硬编码色值。做法是把令牌**复制**到此文件顶部：
+ *   - admin 是独立本地工具，src/ 的样式不参与它的加载；
+ *   - 但视觉体系必须同源（A04：沿用 T16 已交付的卡片与令牌体系）。
+ * 若将来 src/styles/global.css 的令牌变更，需同步本文件同名变量（单一来源的
+ * 人工镜像，附校验脚本 tools/admin/web/check-tokens.mjs）。
+ */
+
+:root {
+	/* ---- 令牌镜像（与 src/styles/global.css §1 一一对应） ---- */
+	--color-bg: #ffffff;
+	--color-surface: #f6f6f7;
+	--color-text: #1a1a1a;
+	--color-text-muted: #5c5c66;
+	--color-border: #e2e2e6;
+	--color-accent: #1a5fb4;
+	--color-accent-hover: #164e93;
+	--color-focus: #1a5fb4;
+	--color-danger: #b3261e;
+	--color-danger-bg: #fdf2f1;
+	--color-on-accent: #ffffff;
+
+	--space-2xs: 0.25rem;
+	--space-xs: 0.5rem;
+	--space-sm: 0.75rem;
+	--space-md: 1rem;
+	--space-lg: 1.5rem;
+	--space-xl: 2.5rem;
+
+	--text-sm: 0.875rem;
+	--text-base: 1rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.375rem;
+	--text-2xl: 1.75rem;
+
+	--leading-tight: 1.25;
+	--leading-normal: 1.7;
+
+	--radius-sm: 4px;
+	--radius-md: 8px;
+
+	--card-bg: var(--color-bg);
+	--card-pad: var(--space-md);
+	--card-gap-inner: var(--space-xs);
+
+	--font-sans:
+		system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
+		'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+	--layout-max: 30rem;
+	--layout-pad: var(--space-md);
+
+	color-scheme: light;
+}
+
+/* 深色主题镜像：与 global.css 的 [data-theme='dark'] 与系统偏好两处保持同值。 */
+:root[data-theme='dark'] {
+	--color-bg: #14161a;
+	--color-surface: #1c1f24;
+	--color-text: #e8e8ea;
+	--color-text-muted: #a3a7b0;
+	--color-border: #2c3037;
+	--color-accent: #6ea8fe;
+	--color-accent-hover: #94bcff;
+	--color-focus: #6ea8fe;
+	--color-danger: #ffb4ab;
+	--color-danger-bg: #2a1a19;
+	--color-on-accent: #14161a;
+	--card-bg: var(--color-surface);
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--color-bg: #14161a;
+		--color-surface: #1c1f24;
+		--color-text: #e8e8ea;
+		--color-text-muted: #a3a7b0;
+		--color-border: #2c3037;
+		--color-accent: #6ea8fe;
+		--color-accent-hover: #94bcff;
+		--color-focus: #6ea8fe;
+		--color-danger: #ffb4ab;
+		--color-danger-bg: #2a1a19;
+		--color-on-accent: #14161a;
+		--card-bg: var(--color-surface);
+		color-scheme: dark;
+	}
+}
+
+/* ==========================================================================
+   基础
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-bg);
+	color: var(--color-text);
+	font-family: var(--font-sans);
+	font-size: var(--text-base);
+	line-height: var(--leading-normal);
+	overflow-wrap: break-word;
+}
+
+#app {
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--layout-pad);
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+	border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   登录卡片（沿用 T16 卡片令牌体系）
+   ========================================================================== */
+
+.login-card,
+.admin-card {
+	width: 100%;
+	max-width: var(--layout-max);
+	background-color: var(--card-bg);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	padding: var(--space-lg) var(--card-pad);
+	display: flex;
+	flex-direction: column;
+	gap: var(--card-gap-inner);
+}
+
+.login-card__title,
+.admin-card__title {
+	margin: 0;
+	font-size: var(--text-2xl);
+	line-height: var(--leading-tight);
+}
+
+.login-card__lede,
+.admin-card__lede {
+	margin: 0 0 var(--space-sm);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.login-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.login-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+.login-field__label {
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.login-field__input {
+	/* ≥16px：防 iOS Safari 聚焦时自动放大视口，360px 下不横向溢出 */
+	font: inherit;
+	font-size: var(--text-base);
+	width: 100%;
+	padding: var(--space-xs) var(--space-sm);
+	color: var(--color-text);
+	background-color: var(--color-bg);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+}
+
+.login-field__input:disabled {
+	background-color: var(--color-surface);
+	color: var(--color-text-muted);
+}
+
+/* 错误区：脱敏文案 + 图标性左边框，不依赖颜色单通道传达 */
+.login-error {
+	border: 1px solid var(--color-danger);
+	border-inline-start-width: 3px;
+	border-radius: var(--radius-sm);
+	background-color: var(--color-danger-bg);
+	padding: var(--space-xs) var(--space-sm);
+}
+
+.login-error[hidden] {
+	display: none;
+}
+
+.login-error__text {
+	margin: 0;
+	color: var(--color-text);
+	font-size: var(--text-sm);
+}
+
+/* ==========================================================================
+   按钮
+   ========================================================================== */
+
+.login-submit,
+.admin-button {
+	font: inherit;
+	font-size: var(--text-base);
+	padding: var(--space-xs) var(--space-md);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+
+.login-submit {
+	background-color: var(--color-accent);
+	color: var(--color-on-accent);
+	border: 1px solid var(--color-accent);
+}
+
+.login-submit:hover:not(:disabled) {
+	background-color: var(--color-accent-hover);
+	border-color: var(--color-accent-hover);
+}
+
+.login-submit:disabled {
+	opacity: 0.7;
+	cursor: progress;
+}
+
+.admin-button {
+	background-color: transparent;
+	color: var(--color-text);
+	border: 1px solid var(--color-border);
+	align-self: flex-start;
+}
+
+.admin-button:hover {
+	border-color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   编辑器（A11）：左编右预览
+   ==========================================================================
+   布局：≥900px 两列（编辑区 / 预览），窄屏折为单列、预览移到编辑区下方。
+   360px 验收要求：无横向滚动、控件全宽、label 与控件绑定后焦点可见。
+   所有色值/间距/字号仍走上面的令牌镜像，不新增硬编码。
+   */
+
+.editor {
+	width: 100%;
+	max-width: 72rem;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.editor-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.editor-header__title {
+	margin: 0;
+	font-size: var(--text-2xl);
+	line-height: var(--leading-tight);
+}
+
+.editor-header__lede {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.editor-back {
+	/* 与 .admin-button 同源：次级按钮 */
+	font: inherit;
+	font-size: var(--text-base);
+	padding: var(--space-xs) var(--space-md);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	background-color: transparent;
+	color: var(--color-text);
+	border: 1px solid var(--color-border);
+	align-self: flex-start;
+}
+
+.editor-back:hover {
+	border-color: var(--color-text-muted);
+}
+
+.editor-layout {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: var(--space-md);
+}
+
+/* ≥900px 才两列：窄屏（含 360px）恒为单列，预览在编辑区下方 */
+@media (min-width: 56.25rem) {
+	.editor-layout {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: start;
+	}
+}
+
+.editor-main {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+	min-width: 0;
+}
+
+.editor-form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.editor-fields {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-sm);
+}
+
+.editor-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+.editor-field__label {
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.editor-field__input {
+	/* 与 .login-field__input 同源：≥16px 防聚焦缩放 */
+	font: inherit;
+	font-size: var(--text-base);
+	width: 100%;
+	padding: var(--space-xs) var(--space-sm);
+	color: var(--color-text);
+	background-color: var(--color-bg);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+}
+
+.editor-field__input:disabled {
+	background-color: var(--color-surface);
+	color: var(--color-text-muted);
+}
+
+.editor-field__hint {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.editor-field__error {
+	border: 1px solid var(--color-danger);
+	border-inline-start-width: 3px;
+	border-radius: var(--radius-sm);
+	background-color: var(--color-danger-bg);
+	padding: var(--space-xs) var(--space-sm);
+}
+
+.editor-field__error[hidden] {
+	display: none;
+}
+
+.editor-field__error-text {
+	margin: 0;
+	color: var(--color-text);
+	font-size: var(--text-sm);
+}
+
+.editor-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+.editor-body__title {
+	margin: 0;
+	font-size: var(--text-lg);
+}
+
+.editor-body__label {
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.editor-body__input {
+	font: inherit;
+	font-size: var(--text-base);
+	width: 100%;
+	padding: var(--space-xs) var(--space-sm);
+	color: var(--color-text);
+	background-color: var(--color-bg);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	resize: vertical;
+}
+
+.editor-frontmatter {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+}
+
+.editor-frontmatter__title {
+	margin: 0;
+	font-size: var(--text-lg);
+}
+
+.editor-frontmatter__hint {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.editor-frontmatter__code {
+	margin: 0;
+	padding: var(--space-xs) var(--space-sm);
+	background-color: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	font-size: var(--text-sm);
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	/* 长行不撑破容器：360px 下也不横向滚动 */
+	overflow-x: auto;
+}
+
+/* 发布门：deny-by-default 的唯一放行入口 */
+.editor-gate {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	padding: var(--space-sm);
+	margin: 0;
+}
+
+.editor-gate__legend {
+	font-size: var(--text-sm);
+	font-weight: 600;
+	padding: 0 var(--space-2xs);
+}
+
+.editor-gate__row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.editor-gate__label {
+	font-size: var(--text-sm);
+}
+
+/* 复选框不设固定尺寸：浏览器默认已可点可聚焦，这里只保证 ≥16px 触达区域 */
+.editor-gate__checkbox {
+	width: var(--text-base);
+	height: var(--text-base);
+	margin: 0;
+	accent-color: var(--color-accent);
+}
+
+.editor-gate__hint {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.editor-form-error {
+	border: 1px solid var(--color-danger);
+	border-inline-start-width: 3px;
+	border-radius: var(--radius-sm);
+	background-color: var(--color-danger-bg);
+	padding: var(--space-xs) var(--space-sm);
+}
+
+.editor-form-error[hidden] {
+	display: none;
+}
+
+.editor-form-error__text {
+	margin: 0;
+	color: var(--color-text);
+	font-size: var(--text-sm);
+}
+
+.editor-submit {
+	font: inherit;
+	font-size: var(--text-base);
+	padding: var(--space-xs) var(--space-md);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	background-color: var(--color-accent);
+	color: var(--color-on-accent);
+	border: 1px solid var(--color-accent);
+	align-self: flex-start;
+}
+
+.editor-submit:hover:not(:disabled) {
+	background-color: var(--color-accent-hover);
+	border-color: var(--color-accent-hover);
+}
+
+.editor-submit:disabled {
+	opacity: 0.7;
+	cursor: not-allowed;
+}
+
+/* 预览面板 */
+.editor-preview {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	min-width: 0;
+}
+
+.editor-preview__title {
+	margin: 0;
+	font-size: var(--text-lg);
+}
+
+.editor-preview__hint {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.editor-preview__error-box {
+	border: 1px solid var(--color-danger);
+	border-inline-start-width: 3px;
+	border-radius: var(--radius-sm);
+	background-color: var(--color-danger-bg);
+	padding: var(--space-xs) var(--space-sm);
+}
+
+.editor-preview__error-box[hidden] {
+	display: none;
+}
+
+.editor-preview__error {
+	margin: 0;
+	color: var(--color-text);
+	font-size: var(--text-sm);
+}
+
+.editor-preview__card {
+	/* ContentCard 自带 scoped <style>，这里只给容器留白 */
+	display: flex;
+	flex-direction: column;
+}
+
+.editor-preview__placeholder {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/* ==========================================================================
+   无障碍：尊重「减少动态效果」
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
