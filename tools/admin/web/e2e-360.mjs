@@ -21,6 +21,13 @@ import ts from 'typescript';
 // 本文件所在目录（tools/admin/web）。静态根用它而不是 process.cwd()，
 // 这样从仓库任何位置跑 `node tools/admin/web/e2e-360.mjs` 都能找到文件。
 const WEB_ROOT = dirname(fileURLToPath(import.meta.url));
+// 上一级（tools/admin/）下的 shared/。**只上一层**：WEB_ROOT 已经是
+// tools/admin/web，dirname 一次得 tools/admin，再拼 /shared。
+// A11 起 web 源码开始 import `../../shared/*.ts`（EditorView/preview/queue-*），
+// 浏览器按 URL 解析相对路径会把它变成 `/shared/xxx.ts`——落在本静态根之外。
+// 不显式映射的话整个模块图 404、#app 永远为空，本脚本四条断言全红。
+// 与 e2e-editor.mjs 同一套映射（那里先踩过并修掉）。
+const SHARED_ROOT = dirname(WEB_ROOT) + '/shared';
 
 const PORT = 4399;
 const MIME = {
@@ -79,7 +86,11 @@ const server = createServer((req, res) => {
 		// 源码里写的是无扩展名相对路径（'./router'），浏览器不会自动补 .ts，
 		// 所以这里把「无扩展名且磁盘上有同名 .ts」的请求补上扩展名再找文件。
 		let rel = url.pathname === '/' ? '/index.html' : url.pathname;
-		let filePath = join(WEB_ROOT, rel);
+		// /shared/* 映射到 tools/admin/shared/*（见 SHARED_ROOT 注释）。
+		let filePath =
+			rel === '/shared' || rel.startsWith('/shared/')
+				? join(SHARED_ROOT, rel.slice('/shared'.length))
+				: join(WEB_ROOT, rel);
 		if (extname(rel) === '') {
 			const withTs = `${filePath}.ts`;
 			if (existsSync(withTs)) {
