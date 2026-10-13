@@ -23,6 +23,8 @@ import { el } from './dom';
 import { isError, type ApiError } from './api-error';
 import { navigate, QUEUE_ROUTE } from './router';
 import type { RouteContext } from './view';
+import { CSRF_HEADER, refreshCsrfToken } from './auth-client';
+import { getCsrfToken, getToken } from './token-store';
 import {
 	CONTENT_TYPES,
 	createEmptyManifestDraft,
@@ -30,6 +32,7 @@ import {
 	type ManifestDraft,
 } from '../../shared/types.ts';
 import {
+	expectedRoute,
 	serializeFrontmatterOnly,
 	serializeMarkdown,
 	validateDraft,
@@ -215,10 +218,17 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 
 		input.addEventListener('input', () => {
 			readFieldIntoState(spec.name, input, state);
+			// type / slug 变了 route 就得跟着变（派生字段）。
+			if (spec.name === 'type' || spec.name === 'slug') {
+				syncRouteFromTypeAndSlug();
+			}
 			onDraftChanged();
 		});
 		input.addEventListener('change', () => {
 			readFieldIntoState(spec.name, input, state);
+			if (spec.name === 'type' || spec.name === 'slug') {
+				syncRouteFromTypeAndSlug();
+			}
 			onDraftChanged();
 		});
 
@@ -236,6 +246,7 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 	}
 
 	// 回填已有草稿的值（新建草稿全空）
+	syncRouteFromTypeAndSlug();
 	syncInputsFromState();
 
 	const form = el('form', { class: 'editor-form', attrs: { novalidate: '' } }, [
@@ -378,7 +389,25 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 		draft[name] = input.value;
 	}
 
-	/** 把 state 的值写回输入框（用于初始化与外部状态变更）。 */
+	/**
+	 * 由 type + slug 重算 route。
+	 *
+	 * 为什么必须在这里算：route 是**派生字段**，不由用户直接编辑（表单里没有
+	 * 它的输入框）。新建草稿的 route 是空串，若不重算，validateRoute 会永远
+	 * 判「路由不能为空」——提交按钮永远禁用，编辑器等于不可用。
+	 * 与 normalizeDraft 同一取向：route 不信任传入值，一律按 type + slug 重算。
+	 */
+	function syncRouteFromTypeAndSlug(): void {
+		state.draft.route = expectedRoute(state.draft.type, state.draft.slug);
+	}
+
+	/**
+	 * 把 state 的值写回输入框（用于初始化与外部状态变更）。
+	 *
+	 * **只在值确实不同时才赋值**：给聚焦中的文本框赋相同值，某些浏览器仍会把
+	 * 光标推到末尾——用户正在中间编辑时那是一次可见的跳动。用 `!==` 短路后，
+	 * 「值没变」的调用（如每次 onDraftChanged）完全不触碰 DOM。
+	 */
 	function syncInputsFromState(): void {
 		for (const spec of FIELD_SPECS) {
 			const input = inputs.get(spec.name);
@@ -386,12 +415,19 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 				continue;
 			}
 			if (spec.name === 'tags') {
-				input.value = state.draft.tags.join(', ');
+				const joined = state.draft.tags.join(', ');
+				if (input.value !== joined) {
+					input.value = joined;
+				}
 			} else if (spec.name === 'type') {
-				input.value = state.draft.type;
+				if (input.value !== state.draft.type) {
+					input.value = state.draft.type;
+				}
 			} else {
-				const value = (state.draft as unknown as Record<string, string>)[spec.name];
-				input.value = value ?? '';
+				const value = (state.draft as unknown as Record<string, string>)[spec.name] ?? '';
+				if (input.value !== value) {
+					input.value = value;
+				}
 			}
 		}
 		reviewedInput.checked = state.draft.reviewed;
@@ -402,6 +438,10 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 	/** 草稿变化后的统一处理：持久化、刷新校验、刷新 frontmatter 预览、排定预览。 */
 	function onDraftChanged(): void {
 		saveState(state);
+		// 先同步控件再校验：reviewed 勾选会改变 publish 的 disabled 态，
+		// 而 publish 的 disabled 态属于「控件状态」而非「字段错误」，
+		// 放在 syncInputsFromState 里一起刷，避免两处各刷一半。
+		syncInputsFromState();
 		refreshValidation();
 		updateFrontmatterPreview();
 		schedulePreview();
@@ -506,14 +546,12 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 		submitButton.textContent = SUBMITTING_TEXT;
 		try {
 			const markdown = serializeMarkdown(state.draft, state.body);
-			const response = await fetch('/api/editor/save', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					draft: state.draft,
-					markdown,
-				}),
-			});
+			let response = await postSave(markdown);
+			// CSRF token 一次性：上一次预览已把它用掉，本次保存会被 403 E_CSRF。
+			// 换一枚新的再试一次（只重试一次，避免异常时无限循环）。
+			if (response.status === 403 && (await refreshCsrfToken())) {
+				response = await postSave(markdown);
+			}
 			if (!response.ok) {
 				const payload: unknown = await response.json().catch(() => null);
 				throw toApiErrorSafe(payload);
@@ -536,6 +574,34 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 	form.addEventListener('submit', (event) => {
 		void onSubmit(event);
 	});
+
+	/**
+	 * 发一次保存请求。
+	 *
+	 * 保存是写操作，必须同时带 Authorization 与 CSRF 两个头（401 / 403 的
+	 * 分界就在这两个头上）。用相对路径而不是 API_BASE：admin 的静态资源与
+	 * API 同源（4322），浏览器自动带 Origin，同源强校验天然通过；跨源反而 403。
+	 * 抽成函数是为了让「403 后换 CSRF token 重试」能干净地重发同一份 markdown。
+	 */
+	async function postSave(markdown: string): Promise<Response> {
+		const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+		const token = getToken();
+		if (token !== null) {
+			headers.Authorization = `Bearer ${token}`;
+		}
+		const csrf = getCsrfToken();
+		if (csrf !== null) {
+			headers[CSRF_HEADER] = csrf;
+		}
+		return fetch('/api/editor/save', {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({
+				draft: state.draft,
+				markdown,
+			}),
+		});
+	}
 }
 
 /** 把未知值收敛为 ApiError（提交路径用，脱敏兜底）。 */

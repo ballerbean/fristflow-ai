@@ -8,7 +8,14 @@
 // 铁律：请求头是唯一携带令牌的地方；任何日志、URL query、错误文案都不得出现令牌。
 // 本模块无 console.*。
 
-import { clearToken, getToken, setToken } from './token-store';
+import {
+	clearCsrfToken,
+	clearToken,
+	getCsrfToken,
+	getToken,
+	setCsrfToken,
+	setToken,
+} from './token-store';
 import { NETWORK_ERROR_MESSAGE, toApiError, type ApiError } from './api-error';
 
 /**
@@ -19,6 +26,16 @@ export const API_BASE = 'http://127.0.0.1:4322';
 
 /** 登录验证路径（A03 服务骨架提供）。 */
 export const LOGIN_PATH = '/api/login';
+
+/**
+ * CSRF token 请求头名（与 shared/protocol.ts 的 CSRF_HEADER 一致）。
+ *
+ * 为什么前端要知道它：登录成功后服务端在响应体里下发一枚**一次性** token，
+ * 此后所有写操作（POST /api/preview、/api/editor/save…）都必须带上它，
+ * 否则被同源/CSRF 中间件判 403。不知道这个头名的前端会把每一个写操作
+ * 都打成 403——A11 实测踩过：登录拿到了 token 却没人存、没人带。
+ */
+export const CSRF_HEADER = 'X-CSRF-Token';
 
 /** 请求超时（ms）：本地服务不应让用户干等。 */
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -46,14 +63,25 @@ async function toApiErrorFromResponse(response: Response): Promise<ApiError> {
 }
 
 /**
- * 带鉴权的 fetch 封装：自动附加 Authorization 头。
- * 供 A10/A11 的后续视图复用；登录本身不走这里（那时还没有 token）。
+ * 带鉴权的 fetch 封装：自动附加 Authorization 头；写操作额外带 CSRF token。
+ *
+ * CSRF token 是**一次性**的：服务端校验通过即消费。因此这里带的是「当前持有」
+ * 的那一枚，消费掉之后 getCsrfToken() 返回 null，下一次写操作会因缺头被 403。
+ * 上层（A10/A11 的视图）据此在收到 403 + E_CSRF 时重新登录换新 token——
+ * 这个换 token 的闭环由调用方负责，本模块只负责「把该带的带上」。
  */
 export async function authedFetch(path: string, init?: RequestInit): Promise<Response> {
 	const token = getToken();
 	const headers = new Headers(init?.headers);
 	if (token !== null) {
 		headers.set('Authorization', `Bearer ${token}`);
+	}
+	const method = (init?.method ?? 'GET').toUpperCase();
+	if (method !== 'GET' && method !== 'HEAD') {
+		const csrf = getCsrfToken();
+		if (csrf !== null) {
+			headers.set(CSRF_HEADER, csrf);
+		}
 	}
 	const { signal, done } = timeoutSignal();
 	try {
@@ -65,6 +93,11 @@ export async function authedFetch(path: string, init?: RequestInit): Promise<Res
 
 /**
  * 登录：验证 token 有效性，成功即写入 sessionStorage。
+ *
+ * 成功时**同时保存服务端下发的 CSRF token**（响应体的 `csrfToken`）。
+ * 为什么必须保存：它是此后所有写操作的钥匙，不存就意味着一登录完
+ * 每一个 POST 都会被 403（A11 实测踩过）。CSRF token 不在 URL、
+ * 不在日志里出现，只进 sessionStorage。
  *
  * 失败语义：
  *   - 服务端拒绝（401/403/429…）：抛出脱敏 ApiError，且**不写入**令牌，
@@ -94,17 +127,78 @@ export async function login(token: string): Promise<void> {
 
 	if (response.ok) {
 		setToken(trimmed);
+		// CSRF token 只在登录响应体里出现这一次。解析失败（非 JSON / 字段缺失）
+		// 不清除令牌本身——登录已成功，缺 CSRF 只影响后续写操作，由那些请求
+		// 的 403 暴露出来，比在这里把用户踢回登录页更符合「失败不扩大」。
+		setCsrfToken(await readCsrfToken(response));
 		return;
 	}
 	// 失败路径：本地不落任何令牌，并清掉可能的旧值。
 	clearToken();
+	clearCsrfToken();
 	throw await toApiErrorFromResponse(response);
 }
 
+/** 从登录响应体读 CSRF token；解析失败或字段缺失返回 null（不抛出）。 */
+async function readCsrfToken(response: Response): Promise<string | null> {
+	try {
+		const payload: unknown = await response.json();
+		if (typeof payload !== 'object' || payload === null) {
+			return null;
+		}
+		const token = (payload as { csrfToken?: unknown }).csrfToken;
+		return typeof token === 'string' && token.length > 0 ? token : null;
+	} catch {
+		return null;
+	}
+}
+
 /**
- * 强制下线：清令牌（用于收到 401 后的统一处理）。
+ * 重新登录握手，换取一枚**新的** CSRF token。
+ *
+ * 为什么需要它：CSRF token 是**一次性**的（服务端校验通过即删除，见
+ * server/security.ts 的 verifyCsrf）。admin 的写操作（预览渲染、保存草稿）
+ * 在一次会话里会发起多次，第一次之后本地那枚就已作废。服务端没有「刷新
+ * token」端点，唯一的获取途径就是再走一次登录握手——登录令牌本身没变，
+ * 变的只是那枚一次性 CSRF token。
+ *
+ * 失败语义：登录令牌已失效（401）时**不重试**，直接抛错让上层跳登录页；
+ * 只有握手成功才覆盖本地 CSRF token。
+ *
+ * @returns 是否换到了新 token（false 表示登录态已失效）
+ */
+export async function refreshCsrfToken(): Promise<boolean> {
+	const token = getToken();
+	if (token === null) {
+		return false;
+	}
+	const { signal, done } = timeoutSignal();
+	try {
+		const response = await fetch(`${API_BASE}${LOGIN_PATH}`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}` },
+			signal,
+		});
+		if (!response.ok) {
+			// 登录令牌失效：清干净，让上层据此跳登录页。
+			logout();
+			return false;
+		}
+		setCsrfToken(await readCsrfToken(response));
+		return getCsrfToken() !== null;
+	} catch {
+		// 网络层失败：不动本地状态，上层按「刷新失败」处理即可。
+		return false;
+	} finally {
+		done();
+	}
+}
+
+/**
+ * 强制下线：清令牌与 CSRF token（用于收到 401 后的统一处理）。
  * 返回后由路由负责跳登录页。
  */
 export function logout(): void {
 	clearToken();
+	clearCsrfToken();
 }

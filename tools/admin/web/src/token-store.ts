@@ -12,11 +12,25 @@
 /** sessionStorage 键名。加 admin 前缀，避免与站点或其他本地页面混键。 */
 const TOKEN_KEY = 'admin.token.v1';
 
+/**
+ * CSRF token 的 sessionStorage 键名。
+ *
+ * 与登录令牌同源同策略：只存 sessionStorage（关页即失效），禁止 localStorage。
+ * 安全性依据：CSRF token 的威胁模型是「跨站请求被伪造」，而同源强校验已经把
+ * 跨站请求挡在门外（ALLOWED_ORIGINS 白名单 + Origin 头不可伪造）。因此它
+ * 不需要比登录令牌更强的存储保护——但也**不能更弱**，否则「读不到 token」的
+ * 前提就不成立了。
+ */
+const CSRF_KEY = 'admin.csrf.v1';
+
 /** 可用性探测专用键：不借用 TOKEN_KEY，避免在无令牌时留下空串残留键。 */
 const PROBE_KEY = 'admin.storage.probe';
 
 /** sessionStorage 不可用时的内存兜底（进程内有效，刷新即失）。 */
 let memoryFallback: string | null = null;
+
+/** CSRF token 的内存兜底，语义同上（禁用 storage 时兜底）。 */
+let memoryCsrfFallback: string | null = null;
 
 /** 探测 sessionStorage 是否可用（隐私模式/禁用 cookie 下会抛异常）。 */
 function storage(): Storage | null {
@@ -80,5 +94,45 @@ export function clearToken(): void {
 	const s = storage();
 	if (s !== null) {
 		s.removeItem(TOKEN_KEY);
+	}
+}
+
+/**
+ * 读取当前 CSRF token；无则返回 null。
+ * 存储损坏（读到非字符串）时按无 token 处理并清理，避免把脏值带进请求头。
+ */
+export function getCsrfToken(): string | null {
+	const s = storage();
+	const source = s === null ? memoryCsrfFallback : s.getItem(CSRF_KEY);
+	if (source === null || source.length === 0) {
+		return null;
+	}
+	return source;
+}
+
+/**
+ * 写入 CSRF token；传 null 表示清除。
+ * 空字符串视为「无 token」直接清除，不落盘。
+ */
+export function setCsrfToken(token: string | null): void {
+	const value = token !== null && token.length > 0 ? token : null;
+	const s = storage();
+	if (s === null) {
+		memoryCsrfFallback = value;
+		return;
+	}
+	if (value === null) {
+		s.removeItem(CSRF_KEY);
+		return;
+	}
+	s.setItem(CSRF_KEY, value);
+}
+
+/** 清空 CSRF token 与内存兜底。登出、401 强制下线、token 被服务端消费后调用。 */
+export function clearCsrfToken(): void {
+	memoryCsrfFallback = null;
+	const s = storage();
+	if (s !== null) {
+		s.removeItem(CSRF_KEY);
 	}
 }

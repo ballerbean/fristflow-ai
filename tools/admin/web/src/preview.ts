@@ -24,6 +24,8 @@
  */
 
 import { el } from './dom';
+import { CSRF_HEADER, refreshCsrfToken } from './auth-client';
+import { getCsrfToken, getToken } from './token-store';
 import type { ManifestDraft } from '../../shared/types.ts';
 
 /** 预览渲染接口的响应体（由 admin server 提供）。 */
@@ -69,12 +71,14 @@ export async function renderPreview(
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), PREVIEW_TIMEOUT_MS);
 	try {
-		const response = await fetchImpl(PREVIEW_PATH, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body),
-			signal: controller.signal,
-		});
+		let response = await sendPreviewRequest(fetchImpl, body, controller.signal);
+		// CSRF token 是一次性的：上一次预览已把它用掉，本次会被 403 E_CSRF。
+		// 换一枚新的再试一次（只重试一次，避免服务端异常时无限循环）。
+		if (response.status === 403) {
+			if (await refreshCsrfToken()) {
+				response = await sendPreviewRequest(fetchImpl, body, controller.signal);
+			}
+		}
 		if (!response.ok) {
 			// 预览失败不影响编辑：返回脱敏错误文案，交给调用方展示。
 			return { html: '', error: `预览渲染失败（HTTP ${response.status}）。` };
@@ -91,13 +95,53 @@ export async function renderPreview(
 	}
 }
 
+/**
+ * 发一次预览请求。
+ *
+ * 预览是写操作（POST），必须同时带 Authorization 与 CSRF 两个头——
+ * 少任何一个都会被中间件链挡下（401 / 403）。用相对路径而不是 API_BASE：
+ * admin 的静态资源与 API 同源（4322），浏览器自动带 Origin，同源强校验天然
+ * 通过；跨源反而会 403。A11 实测踩过两个坑：只带 Content-Type 时 401
+ * （漏 Authorization），补上 Authorization 后 403（漏 CSRF）。
+ *
+ * 抽成函数是为了让「重试」能干净地重发同一份 body。
+ */
+async function sendPreviewRequest(
+	fetchImpl: typeof fetch,
+	body: PreviewRequest,
+	signal: AbortSignal,
+): Promise<Response> {
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	const token = getToken();
+	if (token !== null) {
+		headers.Authorization = `Bearer ${token}`;
+	}
+	const csrf = getCsrfToken();
+	if (csrf !== null) {
+		headers[CSRF_HEADER] = csrf;
+	}
+	return fetchImpl(PREVIEW_PATH, {
+		method: 'POST',
+		headers,
+		body: JSON.stringify(body),
+		signal,
+	});
+}
+
 /** 运行期判别未知值是否为合规的 PreviewResponse。 */
 function isPreviewResponse(value: unknown): value is PreviewResponse {
 	if (typeof value !== 'object' || value === null) {
 		return false;
 	}
 	const candidate = value as Partial<PreviewResponse>;
-	return typeof candidate.html === 'string' && typeof candidate.error === 'string';
+	// `error` 是 `string | null`：成功时为 null。只判「是字符串或 null」，
+	// 不能写成 `typeof === 'string'`——那会把每一次成功响应都判成格式错误，
+	// 于是预览永远显示「预览响应格式不正确」而卡片永远不出现。
+	// `html` 同理：渲染失败时服务端返回空串，空串是合法值。
+	return (
+		typeof candidate.html === 'string' &&
+		(typeof candidate.error === 'string' || candidate.error === null)
+	);
 }
 
 /**

@@ -2,10 +2,23 @@
 //
 // 与 A04 的 e2e-360.mjs 同一套做法：起静态服务器 + 系统 Chrome headless + CDP。
 // 区别是这次要**登录后才能进编辑器**，所以流程是：
-//   1. 起静态服务器（tools/admin/web）与真实 admin 服务（127.0.0.1:4322）；
+//   1. 起真实 admin 服务（127.0.0.1:4322，**静态资源与 API 同源**）；
 //   2. 浏览器里用真实令牌走登录（走 LoginView 的 auth-client，不是 mock）；
 //   3. 登录态写入 sessionStorage 后导航到 #/editor；
 //   4. 360px 下量 scrollWidth、Tab 可达、focus 可见、控件宽度。
+//
+// **为什么必须同源（踩过的坑）**：admin 的 API_BASE 恒为 127.0.0.1:4322，
+// 而同源强校验要求页面的 Origin 正是 `http://127.0.0.1:4322`。若把静态页面
+// 另起一个端口（如 4399），浏览器看到的 Origin 就是那个端口，两道闸同时炸：
+//   - 登录请求带 `Authorization` 头且跨源 → 浏览器先发 CORS 预检，而服务端
+//     没有任何 CORS 处理，预检失败，登录永远 401；
+//   - 即便绕过预检，写操作的 `Origin: http://127.0.0.1:4399` 也不在
+//     ALLOWED_ORIGINS 里，直接 403。
+// 结果是守卫把 #/editor 弹回登录页，**后面每一条断言都在对着空页面跑**——
+// 脚本却因为「assert 没抛异常」自认为是 PASS。所以这里把静态资源与 API 放进
+// 同一个 4322 origin：非 /api 请求由本文件直接服务静态资源，/api/* 交给真实
+// admin 服务的 handleRequest。生产形态本就是单源（启动横幅让人直接打开 4322），
+// 这样既跑真实服务端，又不破坏同源假设。
 //
 // 预览接口会真的打 /api/preview（服务端渲染 ContentCard），所以这一步也顺带
 // 验证了编辑器在真实浏览器里能拿到卡片 HTML。
@@ -21,12 +34,17 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import ts from 'typescript';
 
-import { startAdminServer } from '../server/index.ts';
+import { handleRequest } from '../server/index.ts';
+import { AuthGuard } from '../server/auth.ts';
+import { SecurityGate } from '../server/security.ts';
 
 const WEB_ROOT = dirname(fileURLToPath(import.meta.url));
-const SHARED_ROOT = dirname(dirname(WEB_ROOT)) + '/shared';
-const PORT = 4399;
-const ADMIN_PORT = 4322;
+// 上一级（tools/admin/）下的 shared/。**只上一层**：WEB_ROOT 已经是
+// tools/admin/web，dirname 一次得 tools/admin，再拼 /shared。
+// 曾错写成 dirname(dirname(...))（上两层到 tools/），导致 /shared/*.ts 全 404、
+// 模块图加载失败、#app 空白——浏览器实测一条都没真正跑过。
+const SHARED_ROOT = dirname(WEB_ROOT) + '/shared';
+const PORT = 4322;
 const TOKEN = '0123456789abcdef0123456789abcdef';
 
 const MIME = {
@@ -67,6 +85,13 @@ function serveTs(filePath) {
 }
 
 const server = createServer((req, res) => {
+	// 单源服务器：非 /api 路径由本文件直接服务静态资源（见文件头「为什么
+	// 必须同源」）；/api/* 交给真实 admin 服务的请求处理器。两者同进程同源，
+	// 浏览器看到的 Origin 就是它自己，同源强校验天然通过。
+	if ((req.url ?? '/').startsWith('/api/')) {
+		handleRequest(req, res, adminGuard, adminSecurity);
+		return;
+	}
 	try {
 		const url = new URL(req.url ?? '/', `http://127.0.0.1:${PORT}`);
 		let rel = url.pathname === '/' ? '/index.html' : url.pathname;
@@ -102,24 +127,20 @@ const server = createServer((req, res) => {
 		res.end(`not found: ${error instanceof Error ? error.message : String(error)}`);
 	}
 });
+// 与 admin 服务同一套构造：真令牌 + 真安全闸（同源/CSRF/限流默认值），
+// 登录限流放宽是为了本脚本连续跑多条断言不被 429 挡下。
+const adminGuard = new AuthGuard({ token: TOKEN });
+const adminSecurity = new SecurityGate({
+	rateLimits: { login: { limit: 100, windowMs: 60_000 } },
+});
 await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 server.on('request', (req) => {
-	console.log(`  [静态服务] ${req.method} ${req.url}`);
+	console.log(`  [服务] ${req.method} ${req.url}`);
 });
-
-const admin = await startAdminServer({
-	token: TOKEN,
-	port: ADMIN_PORT,
-	host: '127.0.0.1',
-	security: { rateLimits: { login: { limit: 100, windowMs: 60_000 } } },
-	log: () => {},
-});
-
 const chrome = findChrome();
 if (chrome === null) {
 	console.error('未找到 Chrome（退出码 2，不当成通过）。');
 	server.close();
-	await admin.close();
 	process.exit(2);
 }
 const profileDir = await mkdtemp(join(tmpdir(), 'a11-chrome-'));
@@ -140,7 +161,6 @@ if (page === undefined) {
 	console.error('未找到 page target');
 	child.kill();
 	server.close();
-	await admin.close();
 	process.exit(3);
 }
 
@@ -412,7 +432,6 @@ check('勾选 reviewed 后 publish 复选框解锁', gate.publishDisabled === fa
 ws.close();
 child.kill();
 server.close();
-await admin.close();
 
 const failed = results.filter((r) => !r.ok);
 console.log('');
