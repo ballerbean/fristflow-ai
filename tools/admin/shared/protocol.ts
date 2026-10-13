@@ -10,7 +10,7 @@
  * 设计依据：docs/admin-架构设计.md §4.2 上传队列、§4.3 进度反馈、§7 数据流。
  */
 
-import { MAX_FILES_PER_REQUEST, type ApiError, type QueueState, type UploadTask } from './types';
+import { MAX_FILES_PER_REQUEST, type ApiError, type QueueState, type UploadTask } from './types.ts';
 
 // ============================================================================
 // 一、路由常量与路由清单
