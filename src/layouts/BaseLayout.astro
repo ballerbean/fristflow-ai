@@ -12,9 +12,11 @@ interface Props {
 	title?: string;
 	/** 页面描述，缺省回退到站点一句话定位。 */
 	description?: string;
+	/** 是否使用宽容器（网格/瀑布流页面），缺省为正文窄容器。 */
+	wide?: boolean;
 }
 
-const { title, description = site.description } = Astro.props;
+const { title, description = site.description, wide = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.title}` : site.title;
 
 // canonical 与 RSS 的绝对 URL 基于环境级 site（astro.config.mjs），
@@ -79,7 +81,7 @@ const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 			</div>
 		</header>
 		<main id="main-content" tabindex="-1">
-			<div class="container">
+			<div class:list={['container', wide && 'container--wide']}>
 				<slot />
 			</div>
 		</main>

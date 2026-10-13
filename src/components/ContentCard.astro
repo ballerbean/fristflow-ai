@@ -1,0 +1,227 @@
+---
+// 全站统一内容卡片。
+//
+// 只渲染通过 isPublic 过滤的公开条目（调用方须先用 getPublicEntries 过滤，
+// 本组件不做隐私判定，避免与 content-query 的单一真相来源重复）。
+//
+// 四种变体（docs/样式规范.md「卡片体系与首页信息架构」）：
+//   default   瀑布流主卡：缩略图 + 分类 + 标题 + 元信息 + 摘要
+//   featured  首页头条：同字段，更大缩略图与标题
+//   compact   Tab 横排：小方缩略图 + 标题 + 分类 + 日期
+//   minimal   列表行：方缩略图 + 标题 + 日期 + 摘要
+import type { CollectionEntry } from 'astro:content';
+import type { CollectionName } from '../lib/content-types';
+import { entryHref, formatDate, tagHref } from '../lib/content-display';
+
+export type CardVariant = 'default' | 'compact' | 'minimal' | 'featured';
+
+interface Props {
+	entry: CollectionEntry<CollectionName>;
+	/** 变体，缺省为 default。 */
+	variant?: CardVariant;
+}
+
+const { entry, variant = 'default' } = Astro.props;
+const { title, date, summary, tags } = entry.data;
+const href = entryHref(entry);
+
+// featured 在首页作头条，标题层级用 h1；其余场景用 h2。
+const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
+
+// 标题链接用拉伸伪元素铺满整卡，使卡片任意位置可点，
+// 又只产生一个可聚焦链接（避免整卡包 <a> 导致标题无法选中复制、语义混乱）。
+---
+
+<article class:list={['content-card', `content-card--${variant}`]}>
+	<div class="content-card__thumb" aria-hidden="true">
+		<span class="content-card__thumb-fallback" />
+	</div>
+
+	<div class="content-card__body">
+		{tags.length > 0 && (
+			<ul class="content-card__categories">
+				{tags.map((tag) => (
+					<li>
+						<a class="content-card__category" href={tagHref(tag)}>
+							{tag}
+						</a>
+					</li>
+				))}
+			</ul>
+		)}
+
+		<HeadingTag class="content-card__title">
+			<a class="content-card__link" href={href} rel="bookmark">
+				{title}
+			</a>
+		</HeadingTag>
+
+		<div class="content-card__meta">
+			<time datetime={date.toISOString()}>{formatDate(date)}</time>
+		</div>
+
+		{(variant === 'default' || variant === 'featured' || variant === 'minimal') && (
+			<p class="content-card__summary">{summary}</p>
+		)}
+	</div>
+</article>
+
+<style>
+	/* 卡片内部结构样式。颜色/尺寸全部走全局设计令牌（global.css），
+	   本块不含裸色值，仅做变体布局。 */
+
+	.content-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		background-color: var(--card-bg);
+		border: 1px solid var(--color-border);
+		border-radius: var(--card-radius);
+		box-shadow: var(--card-shadow);
+		overflow: hidden;
+	}
+
+	.content-card__thumb {
+		position: relative;
+		aspect-ratio: var(--card-thumb-ratio);
+		background-color: var(--color-surface);
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	/* 无图占位：纯色块 + 极淡的斜纹，不引任何外部占位图服务。 */
+	.content-card__thumb-fallback {
+		position: absolute;
+		inset: 0;
+		display: block;
+		background-image: repeating-linear-gradient(
+			-45deg,
+			transparent 0,
+			transparent 0.6rem,
+			var(--color-border) 0.6rem,
+			var(--color-border) 0.7rem
+		);
+	}
+
+	.content-card__body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--card-gap-inner);
+		padding: var(--card-pad);
+	}
+
+	.content-card__categories {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2xs) var(--space-xs);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* 分类标签：小号、胶囊、次要色；下划线只在悬停出现，保持信息行干净。 */
+	.content-card__category {
+		display: inline-block;
+		padding: 0.05em 0.5em;
+		background-color: var(--color-surface);
+		border-radius: var(--radius-full);
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		text-decoration: none;
+	}
+
+	.content-card__category:hover {
+		color: var(--color-text);
+	}
+
+	.content-card__title {
+		margin: 0;
+		font-size: var(--card-title-size);
+		line-height: var(--leading-tight);
+	}
+
+	/* 标题链接：视觉为普通文字，点击区铺满整卡。 */
+	.content-card__link {
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.content-card__link::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	.content-card__link:hover {
+		color: var(--color-accent);
+		text-decoration: underline;
+	}
+
+	.content-card__meta {
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.content-card__summary {
+		margin: 0;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		line-height: var(--leading-normal);
+	}
+
+	/* ---- featured：头条大卡 ---- */
+	.content-card--featured {
+		--card-title-size: var(--text-2xl);
+		--card-pad: var(--space-lg);
+	}
+
+	/* ---- compact：Tab 横排（小方缩略图在左，文字在右） ---- */
+	.content-card--compact {
+		flex-direction: row;
+		align-items: stretch;
+		gap: var(--space-sm);
+		padding: var(--space-sm);
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		background-color: transparent;
+	}
+
+	.content-card--compact .content-card__thumb {
+		flex: 0 0 auto;
+		width: var(--card-thumb-compact);
+		aspect-ratio: 1;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+	}
+
+	.content-card--compact .content-card__body {
+		gap: var(--space-2xs);
+		padding: 0;
+		justify-content: center;
+	}
+
+	.content-card--compact .content-card__title {
+		font-size: var(--text-base);
+	}
+
+	/* ---- minimal：列表行（方缩略图在左） ---- */
+	.content-card--minimal {
+		flex-direction: row;
+		align-items: flex-start;
+		gap: var(--space-md);
+		padding: var(--space-md);
+	}
+
+	.content-card--minimal .content-card__thumb {
+		flex: 0 0 auto;
+		width: var(--card-thumb-minimal);
+		aspect-ratio: 1;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+	}
+
+	.content-card--minimal .content-card__body {
+		gap: var(--space-2xs);
+		padding: 0;
+	}
+</style>

@@ -1,0 +1,163 @@
+---
+// 渐进增强的 Tab 分区：在首页展示「最新 / 按集合」两种视角，用紧凑横排卡片。
+//
+// 无 JS 时：面板 2 带 hidden 属性，面板 1 正常渲染，因此**第一态始终可见**；
+// tab 按钮此时不产生行为，但内容不丢失（渐进增强，非依赖 JS 渲染）。
+// 有 JS 时：脚本仅切换面板的 hidden 与 tab 的 aria-selected/tabindex，并支持方向键。
+import type { CollectionEntry } from 'astro:content';
+import type { CollectionName } from '../lib/content-types';
+import ContentCard from './ContentCard.astro';
+
+interface TabPanel {
+	/** 面板与 tab 的稳定标识（同一页面内唯一）。 */
+	id: string;
+	/** Tab 可见文案。 */
+	label: string;
+	/** 该态下的条目，按调用方给出的顺序渲染。 */
+	entries: CollectionEntry<CollectionName>[];
+}
+
+interface Props {
+	/** 实例 id 前缀，避免同页多实例的 DOM id 冲突。 */
+	id: string;
+	panels: TabPanel[];
+}
+
+const { id, panels } = Astro.props;
+---
+
+<div class="tab-section" data-tabs>
+	<div class="tab-section__nav" role="tablist" aria-label="内容视角切换">
+		{panels.map((panel, index) => (
+			<button
+				type="button"
+				class="tab-section__tab"
+				id={`${id}-tab-${panel.id}`}
+				role="tab"
+				aria-controls={`${id}-panel-${panel.id}`}
+				aria-selected={index === 0 ? 'true' : 'false'}
+				tabindex={index === 0 ? 0 : -1}
+				data-tab-index={index}
+			>
+				{panel.label}
+			</button>
+		))}
+	</div>
+
+	{panels.map((panel, index) => (
+		<div
+			class="tab-section__panel"
+			id={`${id}-panel-${panel.id}`}
+			role="tabpanel"
+			aria-labelledby={`${id}-tab-${panel.id}`}
+			tabindex="0"
+			hidden={index !== 0}
+		>
+			{panel.entries.length === 0 ? (
+				<p class="tab-section__empty">该分类暂无公开内容。</p>
+			) : (
+				<ul class="tab-section__list">
+					{panel.entries.map((entry) => (
+						<li>
+							<ContentCard entry={entry} variant="compact" />
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
+	))}
+</div>
+
+<script is:inline>
+	(function () {
+		document.querySelectorAll('[data-tabs]').forEach(function (root) {
+			const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
+			if (tabs.length === 0) return;
+
+			function panelOf(tab) {
+				const controls = tab.getAttribute('aria-controls');
+				return controls ? document.getElementById(controls) : null;
+			}
+
+			function select(tab, focus) {
+				tabs.forEach(function (t) {
+					const selected = t === tab;
+					t.setAttribute('aria-selected', selected ? 'true' : 'false');
+					t.tabIndex = selected ? 0 : -1;
+					const panel = panelOf(t);
+					if (panel) panel.hidden = !selected;
+				});
+				if (focus) tab.focus();
+			}
+
+			tabs.forEach(function (tab, index) {
+				tab.addEventListener('click', function () {
+					select(tab, false);
+				});
+				tab.addEventListener('keydown', function (event) {
+					let next = null;
+					if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+					else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+					else if (event.key === 'Home') next = 0;
+					else if (event.key === 'End') next = tabs.length - 1;
+					if (next !== null) {
+						event.preventDefault();
+						select(tabs[next], true);
+					}
+				});
+			});
+		});
+	})();
+</script>
+
+<style>
+	.tab-section__nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-xs);
+		margin-block-end: var(--space-md);
+	}
+
+	.tab-section__tab {
+		padding: var(--space-xs) var(--space-md);
+		background-color: transparent;
+		color: var(--color-text-muted);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-size: var(--text-sm);
+		cursor: pointer;
+	}
+
+	.tab-section__tab:hover {
+		color: var(--color-text);
+	}
+
+	.tab-section__tab[aria-selected='true'] {
+		background-color: var(--color-surface);
+		color: var(--color-text);
+		font-weight: 600;
+	}
+
+	.tab-section__panel {
+		border-top: 1px solid var(--color-border);
+	}
+
+	.tab-section__panel[hidden] {
+		display: none;
+	}
+
+	.tab-section__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tab-section__list li + li {
+		border-top: 1px solid var(--color-border);
+	}
+
+	.tab-section__empty {
+		color: var(--color-text-muted);
+	}
+</style>

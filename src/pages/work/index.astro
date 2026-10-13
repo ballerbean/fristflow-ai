@@ -1,8 +1,8 @@
 ---
-// 工作经历 / 项目经历列表占位（需求文档 8.1 节 /work）。
+// 工作经历 / 项目经历列表（需求文档 8.1 节 /work）。
 // work 集合默认私有：仅 publish !== false 的条目进入产物（需求文档 9.1 节）。
-// TODO(T14): 案例分组与样式待后续任务。
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContentCard from '../../components/ContentCard.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
 
@@ -18,13 +18,7 @@ const entries = await getPublicEntries(COLLECTIONS.work);
 		<ul class="post-list">
 			{entries.map((entry) => (
 				<li>
-					<h2>
-						<a href={`/work/${entry.id}/`}>{entry.data.title}</a>
-					</h2>
-					<time datetime={entry.data.date.toISOString()}>
-						{entry.data.date.toISOString().slice(0, 10)}
-					</time>
-					<p>{entry.data.summary}</p>
+					<ContentCard entry={entry} variant="minimal" />
 				</li>
 			))}
 		</ul>
