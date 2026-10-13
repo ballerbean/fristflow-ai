@@ -1,11 +1,15 @@
 /**
- * index.ts 单测（A03 交付物 3）。
+ * index.ts 单测（A03 交付物 3；A06 扩展了中间件链后的集成覆盖）。
  *
- * 两组：
+ * 三组：
  *   A. **真实 HTTP 集成**：绑 127.0.0.1:0（随机空闲端口），用 fetch 打通
  *      「登录握手 / 无令牌 401 / 未知路径 404 / 未实现 501 / 锁定」。
  *   B. **假请求单测**：handleRequest 直接驱动，精确命中「非环回 → 403」这条
  *      真实 socket 测不到的支路（本地连接恒为环回）。
+ *   C. **A06 三道闸集成**（真实 HTTP）：登录响应下发 CSRF token、写操作必须
+ *      携带、跨源被拒、限流 429。这里用**真实 fetch** 而不是假请求，
+ *      因为三道闸的价值恰在「浏览器形态的请求」上——Origin 头由浏览器自动加，
+ *      假请求容易漏掉真实报文里的细节（如头名大小写）。
  *
  * 时钟：集成用例中锁定断言只检查「第 5 次即锁」，不等待 15 分钟——
  * 断言的是锁定被触发（Retry-After 出现），窗口推进由 auth.test.ts 的注入时钟覆盖。
@@ -25,20 +29,29 @@ import {
 	startupBanner,
 	TOKEN_BANNER,
 } from './index.ts';
+import type { SecurityGateOptions } from './security.ts';
 
 /** 形态合法的固定令牌。 */
 const TOKEN = 'deadbeef'.repeat(4); // 32 位小写十六进制
 
+/**
+ * 测试请求的同源基准。真实浏览器发出的请求必然带 Origin（跨站时由浏览器加，
+ * 同站 fetch 也带），本地 fetch 到 127.0.0.1 不会自动加，故显式给出。
+ * A06 接入同源强校验后，不带它的请求一律 403——这正是要验的行为。
+ */
+const ORIGIN = 'http://127.0.0.1:4322';
+
 /** 启动一个随机端口、指定令牌的测试服务。 */
 async function withServer(
 	body: (base: string, token: string) => Promise<void>,
-	options: { token?: string } = {},
+	options: { token?: string; security?: SecurityGateOptions } = {},
 ): Promise<void> {
 	const captured: string[] = [];
 	const server = await startAdminServer({
 		token: options.token ?? TOKEN,
 		port: 0,
 		log: (line) => captured.push(line),
+		...(options.security !== undefined ? { security: options.security } : {}),
 	});
 	try {
 		await body(`http://127.0.0.1:${server.port}`, server.token);
@@ -117,7 +130,7 @@ test('无令牌访问 API → 401（先鉴权，后判未实现）', async () =>
 test('带令牌访问已登记但未实现的 API → 501', async () => {
 	await withServer(async (base, token) => {
 		const res = await fetch(`${base}/api/queue`, {
-			headers: { Authorization: `Bearer ${token}` },
+			headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
 		});
 		assert.equal(res.status, 501);
 	});
@@ -126,7 +139,7 @@ test('带令牌访问已登记但未实现的 API → 501', async () => {
 test('带令牌访问未知 API 路径 → 404', async () => {
 	await withServer(async (base, token) => {
 		const res = await fetch(`${base}/api/nope`, {
-			headers: { Authorization: `Bearer ${token}` },
+			headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
 		});
 		assert.equal(res.status, 404);
 	});
@@ -139,38 +152,64 @@ test('非 API 路径 → 404（不泄露内部结构，也无令牌要求）', a
 	});
 });
 
-test('方法不符：带令牌 POST 一个只读路由 → 405', async () => {
+test('方法不符：带令牌 + 同源 POST 一个只读路由 → 405（CSRF 先于路由判定）', async () => {
+	// 注意：POST 是「写方法」，因此先过 CSRF 闸。这里取一枚真 token 带上，
+	// 证明三道闸之后**仍能**到达方法不符判定——405 没有被 CSRF 吃掉。
 	await withServer(async (base, token) => {
+		const csrf = await loginForCsrf(base, token);
 		const res = await fetch(`${base}/api/queue`, {
 			method: 'POST',
-			headers: { Authorization: `Bearer ${token}` },
+			headers: {
+				Authorization: `Bearer ${token}`,
+				Origin: ORIGIN,
+				'X-CSRF-Token': csrf,
+			},
 		});
 		assert.equal(res.status, 405);
 	});
 });
 
-test('连续 5 次登录失败后锁定：第 5 次即带 Retry-After，正确令牌也被拒', async () => {
+test('方法不符：写方法不带 CSRF token → 403（安全闸先于方法判定）', async () => {
+	// 与上一条互补：证明「写方法 + 无 token」拿到的不是 405 而是 403。
+	// 判序即语义——安全闸在路由方法判定之前，方法信息不先于安全信息泄露。
 	await withServer(async (base, token) => {
-		const bad = {
+		const res = await fetch(`${base}/api/queue`, {
 			method: 'POST',
-			headers: { Authorization: 'Bearer 00000000000000000000000000000000' },
-		};
-		let last: Response | null = null;
-		for (let i = 0; i < 5; i += 1) {
-			last = await fetch(`${base}${LOGIN_PATH}`, bad);
-			assert.equal(last.status, 401);
-		}
-		// 第 5 次失败已触发锁定：应带 Retry-After。
-		assert.ok(last !== null);
-		assert.ok(last.headers.get('retry-after') !== null, '锁定响应应带 Retry-After');
-
-		// 锁定期内即便令牌正确也 401。
-		const correct = await fetch(`${base}${LOGIN_PATH}`, {
-			method: 'POST',
-			headers: { Authorization: `Bearer ${token}` },
+			headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
 		});
-		assert.equal(correct.status, 401, '锁定期间正确令牌也被拒');
+		assert.equal(res.status, 403);
+		assert.equal(JSON.parse(await res.text()).error.code, 'E_CSRF');
 	});
+});
+
+test('连续 5 次登录失败后锁定：第 5 次即带 Retry-After，正确令牌也被拒', async () => {
+	// 把 login 级配额抬到 10：否则第 5 次尝试会先撞上限流（同为 5 次/分钟）
+	// 而测不到 AuthGuard 的锁定语义。本用例要验的是「失败锁定」，
+	// 「登录限流」由本节末尾的 A06 集成用例单独覆盖。
+	await withServer(
+		async (base, token) => {
+			const bad = {
+				method: 'POST',
+				headers: { Authorization: 'Bearer 00000000000000000000000000000000', Origin: ORIGIN },
+			};
+			let last: Response | null = null;
+			for (let i = 0; i < 5; i += 1) {
+				last = await fetch(`${base}${LOGIN_PATH}`, bad);
+				assert.equal(last.status, 401);
+			}
+			// 第 5 次失败已触发锁定：应带 Retry-After。
+			assert.ok(last !== null);
+			assert.ok(last.headers.get('retry-after') !== null, '锁定响应应带 Retry-After');
+
+			// 锁定期内即便令牌正确也 401。
+			const correct = await fetch(`${base}${LOGIN_PATH}`, {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
+			});
+			assert.equal(correct.status, 401, '锁定期间正确令牌也被拒');
+		},
+		{ security: { rateLimits: { login: { limit: 10, windowMs: 60_000 } } } },
+	);
 });
 
 // ============================================================================
@@ -230,4 +269,197 @@ test('环回来源 + 正确令牌 + 已登记路由 → 501（未实现）', () 
 	} as unknown as IncomingMessage;
 	handleRequest(req, res as unknown as ServerResponse, guard);
 	assert.equal(res.status, 501);
+});
+
+// ============================================================================
+// C. A06 三道闸集成（真实 HTTP）
+// ============================================================================
+
+/**
+ * 登录并返回 CSRF token。
+ *
+ * `Origin` 必须显式带：本地 fetch 到 127.0.0.1 **不会**自动加 Origin 头
+ * （那是浏览器对跨站请求才加的保护），因此这里显式给出，
+ * 模拟「浏览器页面发出的同源请求」这一真实形状。
+ */
+async function loginForCsrf(base: string, token: string): Promise<string> {
+	const res = await fetch(`${base}${LOGIN_PATH}`, {
+		method: 'POST',
+		headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
+	});
+	assert.equal(res.status, 200, '登录应成功');
+	// 先读原文再解析：Response 的 body 只能消费一次，clone 在 json() 之后会抛错。
+	const raw = await res.text();
+	const payload = JSON.parse(raw) as { ok: boolean; csrfToken?: string };
+	assert.equal(payload.ok, true);
+	assert.equal(typeof payload.csrfToken, 'string', '登录响应必须下发 CSRF token');
+	// 令牌本体长度固定（CSRF_TOKEN_BYTES*2 个十六进制字符）
+	assert.match(payload.csrfToken!, /^[0-9a-f]{64}$/);
+	// 登录令牌不出现在响应体里（只出现 CSRF token）
+	assert.ok(!raw.includes(token), '响应体绝不回显登录令牌');
+	return payload.csrfToken!;
+}
+
+test('A06 集成：登录下发一次性 CSRF token，写操作携带即过闸', async () => {
+	await withServer(async (base, token) => {
+		const csrf = await loginForCsrf(base, token);
+
+		// 写操作带 token → 过三道闸，到达「未实现」501
+		const res = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${token}`,
+				Origin: 'http://127.0.0.1:4322',
+				'X-CSRF-Token': csrf,
+			},
+		});
+		assert.equal(res.status, 501, '过闸后应到达业务层（当前为未实现）');
+	});
+});
+
+test('A06 集成：写操作缺 CSRF token → 403 E_CSRF，且不回显 token', async () => {
+	await withServer(async (base, token) => {
+		await loginForCsrf(base, token);
+		const res = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}`, Origin: 'http://127.0.0.1:4322' },
+		});
+		assert.equal(res.status, 403);
+		const body = await res.text();
+		assert.equal(JSON.parse(body).error.code, 'E_CSRF');
+		assert.ok(!body.includes(token));
+	});
+});
+
+test('A06 集成：CSRF token 一次性——复用即 403', async () => {
+	await withServer(async (base, token) => {
+		const csrf = await loginForCsrf(base, token);
+		const headers = {
+			Authorization: `Bearer ${token}`,
+			Origin: 'http://127.0.0.1:4322',
+			'X-CSRF-Token': csrf,
+		};
+		const first = await fetch(`${base}/api/upload`, { method: 'POST', headers });
+		assert.equal(first.status, 501, '第一次应过闸');
+		const second = await fetch(`${base}/api/upload`, { method: 'POST', headers });
+		assert.equal(second.status, 403, '复用同一枚 token 必须被拒');
+	});
+});
+
+test('A06 集成：读操作不要求 CSRF token', async () => {
+	await withServer(async (base, token) => {
+		await loginForCsrf(base, token);
+		const res = await fetch(`${base}/api/queue`, {
+			headers: { Authorization: `Bearer ${token}`, Origin: 'http://127.0.0.1:4322' },
+		});
+		assert.equal(res.status, 501, '读操作过闸后到达业务层（未实现）');
+	});
+});
+
+test('A06 集成：跨源写操作 → 403，且不消耗已签发的 CSRF token', async () => {
+	await withServer(async (base, token) => {
+		const csrf = await loginForCsrf(base, token);
+		const cross = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${token}`,
+				Origin: 'http://evil.example.com:4322',
+				'X-CSRF-Token': csrf,
+			},
+		});
+		assert.equal(cross.status, 403, '跨源必须被拒');
+		// token 未被消耗：同源重放同一枚仍可用
+		const sameSite = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${token}`,
+				Origin: 'http://127.0.0.1:4322',
+				'X-CSRF-Token': csrf,
+			},
+		});
+		assert.equal(sameSite.status, 501, '同源拒绝不得连坐消耗合法 token');
+	});
+});
+
+test('A06 集成：Origin 与 Referer 都缺失 → 403', async () => {
+	await withServer(async (base, token) => {
+		await loginForCsrf(base, token);
+		const res = await fetch(`${base}/api/queue`, {
+			headers: { Authorization: `Bearer ${token}` },
+		});
+		assert.equal(res.status, 403, '两个来源头都缺失即拒绝（deny-by-default）');
+	});
+});
+
+test('A06 集成：localhost:4322 同源放行', async () => {
+	await withServer(async (base, token) => {
+		const csrf = await loginForCsrf(base, token);
+		const res = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${token}`,
+				Origin: 'http://localhost:4322',
+				'X-CSRF-Token': csrf,
+			},
+		});
+		assert.equal(res.status, 501, 'localhost 源同样合法');
+	});
+});
+
+test('A06 集成：写级限流超频 → 429 + Retry-After', async () => {
+	// 把写级配额压到 3，避免为测限流打 61 个真实请求。
+	// 每次都重新登录取一枚新 CSRF token：token 是一次性的，
+	// 复用会让第 2 次请求撞 CSRF 闸（403）而不是限流闸（429）——
+	// 那测的就不是本用例的目标了。
+	const server = await startAdminServer({
+		token: TOKEN,
+		port: 0,
+		log: () => undefined,
+		security: { rateLimits: { write: { limit: 3, windowMs: 60_000 } } },
+	});
+	try {
+		const base = `http://127.0.0.1:${server.port}`;
+		const statuses: number[] = [];
+		for (let i = 0; i < 4; i += 1) {
+			const csrf = await loginForCsrf(base, TOKEN);
+			const res = await fetch(`${base}/api/upload`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${TOKEN}`,
+					Origin: ORIGIN,
+					'X-CSRF-Token': csrf,
+				},
+			});
+			statuses.push(res.status);
+			if (res.status === 429) {
+				assert.ok(res.headers.get('retry-after') !== null, '429 必须带 Retry-After');
+			}
+		}
+		assert.deepEqual(statuses, [501, 501, 501, 429], '前 3 次过闸，第 4 次被限流');
+	} finally {
+		await server.close();
+	}
+});
+
+test('A06 集成：登录握手走 login 级限流（超频 → 429）', async () => {
+	const server = await startAdminServer({
+		token: TOKEN,
+		port: 0,
+		log: () => undefined,
+		security: { rateLimits: { login: { limit: 2, windowMs: 60_000 } } },
+	});
+	try {
+		const base = `http://127.0.0.1:${server.port}`;
+		const statuses: number[] = [];
+		for (let i = 0; i < 3; i += 1) {
+			const res = await fetch(`${base}${LOGIN_PATH}`, {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${TOKEN}`, Origin: 'http://127.0.0.1:4322' },
+			});
+			statuses.push(res.status);
+		}
+		assert.deepEqual(statuses, [200, 200, 429], '第 3 次登录应被限流');
+	} finally {
+		await server.close();
+	}
 });
