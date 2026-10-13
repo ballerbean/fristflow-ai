@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "//": "admin 子应用独立编译配置（A02 交付物三）。与仓库根 tsconfig.json 的关系：根配置供 astro check 使用、include 为 **/*，因此 tools/admin 也在根检查范围内；本配置供 admin 独立 typecheck 使用（npx tsc --noEmit -p tools/admin/tsconfig.json），并施加比根更严的开关。若后续 Node 全局类型与 DOM 类型在 server/ 与 web/ 之间产生冲突，再拆成 server/web 两个 project，不在本阶段预拆。",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["shared/**/*.ts", "server/**/*.ts", "web/**/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,215 @@
+/**
+ * admin 端 API 协议契约（shared 层）——路由清单、请求/响应体、鉴权头与 URL 构造。
+ *
+ * 定位（docs/admin-架构设计.md §2.3、§2.4）：shared/ 只被 server/ 与 web/ 单向依赖，
+ * 是两端唯一的契约来源；web 与 server **只通过 HTTP JSON 通信**（§2.4 铁律），
+ * 本文件把「怎么通信」固定成类型，消除联产期的接口歧义。
+ *
+ * 只 import shared/types.ts，不 import server/、web/、src/ 任何模块。
+ *
+ * 设计依据：docs/admin-架构设计.md §4.2 上传队列、§4.3 进度反馈、§7 数据流。
+ */
+
+import { MAX_FILES_PER_REQUEST, type ApiError, type QueueState, type UploadTask } from './types';
+
+// ============================================================================
+// 一、路由常量与路由清单
+// ============================================================================
+
+/** HTTP 方法。admin 只有读（GET）与写（POST）两类，无 PUT/PATCH/DELETE。 */
+export type HttpMethod = 'GET' | 'POST';
+
+/**
+ * API 路由路径常量。`:id` 是路径参数占位，必须用 buildRetryPath / buildCancelPath
+ * 拼接并做 encodeURIComponent，**不得**手写字符串模板——手写会漏转义。
+ */
+export const API_ROUTES = {
+	/** 上传文件（multipart/form-data，字段名 files，单次 ≤ MAX_FILES_PER_REQUEST）。 */
+	upload: '/api/upload',
+	/** 拉取队列快照（前端投影的唯一数据来源）。 */
+	queue: '/api/queue',
+	/** 重试指定队列项（仅 failed 可重试）。 */
+	queueItemRetry: '/api/queue/:id/retry',
+	/** 取消指定队列项（仅 ready 之前可取消）。 */
+	queueItemCancel: '/api/queue/:id/cancel',
+	/** 发布已 ready 的队列项，落盘 src/content/ + public/img/。 */
+	publish: '/api/publish',
+} as const;
+
+/** 一条路由的完整契约描述。 */
+export interface ApiRouteDefinition {
+	readonly method: HttpMethod;
+	/** 路径模板，与 API_ROUTES 中的值一致。 */
+	readonly path: string;
+	/** 一句话说明，供 A13 使用文档直接引用。 */
+	readonly summary: string;
+	/** 是否需要登录令牌（Authorization: Bearer <token>）。 */
+	readonly requiresAuth: boolean;
+	/** 是否需要 CSRF token（X-CSRF-Token）。所有写操作都必须携带（§5 防护 1）。 */
+	readonly requiresCsrf: boolean;
+	/** 成功时的 HTTP 状态码。 */
+	readonly successStatus: number;
+}
+
+/**
+ * API 路由清单（5 条）。这是 admin 的全部对外接口，新增路由必须在此登记，
+ * 否则 A06 的中间件链与 A13 的文档会漏掉它。
+ */
+export const API_ROUTE_TABLE: readonly ApiRouteDefinition[] = [
+	{
+		method: 'POST',
+		path: API_ROUTES.upload,
+		summary: '上传文件：净化文件名 → UUID 重命名 → 落 .staging/incoming/ → 入队 pending',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 201,
+	},
+	{
+		method: 'GET',
+		path: API_ROUTES.queue,
+		summary: '拉取队列快照（含每项的 stage/percent/error），前端只做投影',
+		requiresAuth: true,
+		requiresCsrf: false,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.queueItemRetry,
+		summary: '重试 failed 项，重置为 pending；非 failed 返回 E_STATE',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.queueItemCancel,
+		summary: '取消 ready 之前的项并清理临时文件（零残留）；ready 之后返回 E_STATE',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.publish,
+		summary: '发布已 ready 的项：落盘 src/content/<collection>/ 与 public/img/<slug>/',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+];
+
+// ============================================================================
+// 二、鉴权与安全头（§4.1、§5 防护 1）
+// ============================================================================
+
+/** 登录令牌请求头。值为 `Bearer <token>`，token 只来自服务启动时的终端打印（§4.1）。 */
+export const AUTH_HEADER = 'Authorization';
+
+/** 令牌方案前缀。 */
+export const AUTH_SCHEME = 'Bearer';
+
+/**
+ * CSRF token 请求头。所有写操作（POST）必须携带；缺失/复用/过期 → 403（E_CSRF）。
+ * token 一次性，登录成功后下发，前端存 sessionStorage（禁止 localStorage，§4.1）。
+ */
+export const CSRF_HEADER = 'X-CSRF-Token';
+
+/**  multipart 上传的字段名（§7 数据流第 1 步）。 */
+export const UPLOAD_FIELD_NAME = 'files';
+
+/** 服务端基准源（§5 同源强校验）。Origin / Referer 必须是二者之一，否则 403。 */
+export const ALLOWED_ORIGINS: readonly string[] = [
+	'http://127.0.0.1:4322',
+	'http://localhost:4322',
+];
+
+/** 服务监听地址与端口（§2.1 仅环回）。 */
+export const SERVER_HOST = '127.0.0.1';
+export const SERVER_PORT = 4322;
+
+// ============================================================================
+// 三、URL 构造
+// ============================================================================
+
+/** 拼 `POST /api/queue/:id/retry` 的实际路径。id 必须是服务端下发的队列项 id。 */
+export function buildRetryPath(id: string): string {
+	return `${API_ROUTES.queue}/${encodeURIComponent(id)}/retry`;
+}
+
+/** 拼 `POST /api/queue/:id/cancel` 的实际路径。id 必须是服务端下发的队列项 id。 */
+export function buildCancelPath(id: string): string {
+	return `${API_ROUTES.queue}/${encodeURIComponent(id)}/cancel`;
+}
+
+// ============================================================================
+// 四、请求 / 响应体契约
+// ============================================================================
+
+/** `POST /api/upload` 的响应体（201）。 */
+export interface UploadResponseBody {
+	/** 已入队的项（stage 为 pending）。 */
+	readonly accepted: readonly UploadTask[];
+	/** 被拒绝的文件（请求级限制、文件名净化失败等），逐文件给出脱敏原因。 */
+	readonly rejected: readonly UploadRejection[];
+}
+
+/** 单个被拒文件的原因。只含原名与脱敏错误，不含文件内容。 */
+export interface UploadRejection {
+	readonly originalName: string;
+	readonly error: ApiError;
+}
+
+/** `GET /api/queue` 的响应体（200）。 */
+export interface QueueResponseBody {
+	readonly state: QueueState;
+}
+
+/** `POST /api/queue/:id/retry` 与 `POST /api/queue/:id/cancel` 的响应体（200）。 */
+export interface QueueItemResponseBody {
+	readonly task: UploadTask;
+}
+
+/** `POST /api/publish` 的请求体。 */
+export interface PublishRequestBody {
+	/** 待发布的队列项 id 列表；只接受 stage 为 ready 的项。 */
+	readonly ids: readonly string[];
+}
+
+/** `POST /api/publish` 的响应体（200）。 */
+export interface PublishResponseBody {
+	/** 已成功落盘的队列项 id（stage 已转 published）。 */
+	readonly published: readonly string[];
+	/** 落盘失败的项，逐项给出脱敏原因。 */
+	readonly failed: readonly PublishFailure[];
+}
+
+/** 单个发布失败项的原因。 */
+export interface PublishFailure {
+	readonly id: string;
+	readonly error: ApiError;
+}
+
+/**
+ * 统一错误响应体。所有 4xx/5xx 都用这个信封，前端只认 `error.code` 与 `error.category`
+ * 做分类展示，`error.message` 仅供人眼排查（§4.5）。
+ */
+export interface ErrorResponseBody {
+	readonly error: ApiError;
+}
+
+// ============================================================================
+// 五、进度通道（§4.3）
+// ============================================================================
+
+/**
+ * 进度事件在本协议中的承载方式：`GET /api/queue` 的响应体里每项自带
+ * `stage` / `percent`，前端按需轮询即可得到等效于 ProgressEvent 的信息。
+ *
+ * 开放问题 Q2（轮询 vs SSE/WebSocket）由 A10 决定；若后续改用推送，
+ * 只新增一个通道常量与一种响应体类型，**不改动** UploadTask / QueueState 的字段，
+ * 以保证本文件的契约稳定性。
+ */
+export const PROGRESS_SOURCE = 'queue-snapshot' as const;
+
+/** 上传请求的文件数上限，供前端在选择文件时预校验（避免整包被拒）。 */
+export const UPLOAD_MAX_FILES = MAX_FILES_PER_REQUEST;
