@@ -436,4 +436,25 @@ describe('一次报全', () => {
 			assert.equal(error.message.includes('..'), false, error.message);
 		}
 	});
+
+	// —— 运行时边界的纵深防御 ——
+	// extractEditorDraft / extractDraft 已在调用前保证字段类型，因此生产路径
+	// 传不进畸形数据。但 validateDraft 是公共导出：任何新接入方（下一条上传
+	// 路径、新前端）都可能绕过前置守卫直接调它。此时校验器必须「拒绝」而不是
+	// 「抛 TypeError」——崩溃会让上传路径 500，而拒绝给出可读原因、可诊断。
+	it('tags 缺失/非数组 → 返回字段错误，不抛异常', () => {
+		for (const bad of [undefined, null, '合成', 42, {}]) {
+			const result = validateDraft({ ...validDraft(), tags: bad } as unknown as ManifestDraft);
+			assert.equal(result.ok, false, `tags=${JSON.stringify(bad)} 应被拒绝`);
+			assert.notEqual(errorFor(result, 'tags'), null);
+		}
+	});
+
+	it('route 缺失/非字符串 → 返回字段错误，不抛异常', () => {
+		for (const bad of [undefined, null, 42, {}, ['/notes/x']]) {
+			const result = validateDraft({ ...validDraft(), route: bad } as unknown as ManifestDraft);
+			assert.equal(result.ok, false, `route=${JSON.stringify(bad)} 应被拒绝`);
+			assert.notEqual(errorFor(result, 'route'), null);
+		}
+	});
 });

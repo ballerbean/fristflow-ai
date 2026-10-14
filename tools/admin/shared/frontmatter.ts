@@ -189,8 +189,20 @@ function validateSummary(draft: ManifestDraft): FieldError | null {
 	return null;
 }
 
-/** 校验标签列表：数量、单项长度、去重后非空。 */
+/**
+ * 校验标签列表：数量、单项长度、去重后非空。
+ *
+ * `tags` 在 `ManifestDraft` 类型上是必填，但本校验器是**运行时边界**——
+ * 上传路径的 `parseUploadDraft` 先 `JSON.parse` 再接 `extractEditorDraft`，
+ * 后者只查六个字符串字段，**不校验 tags**。因此畸形的外部 JSON 能带着
+ * 缺失/非数组的 `tags` 到达这里。此时必须返回 `fail` 而不是让
+ * `draft.tags.length` 抛 TypeError——崩溃会让上传路径 500，而校验失败的
+ * 取向是「拒绝该项并给出可读原因」，两者都安全，但后者可诊断。
+ */
 function validateTags(draft: ManifestDraft): FieldError | null {
+	if (!Array.isArray(draft.tags)) {
+		return fail('tags', '标签必须是数组。');
+	}
 	if (draft.tags.length > TAGS_MAX_COUNT) {
 		return fail('tags', `标签最多 ${TAGS_MAX_COUNT} 个。`);
 	}
@@ -224,8 +236,18 @@ function validateSlug(draft: ManifestDraft): FieldError | null {
 	return null;
 }
 
-/** 校验 route：必须以 / 开头，且与 type 推出的目录一致。 */
+/**
+ * 校验 route：必须以 / 开头，且与 type 推出的目录一致。
+ *
+ * 与 `validateTags` 同理，本校验器是**运行时边界**：`extractEditorDraft`
+ * 只查六个字符串字段的存在性与类型，而 `route` 虽在其中，畸形 JSON 仍可能
+ * 以非字符串形态穿透（如 `route: 123`）。因此 `trimmed` 之前先做类型收窄，
+ * 返回 `fail` 而非让 `.trim()` 抛 TypeError。
+ */
 function validateRoute(draft: ManifestDraft): FieldError | null {
+	if (typeof draft.route !== 'string') {
+		return fail('route', '路由必须是以 / 开头的字符串。');
+	}
 	const value = trimmed(draft.route);
 	if (value.length === 0) {
 		return fail('route', '路由不能为空。');
