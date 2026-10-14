@@ -203,10 +203,11 @@ test('带令牌访问未知 API 路径 → 404', async () => {
 	});
 });
 
-test('非 API 路径 → 404（不泄露内部结构，也无令牌要求）', async () => {
+test('非 API 根路径 → 200（A17 静态服务：admin 前端首页）', async () => {
 	await withServer(async (base) => {
 		const res = await fetch(`${base}/`);
-		assert.equal(res.status, 404);
+		assert.equal(res.status, 200);
+		assert.match(res.headers.get('content-type') ?? '', /text\/html/);
 	});
 });
 

@@ -53,7 +53,7 @@ npm run check      # lint + typecheck（待 T06 落地）
 ## 安全铁律（不可协商）
 
 1. **私有内容必须在同步阶段就被拦下，不落盘站点仓库**——一旦进 git 历史即不可撤回。
-2. deny-by-default：只有显式列入发布清单（`publish-manifest.yml`）且 `reviewed: true` 的条目才可发布。
+2. deny-by-default：只有显式列入发布清单（`publish-manifest.json`）且 `reviewed: true` 的条目才可发布。
 3. 工作/项目内容（`SAP知识/`、`项目运维/`、`7_项目/`）默认私有，逐篇人工放行。
 4. 测试一律用合成数据，禁止把真实工作内容写进 fixture。
 5. 部署 token 只进 GitHub 密钥库，不进源码、不进日志。

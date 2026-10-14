@@ -150,6 +150,9 @@ async function runStep(
 		const child = spawn(paths.python ?? 'python', [script, '--step', step], {
 			cwd: paths.repoRoot,
 			stdio: ['pipe', 'pipe', 'pipe'],
+			// Windows 默认控制台编码（GBK）会把 Python 的中文 stderr 乱码，
+			// 导致 reason 匹配失败；强制 UTF-8 保证跨平台一致。
+			env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
 			// 不经过 shell：参数永不被二次解释。
 			shell: false,
 			windowsHide: true,

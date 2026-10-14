@@ -32,7 +32,7 @@ Astro + TypeScript ｜ Node 22 LTS + npm ｜ Python 3.13（发布脚本）｜ Pa
 ## 隐私边界（先读这个）
 
 - 工作类内容默认私有，采用**白名单逐篇放行**，不用黑名单。
-- 发布脚本 **deny-by-default**：只处理 `publish-manifest.yml` 显式列出的源文件。
+- 发布脚本 **deny-by-default**：只处理 `publish-manifest.json` 显式列出的源文件。
 - **隐私不能依赖构建时过滤**——私有内容一旦提交进 git 历史即无法彻底清除，必须在同步阶段就被拦下。
 - 三层防线：同步层判定 / 扫描层敏感词 / 校验层 schema；脚本只兜底，不替代人工终审。
 
