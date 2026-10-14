@@ -7,6 +7,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
+import { readingMinutes } from '../../lib/reading-time';
 import { entryHref } from '../../lib/routes';
 import { site } from '../../site.config';
 
@@ -31,6 +32,8 @@ const { entry, newer, older } = Astro.props;
 const { Content, headings } = await render(entry);
 // E12 才会把 image 加进 content schema，此前用窄断言读取，避免改动 schema 文件。
 const ogImage = (entry.data as { image?: string }).image;
+// 阅读时长：用原始 Markdown 正文估算（render 不消费 body，仍取原始正文字段）。
+const minutes = readingMinutes(entry.body ?? '');
 
 // 详情页 Article 结构化数据（E05）。字段全部取自已过公开判定的 entry.data，
 // 私有条目不生成页面，故不会产生 Article JSON-LD，无新增泄露面。
@@ -56,9 +59,12 @@ const jsonld = {
 	<article>
 		<header class="post-header">
 			<h1>{entry.data.title}</h1>
-			<time datetime={entry.data.date.toISOString()}>
-				{entry.data.date.toISOString().slice(0, 10)}
-			</time>
+			<p class="post-meta">
+				<time datetime={entry.data.date.toISOString()}>
+					{entry.data.date.toISOString().slice(0, 10)}
+				</time>
+				<span>· 约 {minutes} 分钟</span>
+			</p>
 		</header>
 		<TableOfContents headings={headings} />
 		<Content />

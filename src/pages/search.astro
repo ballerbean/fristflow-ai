@@ -20,6 +20,9 @@ const stylesheetPath = `${bundle}pagefind-ui.css`;
 
 	<div data-pagefind-ignore>
 		<h1>搜索</h1>
+		<p class="search-hint">
+			按 <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> 直达搜索。
+		</p>
 		<div id="search"></div>
 		<noscript>
 			<p>
@@ -52,11 +55,47 @@ const stylesheetPath = `${bundle}pagefind-ui.css`;
 					searching: '搜索 [SEARCH_TERM]…',
 				},
 			});
+			focusSearchInput();
 		}
+
+		// Ctrl/Cmd+K 落地后聚焦输入框（F10）。
+		// PagefindUI 的挂载时机不由本页控制，故不假设「构造返回即可 focus」：
+		// 用 requestAnimationFrame 轮询到 `#search input` 出现再聚焦，帧数封顶避免
+		// 资源加载失败时无限空转。聚焦条件：URL 带 focus=1，或输入框当前为空
+		// （两者其一即可；首屏输入框必为空，等价于进搜索页即聚焦）。
+		function focusSearchInput() {
+			const wantsFocus = new URLSearchParams(location.search).get('focus') === '1';
+			let frames = 0;
+			(function poll() {
+				const input = document.querySelector('#search input');
+				if (input) {
+					if (wantsFocus || input.value === '') input.focus();
+					return;
+				}
+				if (++frames < 60) requestAnimationFrame(poll);
+			})();
+		}
+
 		if (document.readyState === 'loading') {
 			document.addEventListener('DOMContentLoaded', initSearch);
 		} else {
 			initSearch();
 		}
 	</script>
+	<style>
+		/* 快捷键提示：令牌取自 global.css :root，亮暗主题自动跟随。 */
+		.search-hint {
+			color: var(--color-text-muted);
+			font-size: var(--text-sm);
+		}
+
+		.search-hint kbd {
+			padding: 0.1em 0.4em;
+			background-color: var(--color-surface);
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius-sm);
+			font-family: var(--font-mono);
+			font-size: var(--text-sm);
+		}
+	</style>
 </BaseLayout>

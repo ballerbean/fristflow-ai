@@ -39,10 +39,14 @@ const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 // 避免本地兜底 URL 污染生产分享卡。ogImage 只引用本站资源，无外部图床。
 const ogImage = image ?? '/og-default.png';
 const ogImageURL = Astro.site ? new URL(ogImage, Astro.site) : undefined;
+
+// Ctrl/Cmd+K 的跳转目标（F10）。与搜索页的 bundle 路径同一处理：跟随 BASE_URL，
+// 兼容子路径部署。以 data 属性下发到 <html>，内联脚本只读取、不做字符串插值。
+const searchURL = `${import.meta.env.BASE_URL}search`.replace(/\/{2,}/g, '/');
 ---
 
 <!doctype html>
-<html lang={site.defaultLocale}>
+<html lang={site.defaultLocale} data-search-url={searchURL}>
 	<head>
 		<meta charset="utf-8" />
 		<!-- favicon 占位：T14 视觉体系落地后替换 -->
@@ -65,6 +69,23 @@ const ogImageURL = Astro.site ? new URL(ogImage, Astro.site) : undefined;
 				} catch {
 					// 存储不可用则维持跟随系统。
 				}
+			})();
+		</script>
+		{/*
+			Ctrl/Cmd+K 跳到搜索页（F10）。与主题脚本同为 is:inline：
+			is:inline 不插值表达式，故跳转目标由 <html data-search-url> 下发
+			（见本文件 frontmatter 的 searchURL），此处只读取、不拼字符串。
+			额外排除 Shift/Alt：Ctrl+Shift+K 是 Firefox 控制台快捷键，
+			劫持它会破坏浏览器自带功能（需求只要求 Ctrl/Cmd+K）。
+		*/}
+		<script is:inline>
+			(function () {
+				document.addEventListener('keydown', function (e) {
+					if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+					if (String(e.key).toLowerCase() !== 'k') return;
+					e.preventDefault();
+					location.href = document.documentElement.dataset.searchUrl + '?focus=1';
+				});
 			})();
 		</script>
 		<meta name="description" content={description} />
