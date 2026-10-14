@@ -8,15 +8,8 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { getPublicEntries } from '../lib/content-query';
 import { COLLECTIONS, type CollectionName } from '../lib/content-types';
+import { COLLECTION_PATHS } from '../lib/routes';
 import { site } from '../site.config';
-
-/** 集合 → 站点 URL 前缀，与各详情页路由（src/pages/<name>/[...slug].astro）一致。 */
-const COLLECTION_PATHS: Record<CollectionName, string> = {
-	[COLLECTIONS.notes]: '/notes',
-	[COLLECTIONS.work]: '/work',
-	[COLLECTIONS.life]: '/life',
-	[COLLECTIONS.resume]: '/resume',
-};
 
 /** 订阅流纳入的集合（不含 resume）。 */
 const FEED_COLLECTIONS: CollectionName[] = [COLLECTIONS.notes, COLLECTIONS.work, COLLECTIONS.life];

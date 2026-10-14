@@ -11,7 +11,8 @@
 //   minimal   列表行：方缩略图 + 标题 + 日期 + 摘要
 import type { CollectionEntry } from 'astro:content';
 import type { CollectionName } from '../lib/content-types';
-import { entryHref, formatDate, tagHref } from '../lib/content-display';
+import { formatDate, tagHref } from '../lib/content-display';
+import { entryHref } from '../lib/routes';
 
 export type CardVariant = 'default' | 'compact' | 'minimal' | 'featured';
 

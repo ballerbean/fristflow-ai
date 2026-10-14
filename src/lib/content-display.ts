@@ -1,8 +1,6 @@
-// 内容展示层的纯函数：日期格式化、条目/标签链接生成。
+// 内容展示层的纯函数：日期格式化、标签链接生成。
 // 供 ContentCard 组件与各页面复用，避免在 .astro 里重复拼字符串与散落日期格式。
-
-import type { CollectionEntry } from 'astro:content';
-import type { CollectionName } from './content-types';
+// 条目/集合的路径生成在 routes.ts（同一份集合→路径映射的唯一来源）。
 
 /**
  * 中文本地化日期（如 `2024年10月9日`）。
@@ -16,11 +14,6 @@ export function formatDate(date: Date): string {
 	const month = date.getUTCMonth() + 1;
 	const day = date.getUTCDate();
 	return `${year}年${month}月${day}日`;
-}
-
-/** 条目的详情页路径，如 `/notes/example-note/`。 */
-export function entryHref(entry: CollectionEntry<CollectionName>): string {
-	return `/${entry.collection}/${entry.id}/`;
 }
 
 /** 标签筛选页路径，如 `/tags/示例/`（中文标签需 URL 编码）。 */

@@ -1,23 +1,32 @@
 ---
 // 学习记录详情占位（需求文档 8.1 节 /notes/<slug>）。
-// TODO(T14): 目录、上一篇/下一篇与样式待后续任务。
+// TODO(T14): 目录与样式待后续任务。
 import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
+import { entryHref } from '../../lib/routes';
 import { site } from '../../site.config';
 
 export async function getStaticPaths() {
 	const entries = await getPublicEntries(COLLECTIONS.notes);
-	return entries.map((entry) => ({
-		params: { slug: entry.id },
-		props: { entry },
-	}));
+	return entries.map((entry, i) => {
+		// entries 已按 date 倒序：i>0 时前一项更新，i<n-1 时后一项更早。
+		// 边界侧显式给 undefined，模板据此决定是否渲染该链接。
+		return {
+			params: { slug: entry.id },
+			props: {
+				entry,
+				newer: i > 0 ? entries[i - 1] : undefined,
+				older: i < entries.length - 1 ? entries[i + 1] : undefined,
+			},
+		};
+	});
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { entry } = Astro.props;
+const { entry, newer, older } = Astro.props;
 const { Content } = await render(entry);
 // E12 才会把 image 加进 content schema，此前用窄断言读取，避免改动 schema 文件。
 const ogImage = (entry.data as { image?: string }).image;
@@ -52,6 +61,24 @@ const jsonld = {
 		</header>
 		<Content />
 	</article>
+	<nav class="post-nav" aria-label="同集合上一篇 / 下一篇">
+		{newer ? (
+			<a class="post-nav__link post-nav__link--newer" href={entryHref(newer)}>
+				<span class="post-nav__label">← 更新一篇</span>
+				<span class="post-nav__title">{newer.data.title}</span>
+			</a>
+		) : (
+			<span class="post-nav__slot"></span>
+		)}
+		{older ? (
+			<a class="post-nav__link post-nav__link--older" href={entryHref(older)}>
+				<span class="post-nav__label">更早一篇 →</span>
+				<span class="post-nav__title">{older.data.title}</span>
+			</a>
+		) : (
+			<span class="post-nav__slot"></span>
+		)}
+	</nav>
 	<p>
 		<a href="/notes">← 返回学习记录列表</a>
 	</p>

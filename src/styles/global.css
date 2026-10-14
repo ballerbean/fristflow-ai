@@ -412,6 +412,40 @@ main {
 	font-size: var(--text-sm);
 }
 
+/* 详情页底部：同集合上一篇 / 下一篇。
+   两侧各占一列；某侧无相邻条目时留空槽，保持另一侧不被拉伸居中。 */
+.post-nav {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-md);
+	margin-block-start: var(--space-xl);
+	padding-block-start: var(--space-lg);
+	border-block-start: 1px solid var(--color-border);
+	font-size: var(--text-sm);
+}
+
+.post-nav__link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2xs);
+	color: var(--color-text-muted);
+	text-decoration: none;
+	overflow-wrap: break-word;
+}
+
+.post-nav__link:hover,
+.post-nav__link:hover .post-nav__title {
+	color: var(--color-accent);
+}
+
+.post-nav__link--older {
+	text-align: end;
+}
+
+.post-nav__title {
+	color: var(--color-text);
+}
+
 /* 404 等错误页：与全局同一套令牌，仅留出呼吸空间 */
 .error-page {
 	max-width: 34rem;
