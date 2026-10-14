@@ -1,15 +1,20 @@
 /**
- * index.ts 单测（A03 交付物 3；A06 扩展了中间件链后的集成覆盖）。
+ * index.ts 单测（A03 交付物 3；A06 扩展中间件链；A14 接入业务路由后的集成覆盖）。
  *
  * 三组：
  *   A. **真实 HTTP 集成**：绑 127.0.0.1:0（随机空闲端口），用 fetch 打通
- *      「登录握手 / 无令牌 401 / 未知路径 404 / 未实现 501 / 锁定」。
+ *      「登录握手 / 无令牌 401 / 未知路径 404 / 业务路由真实可达 / 锁定」。
  *   B. **假请求单测**：handleRequest 直接驱动，精确命中「非环回 → 403」这条
  *      真实 socket 测不到的支路（本地连接恒为环回）。
  *   C. **A06 三道闸集成**（真实 HTTP）：登录响应下发 CSRF token、写操作必须
  *      携带、跨源被拒、限流 429。这里用**真实 fetch** 而不是假请求，
  *      因为三道闸的价值恰在「浏览器形态的请求」上——Origin 头由浏览器自动加，
  *      假请求容易漏掉真实报文里的细节（如头名大小写）。
+ *
+ * 隔离（A14 起）：`startAdminServer` 默认会落 `.staging/` 与 `data/audit/`。
+ * 本文件的 `withServer` 一律注入临时 staging 目录、关队列持久化、审计只进内存、
+ * 并把队列阶段处理器覆盖为 no-op——从而把「路由接线」这件事与「A08/A09 的
+ * Python 防线与文件系统」隔离开（后两者由各自的 *.test.ts 覆盖）。
  *
  * 时钟：集成用例中锁定断言只检查「第 5 次即锁」，不等待 15 分钟——
  * 断言的是锁定被触发（Retry-After 出现），窗口推进由 auth.test.ts 的注入时钟覆盖。
@@ -19,16 +24,24 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { AuthGuard } from './auth.ts';
+import { AuditLog } from './audit.ts';
 import {
 	LOGIN_PATH,
 	handleRequest,
 	startAdminServer,
 	startupBanner,
 	TOKEN_BANNER,
+	type AdminWiring,
 } from './index.ts';
+import { UploadQueue } from './queue.ts';
+import type { StageHandler } from './queue.ts';
+import type { Stage } from '../shared/types.ts';
 import type { SecurityGateOptions } from './security.ts';
 
 /** 形态合法的固定令牌。 */
@@ -41,22 +54,50 @@ const TOKEN = 'deadbeef'.repeat(4); // 32 位小写十六进制
  */
 const ORIGIN = 'http://127.0.0.1:4322';
 
-/** 启动一个随机端口、指定令牌的测试服务。 */
+/** 1×1 透明 PNG（合成样本，供上传路由的「合法文件 → 201」用例）。 */
+const SYNTHETIC_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+	'base64',
+);
+
+/** 构造一个含单张合成 PNG 的 multipart 表单（字段名 files，与协议一致）。 */
+function syntheticUploadForm(): FormData {
+	const form = new FormData();
+	form.append('files', new Blob([SYNTHETIC_PNG], { type: 'image/png' }), 'synthetic.png');
+	return form;
+}
+
+/**
+ * 启动一个随机端口、指定令牌的测试服务。
+ *
+ * 一律注入隔离选项：临时 staging、关持久化、审计只进内存、阶段处理器 no-op——
+ * 使本文件只验「路由接线」，不触碰真实文件系统与 Python 防线。
+ */
 async function withServer(
 	body: (base: string, token: string) => Promise<void>,
-	options: { token?: string; security?: SecurityGateOptions } = {},
+	options: {
+		token?: string;
+		security?: SecurityGateOptions;
+		stageHandlers?: Partial<Record<Stage, StageHandler>>;
+	} = {},
 ): Promise<void> {
 	const captured: string[] = [];
+	const staging = await mkdtemp(join(tmpdir(), 'admin-index-'));
 	const server = await startAdminServer({
 		token: options.token ?? TOKEN,
 		port: 0,
 		log: (line) => captured.push(line),
+		incomingDir: join(staging, 'incoming'),
+		queuePersist: false,
+		audit: { sink: () => undefined },
+		stageHandlers: options.stageHandlers ?? {},
 		...(options.security !== undefined ? { security: options.security } : {}),
 	});
 	try {
 		await body(`http://127.0.0.1:${server.port}`, server.token);
 	} finally {
 		await server.close();
+		await rm(staging, { recursive: true, force: true });
 	}
 }
 
@@ -127,12 +168,17 @@ test('无令牌访问 API → 401（先鉴权，后判未实现）', async () =>
 	});
 });
 
-test('带令牌访问已登记但未实现的 API → 501', async () => {
+test('带令牌访问队列快照 → 200（空队列 JSON，不再是 501）', async () => {
 	await withServer(async (base, token) => {
 		const res = await fetch(`${base}/api/queue`, {
 			headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
 		});
-		assert.equal(res.status, 501);
+		assert.equal(res.status, 200, '队列路由已接真实 handler');
+		const payload = JSON.parse(await res.text()) as {
+			state: { items: unknown[]; capacity: number };
+		};
+		assert.ok(Array.isArray(payload.state.items), '响应体是 { state } 信封');
+		assert.equal(payload.state.items.length, 0, '新起的服务是空队列');
 	});
 });
 
@@ -243,6 +289,19 @@ function fakeRequest(remoteAddress: string, method = 'GET', url = '/api/queue'):
 	} as unknown as IncomingMessage;
 }
 
+/** 假请求单测用的最小 wiring：空队列、内存审计、no-op 阶段处理器、临时 staging。 */
+function minimalWiring(): AdminWiring {
+	const incomingDir = join(tmpdir(), 'admin-index-fake-incoming');
+	const queue = new UploadQueue({ incomingDir, persist: false, handlers: {} });
+	return {
+		incomingDir,
+		audit: new AuditLog({ sink: () => undefined }),
+		pipeline: { repoRoot: process.cwd(), sourceRoot: incomingDir },
+		queue,
+		pump: () => undefined,
+	};
+}
+
 test('非环回来源 → 403，且不回显来源地址', () => {
 	const guard = new AuthGuard({ token: TOKEN });
 	const res = new FakeResponse();
@@ -258,7 +317,7 @@ test('环回来源但无令牌 → 401', () => {
 	assert.equal(res.status, 401);
 });
 
-test('环回来源 + 正确令牌 + 已登记路由 → 501（未实现）', () => {
+test('环回来源 + 正确令牌 + 已登记路由 → 200（真实 handler）', () => {
 	const guard = new AuthGuard({ token: TOKEN });
 	const res = new FakeResponse();
 	const req = {
@@ -267,8 +326,10 @@ test('环回来源 + 正确令牌 + 已登记路由 → 501（未实现）', () 
 		headers: { authorization: `Bearer ${TOKEN}` },
 		socket: { remoteAddress: '::1' },
 	} as unknown as IncomingMessage;
-	handleRequest(req, res as unknown as ServerResponse, guard);
-	assert.equal(res.status, 501);
+	// 直接驱动需要一个 wiring（真实 handler 依赖队列）；用空队列的最小装配。
+	const wiring = minimalWiring();
+	handleRequest(req, res as unknown as ServerResponse, guard, undefined, wiring);
+	assert.equal(res.status, 200, '队列路由已接真实 handler，不再是 501');
 });
 
 // ============================================================================
@@ -304,7 +365,7 @@ test('A06 集成：登录下发一次性 CSRF token，写操作携带即过闸',
 	await withServer(async (base, token) => {
 		const csrf = await loginForCsrf(base, token);
 
-		// 写操作带 token → 过三道闸，到达「未实现」501
+		// 写操作带 token → 过三道闸，到达真实上传 handler（201 + 受理项）
 		const res = await fetch(`${base}/api/upload`, {
 			method: 'POST',
 			headers: {
@@ -312,8 +373,12 @@ test('A06 集成：登录下发一次性 CSRF token，写操作携带即过闸',
 				Origin: 'http://127.0.0.1:4322',
 				'X-CSRF-Token': csrf,
 			},
+			body: syntheticUploadForm(),
 		});
-		assert.equal(res.status, 501, '过闸后应到达业务层（当前为未实现）');
+		assert.equal(res.status, 201, '过闸后应到达业务层（受理上传）');
+		const payload = JSON.parse(await res.text()) as { ok: boolean; accepted: unknown[] };
+		assert.equal(payload.ok, true);
+		assert.equal(payload.accepted.length, 1, '合成 PNG 应被受理入队');
 	});
 });
 
@@ -339,9 +404,17 @@ test('A06 集成：CSRF token 一次性——复用即 403', async () => {
 			Origin: 'http://127.0.0.1:4322',
 			'X-CSRF-Token': csrf,
 		};
-		const first = await fetch(`${base}/api/upload`, { method: 'POST', headers });
-		assert.equal(first.status, 501, '第一次应过闸');
-		const second = await fetch(`${base}/api/upload`, { method: 'POST', headers });
+		const first = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers,
+			body: syntheticUploadForm(),
+		});
+		assert.equal(first.status, 201, '第一次应过闸');
+		const second = await fetch(`${base}/api/upload`, {
+			method: 'POST',
+			headers,
+			body: syntheticUploadForm(),
+		});
 		assert.equal(second.status, 403, '复用同一枚 token 必须被拒');
 	});
 });
@@ -352,7 +425,7 @@ test('A06 集成：读操作不要求 CSRF token', async () => {
 		const res = await fetch(`${base}/api/queue`, {
 			headers: { Authorization: `Bearer ${token}`, Origin: 'http://127.0.0.1:4322' },
 		});
-		assert.equal(res.status, 501, '读操作过闸后到达业务层（未实现）');
+		assert.equal(res.status, 200, '读操作过闸后到达真实队列 handler');
 	});
 });
 
@@ -366,6 +439,7 @@ test('A06 集成：跨源写操作 → 403，且不消耗已签发的 CSRF token
 				Origin: 'http://evil.example.com:4322',
 				'X-CSRF-Token': csrf,
 			},
+			body: syntheticUploadForm(),
 		});
 		assert.equal(cross.status, 403, '跨源必须被拒');
 		// token 未被消耗：同源重放同一枚仍可用
@@ -376,8 +450,9 @@ test('A06 集成：跨源写操作 → 403，且不消耗已签发的 CSRF token
 				Origin: 'http://127.0.0.1:4322',
 				'X-CSRF-Token': csrf,
 			},
+			body: syntheticUploadForm(),
 		});
-		assert.equal(sameSite.status, 501, '同源拒绝不得连坐消耗合法 token');
+		assert.equal(sameSite.status, 201, '同源拒绝不得连坐消耗合法 token');
 	});
 });
 
@@ -401,8 +476,9 @@ test('A06 集成：localhost:4322 同源放行', async () => {
 				Origin: 'http://localhost:4322',
 				'X-CSRF-Token': csrf,
 			},
+			body: syntheticUploadForm(),
 		});
-		assert.equal(res.status, 501, 'localhost 源同样合法');
+		assert.equal(res.status, 201, 'localhost 源同样合法');
 	});
 });
 
@@ -411,10 +487,15 @@ test('A06 集成：写级限流超频 → 429 + Retry-After', async () => {
 	// 每次都重新登录取一枚新 CSRF token：token 是一次性的，
 	// 复用会让第 2 次请求撞 CSRF 闸（403）而不是限流闸（429）——
 	// 那测的就不是本用例的目标了。
+	const staging = await mkdtemp(join(tmpdir(), 'admin-index-rl-'));
 	const server = await startAdminServer({
 		token: TOKEN,
 		port: 0,
 		log: () => undefined,
+		incomingDir: join(staging, 'incoming'),
+		queuePersist: false,
+		audit: { sink: () => undefined },
+		stageHandlers: {},
 		security: { rateLimits: { write: { limit: 3, windowMs: 60_000 } } },
 	});
 	try {
@@ -429,23 +510,30 @@ test('A06 集成：写级限流超频 → 429 + Retry-After', async () => {
 					Origin: ORIGIN,
 					'X-CSRF-Token': csrf,
 				},
+				body: syntheticUploadForm(),
 			});
 			statuses.push(res.status);
 			if (res.status === 429) {
 				assert.ok(res.headers.get('retry-after') !== null, '429 必须带 Retry-After');
 			}
 		}
-		assert.deepEqual(statuses, [501, 501, 501, 429], '前 3 次过闸，第 4 次被限流');
+		assert.deepEqual(statuses, [201, 201, 201, 429], '前 3 次过闸，第 4 次被限流');
 	} finally {
 		await server.close();
+		await rm(staging, { recursive: true, force: true });
 	}
 });
 
 test('A06 集成：登录握手走 login 级限流（超频 → 429）', async () => {
+	const staging = await mkdtemp(join(tmpdir(), 'admin-index-login-'));
 	const server = await startAdminServer({
 		token: TOKEN,
 		port: 0,
 		log: () => undefined,
+		incomingDir: join(staging, 'incoming'),
+		queuePersist: false,
+		audit: { sink: () => undefined },
+		stageHandlers: {},
 		security: { rateLimits: { login: { limit: 2, windowMs: 60_000 } } },
 	});
 	try {
@@ -461,5 +549,171 @@ test('A06 集成：登录握手走 login 级限流（超频 → 429）', async (
 		assert.deepEqual(statuses, [200, 200, 429], '第 3 次登录应被限流');
 	} finally {
 		await server.close();
+		await rm(staging, { recursive: true, force: true });
 	}
+});
+
+// ============================================================================
+// D. A14 业务路由集成（真实 HTTP）：五条业务路由落到各自模块
+// ============================================================================
+
+/** 登录换 CSRF 后发一次 multipart 上传。 */
+async function authedUpload(base: string, token: string, form: FormData): Promise<Response> {
+	const csrf = await loginForCsrf(base, token);
+	return fetch(`${base}/api/upload`, {
+		method: 'POST',
+		headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN, 'X-CSRF-Token': csrf },
+		body: form,
+	});
+}
+
+/** 登录换 CSRF 后发一次 JSON 写请求。 */
+async function authedJson(
+	base: string,
+	token: string,
+	path: string,
+	payload: unknown,
+): Promise<Response> {
+	const csrf = await loginForCsrf(base, token);
+	return fetch(`${base}${path}`, {
+		method: 'POST',
+		headers: {
+			Authorization: `Bearer ${token}`,
+			Origin: ORIGIN,
+			'X-CSRF-Token': csrf,
+			'Content-Type': 'application/json',
+		},
+		body: JSON.stringify(payload),
+	});
+}
+
+/** 拉一次队列快照。 */
+async function readQueue(
+	base: string,
+	token: string,
+): Promise<{ items: { id: string; stage: string }[] }> {
+	const res = await fetch(`${base}/api/queue`, {
+		headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
+	});
+	const payload = (await res.json()) as { state: { items: { id: string; stage: string }[] } };
+	return payload.state;
+}
+
+/** 轮询直到某队列项到达目标 stage；超时返回 null。 */
+async function waitForStage(
+	base: string,
+	token: string,
+	id: string,
+	stage: string,
+	attempts = 200,
+): Promise<{ id: string; stage: string } | null> {
+	for (let i = 0; i < attempts; i += 1) {
+		const state = await readQueue(base, token);
+		const item = state.items.find((entry) => entry.id === id);
+		if (item?.stage === stage) return item;
+		await new Promise((resolvePromise) => setTimeout(resolvePromise, 10));
+	}
+	return null;
+}
+
+test('A14：上传合法文件 → 201 入队，GET /api/queue 看得到', async () => {
+	await withServer(async (base, token) => {
+		const res = await authedUpload(base, token, syntheticUploadForm());
+		assert.equal(res.status, 201);
+		const payload = (await res.json()) as { accepted: { id: string }[] };
+		assert.equal(payload.accepted.length, 1);
+		const state = await readQueue(base, token);
+		assert.ok(
+			state.items.some((item) => item.id === payload.accepted[0]?.id),
+			'入队项应出现在快照里',
+		);
+	});
+});
+
+test('A14：上传非白名单扩展名 → 400 E_TYPE（非 501）', async () => {
+	await withServer(async (base, token) => {
+		const form = new FormData();
+		form.append('files', new Blob([Buffer.from('MZ')]), 'evil.exe');
+		const res = await authedUpload(base, token, form);
+		assert.equal(res.status, 400, '扩展名闸在落盘前拒绝');
+		assert.equal(JSON.parse(await res.text()).error.code, 'E_TYPE');
+	});
+});
+
+test('A14：POST /api/queue/:id/cancel → 200，项从队列消失', async () => {
+	// 注入一个永不 resolve 的 validating 处理器：把项**钉在** processing 态，
+	// 消除「no-op 处理器下项会瞬间跑到 ready、从而不可取消」的竞态。
+	const pinned: StageHandler = () => new Promise<never>(() => undefined);
+	await withServer(
+		async (base, token) => {
+			const up = await authedUpload(base, token, syntheticUploadForm());
+			const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+			const id = accepted[0]?.id;
+			assert.ok(id !== undefined);
+
+			const cancel = await authedJson(base, token, `/api/queue/${id}/cancel`, {});
+			assert.equal(cancel.status, 200, 'cancel 落到队列模块');
+			const state = await readQueue(base, token);
+			assert.ok(!state.items.some((item) => item.id === id), '取消后项应被移除');
+		},
+		{ stageHandlers: { validating: pinned } },
+	);
+});
+
+test('A14：对非 failed 项 retry → 409 E_STATE', async () => {
+	await withServer(async (base, token) => {
+		const up = await authedUpload(base, token, syntheticUploadForm());
+		const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+		const id = accepted[0]?.id;
+		assert.ok(id !== undefined);
+
+		const retry = await authedJson(base, token, `/api/queue/${id}/retry`, {});
+		assert.equal(retry.status, 409, '仅 failed 可重试');
+		assert.equal(JSON.parse(await retry.text()).error.code, 'E_STATE');
+	});
+});
+
+test('A14：POST /api/publish 把 ready 项迁到 published（只做状态流转，不落盘）', async () => {
+	await withServer(async (base, token) => {
+		const up = await authedUpload(base, token, syntheticUploadForm());
+		const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+		const id = accepted[0]?.id;
+		assert.ok(id !== undefined);
+
+		// no-op 阶段处理器使项自动推进到 ready（隔离掉 A08/A09 的真实防线）。
+		const ready = await waitForStage(base, token, id, 'ready');
+		assert.ok(ready !== null, '空处理器下项应自动推进到 ready');
+
+		const publish = await authedJson(base, token, '/api/publish', { ids: [id] });
+		assert.equal(publish.status, 200);
+		const payload = (await publish.json()) as { published: string[]; failed: unknown[] };
+		assert.deepEqual(payload.published, [id], 'ready → published 迁移成功');
+		assert.equal(payload.failed.length, 0);
+
+		const state = await readQueue(base, token);
+		assert.equal(state.items.find((item) => item.id === id)?.stage, 'published');
+	});
+});
+
+test('A14：POST /api/publish 对非 ready 项逐项失败（E_STATE），不中断整批', async () => {
+	await withServer(async (base, token) => {
+		// 不存在的 id → 逐项 E_STATE，200 信封里给出 failed。
+		const publish = await authedJson(base, token, '/api/publish', { ids: ['ghost-id'] });
+		assert.equal(publish.status, 200);
+		const payload = (await publish.json()) as {
+			published: string[];
+			failed: { id: string; error: { code: string } }[];
+		};
+		assert.deepEqual(payload.published, []);
+		assert.equal(payload.failed.length, 1);
+		assert.equal(payload.failed[0]?.error.code, 'E_STATE');
+	});
+});
+
+test('A14：POST /api/publish 缺 ids → 400（信封校验）', async () => {
+	await withServer(async (base, token) => {
+		const res = await authedJson(base, token, '/api/publish', { ids: [] });
+		assert.equal(res.status, 400);
+		assert.equal(JSON.parse(await res.text()).error.code, 'E_STATE');
+	});
 });
