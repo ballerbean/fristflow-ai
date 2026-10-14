@@ -74,6 +74,7 @@ import {
 	SecurityGate,
 	type SecurityGateOptions,
 } from './security.ts';
+import { serveStatic } from './static.ts';
 import {
 	extractBoundary,
 	parseMultipart,
@@ -1049,8 +1050,11 @@ export function handleRequest(
 		return;
 	}
 
-	// —— 非 API：404 ——
-	sendError(res, 404, apiError('E_STATE', '未找到该资源。'));
+	// —— 非 API：admin 前端静态资源（A17 补缺）——
+	// 在此之前 `/` 与静态文件一律 404，导致 `npm run admin` 起来后浏览器
+	// 只有一个 JSON 错误、没有界面可点。静态服务仍受上方环回闸保护
+	// （handleRequest 第一道），此处只做文件解析与送达。
+	serveStatic(req, res);
 }
 
 // ============================================================================
