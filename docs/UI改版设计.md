@@ -165,7 +165,7 @@ related: ["[[样式规范]]", "[[设计文档]]"]
 
 **目标：** Tab 选中/未选中一眼可辨。
 
-**改文件：`src/components/TabSection.aria`（仅 `<style>` 增补）**
+**改文件：`src/components/TabSection.astro`（仅 `<style>` 增补）**
 
 **改法：**
 1. `.tab-section__tab` 默认：无底边框、字色 `--color-text-muted`。
@@ -189,7 +189,7 @@ related: ["[[样式规范]]", "[[设计文档]]"]
 **改法：**
 1. 引用块 `blockquote`：左边框 3px `--color-accent` + 背景色 `--color-surface` + 左内边距 `--space-md` + 斜体可选。
 2. 分隔符 `hr`：细线 + 上下大留白（`--space-xl`）+ 宽度 100%，或宽度 30% 居中（选一，保持全站统一）100%。
-3. 鱼板首字下沉（**可选**，若做则只对文章正文第一个段落生效）：`p:first-of-type::first-letter` 大字排版，用现有字号令牌放大至 3em，float 左，中文首字下沉在部分系统字体下表现不稳定，**若实现困难则跳过，不阻塞任务**。
+3. 首字下沉（**可选**，若做则只对文章正文第一个段落生效）：`p:first-of-type::first-letter` 大字排版，用现有字号令牌放大至 3em，float 左，中文首字下沉在部分系统字体下表现不稳定，**若实现困难则跳过，不阻塞任务**。
 4. 代码块已有样式不动，行内 code 背景补 `--color-surface` 背景+`--radius-sm` 圆角（若无）。
 
 **验收：**
@@ -256,7 +256,7 @@ related: ["[[样式规范]]", "[[设计文档]]"]
 ## 5. 任务依赖与派发建议
 
 | 顺序 | 任务 | 依赖 | 建议说明 |
-|---|---|---|docs/样式规范.md 同步，U8 改色后须回写规范文档，U3 用 `color-mix` 时确认浏览器基线（Astro 构建无兼容性问题，运行时浏览器支持 `color-mix` 的基线是 2023 年起的 Chromium/Firefox/Safari） |
+|---|---|---|样式令牌变更须与 docs/样式规范.md 同步，U8 改色后须回写规范文档，U3 用 `color-mix` 时确认浏览器基线（Astro 构建无兼容性问题，运行时浏览器支持 `color-mix` 的基线是 2023 年起的 Chromium/Firefox/Safari） |
 | 1 | U1 | 无 | |
 | 2 | U2 | 无 | U1/U2 可并行 |
 | 3 | U3 | 无 | |
@@ -274,7 +274,7 @@ related: ["[[样式规范]]", "[[设计文档]]"]
 <一句话>
 
 ## 背景
-- 项目：C:\Frist本文档（UI 改版）
+- 项目：C:\Fristflow_ai（my-site）——本文档（UI 改版）
 - 本文档不改语义结构，只改视觉样式
 
 ## 交付物
