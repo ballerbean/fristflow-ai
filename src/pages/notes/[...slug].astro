@@ -4,6 +4,7 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
 import { entryHref } from '../../lib/routes';
@@ -27,7 +28,7 @@ export async function getStaticPaths() {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { entry, newer, older } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 // E12 才会把 image 加进 content schema，此前用窄断言读取，避免改动 schema 文件。
 const ogImage = (entry.data as { image?: string }).image;
 
@@ -59,6 +60,7 @@ const jsonld = {
 				{entry.data.date.toISOString().slice(0, 10)}
 			</time>
 		</header>
+		<TableOfContents headings={headings} />
 		<Content />
 	</article>
 	<nav class="post-nav" aria-label="同集合上一篇 / 下一篇">

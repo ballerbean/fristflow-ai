@@ -1,0 +1,159 @@
+---
+// 归档页 /archives（F8）：全站公开条目按年的时间线视图。
+// 聚合 notes / work / life（resume 是常驻单页，不入时序归档，与 rss.xml 口径一致）；
+// 复用 getPublicEntries 的公开过滤，私有/草稿条目天然不会出现。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPublicEntries } from '../lib/content-query';
+import { COLLECTIONS, type CollectionName } from '../lib/content-types';
+import { entryHref } from '../lib/routes';
+import { tagHref } from '../lib/content-display';
+
+/** 归档纳入的集合（不含 resume，与 rss.xml 一致）。 */
+const ARCHIVE_COLLECTIONS: CollectionName[] = [
+	COLLECTIONS.notes,
+	COLLECTIONS.work,
+	COLLECTIONS.life,
+];
+
+const groups = await Promise.all(ARCHIVE_COLLECTIONS.map((name) => getPublicEntries(name)));
+// 跨集合按 date 倒序（getPublicEntries 只在集合内排序）。
+const entries = groups.flat().sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+// 按年分组，年与年内条目均为倒序。用 UTC 取年，与 formatDate 口径一致：
+// 若按本地时区取年，构建机时区不同会让同一条目落到不同的年，破坏构建可复现性。
+const byYear = new Map<number, typeof entries>();
+for (const entry of entries) {
+	const year = entry.data.date.getUTCFullYear();
+	const bucket = byYear.get(year);
+	if (bucket) {
+		bucket.push(entry);
+	} else {
+		byYear.set(year, [entry]);
+	}
+}
+const years = [...byYear.entries()].sort((a, b) => b[0] - a[0]);
+
+/** 条目的「MM-DD」（UTC，零填充），与年份分组口径一致。 */
+function monthDay(date: Date): string {
+	const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+	const day = String(date.getUTCDate()).padStart(2, '0');
+	return `${month}-${day}`;
+}
+---
+
+<BaseLayout title="归档" description="全站公开内容按年的时间线归档。">
+	<h1>归档</h1>
+
+	{entries.length === 0 ? (
+		<p>暂无公开内容。</p>
+	) : (
+		years.map(([year, yearEntries]) => (
+			<section class="archive-year">
+				<h2 class="archive-year__title">{year}</h2>
+				<ul class="post-list">
+					{yearEntries.map((entry) => (
+						<li class="archive-item">
+							<time class="archive-item__date" datetime={entry.data.date.toISOString()}>
+								{monthDay(entry.data.date)}
+							</time>
+							<a class="archive-item__link" href={entryHref(entry)}>
+								{entry.data.title}
+							</a>
+							{entry.data.tags.length > 0 && (
+								<ul class="archive-item__tags">
+									{entry.data.tags.map((tag) => (
+										<li>
+											<a class="archive-item__tag" href={tagHref(tag)}>
+												{tag}
+											</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</li>
+					))}
+				</ul>
+			</section>
+		))
+	)}
+</BaseLayout>
+
+<style>
+	/* 归档时间线：年标题 + 年内条目行。
+	   颜色/间距/字号全部引用 global.css :root 令牌；行间距复用列表页 .post-list
+	   （grid gap = --card-grid-gap），此处不再自定义。 */
+
+	.archive-year + .archive-year {
+		margin-block-start: var(--space-xl);
+	}
+
+	.archive-year__title {
+		margin-block: 0 var(--space-sm);
+		font-size: var(--text-xl);
+	}
+
+	/* 条目行「MM-DD · 标题 · 标签」：基线对齐、可换行，360px 下不产生横向滚动。
+	   各元素按内容取宽，长标题在自身盒内换行（min-width: 0），不会把标签挤出行外。 */
+	.archive-item {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-2xs) var(--space-sm);
+	}
+
+	.archive-item__date {
+		flex: none;
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* 日期后的分隔点与日期同属一个 flex 项，随日期整体换行，不会孤立留在行尾。 */
+	.archive-item__date::after {
+		content: '·';
+		margin-inline-start: var(--space-2xs);
+	}
+
+	.archive-item__link {
+		flex: 0 1 auto;
+		min-width: 0;
+		color: var(--color-text);
+		text-decoration: none;
+		overflow-wrap: break-word;
+	}
+
+	.archive-item__link:hover {
+		color: var(--color-accent);
+		text-decoration: underline;
+	}
+
+	.archive-item__tags {
+		flex: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2xs) var(--space-xs);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* 标签组前的分隔点：随标签组整体换行。 */
+	.archive-item__tags::before {
+		content: '·';
+		color: var(--color-text-muted);
+	}
+
+	.archive-item__tag {
+		display: inline-block;
+		padding: 0.05em 0.5em;
+		background-color: var(--color-surface);
+		border-radius: var(--radius-full);
+		color: var(--color-text-muted);
+		font-size: var(--text-sm);
+		text-decoration: none;
+	}
+
+	.archive-item__tag:hover {
+		color: var(--color-text);
+	}
+</style>

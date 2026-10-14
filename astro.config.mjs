@@ -11,7 +11,14 @@ const site = process.env.SITE_URL ?? 'http://localhost:4321';
 // sitemap：公开页面清单（需求文档 FR-C-05）。
 // 私有/草稿条目不生成页面（getPublicEntries 已过滤），故其 URL 不会出现在产物中；
 // 这里再显式排除非内容页，保持 sitemap 只含可收录的公开页面。
+// /archives 是公开页，不在排除列表内，按预期进入 sitemap。
 const EXCLUDED_PATHS = ['/404', '/search'];
+
+// sitemap lastmod（E10 评估结论：降级不做）。
+// @astrojs/sitemap 的 serialize 在 `astro:build:done` 内执行，而该钩子属于本文件作用域——
+// Astro 用不加载 content 插件的最小 Vite SSR 环境解析 astro.config，`astro:content` 在此
+// 不可解析（实测 ERR_MODULE_NOT_FOUND），拿不到条目 date；绕开需读 Astro 内部数据文件或
+// 另建构建期清单，属脆弱耦合且要新增依赖，故按任务卡降级：不写 lastmod，避免产物 diff 噪音。
 
 // https://astro.build/config
 export default defineConfig({
