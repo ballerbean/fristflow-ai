@@ -32,6 +32,39 @@ const stream = mixed.slice(1, 13);
 const latest = mixed.slice(0, 6);
 const notesTop = notes.slice(0, 6);
 const lifeTop = life.slice(0, 6);
+
+// 首页结构化数据（E05）：WebSite（含站内搜索 SearchAction）+ Person。
+// URL 与 canonical 同策略，仅在环境级 site 存在时输出，避免把本地兜底域名写进结构化数据。
+const jsonld = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'WebSite',
+			name: site.title,
+			description: site.description,
+			inLanguage: site.defaultLocale,
+			...(Astro.site
+				? {
+						url: new URL('/', Astro.site).href,
+						potentialAction: {
+							'@type': 'SearchAction',
+							target: {
+								'@type': 'EntryPoint',
+								urlTemplate: `${new URL('/search', Astro.site).href}?q={search_term_string}`,
+							},
+							'query-input': 'required name=search_term_string',
+						},
+					}
+				: {}),
+		},
+		{
+			'@type': 'Person',
+			name: site.author.name,
+			...(Astro.site ? { url: new URL('/', Astro.site).href } : {}),
+			sameAs: site.author.social.map((link) => link.href),
+		},
+	],
+};
 ---
 
 <BaseLayout wide>
@@ -85,4 +118,9 @@ const lifeTop = life.slice(0, 6);
 			]}
 		/>
 	</section>
+	<script
+		type="application/ld+json"
+		set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')}
+		slot="jsonld"
+	/>
 </BaseLayout>

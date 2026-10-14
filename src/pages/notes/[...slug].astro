@@ -6,6 +6,7 @@ import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
+import { site } from '../../site.config';
 
 export async function getStaticPaths() {
 	const entries = await getPublicEntries(COLLECTIONS.notes);
@@ -20,6 +21,20 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 // E12 才会把 image 加进 content schema，此前用窄断言读取，避免改动 schema 文件。
 const ogImage = (entry.data as { image?: string }).image;
+
+// 详情页 Article 结构化数据（E05）。字段全部取自已过公开判定的 entry.data，
+// 私有条目不生成页面，故不会产生 Article JSON-LD，无新增泄露面。
+const jsonld = {
+	'@context': 'https://schema.org',
+	'@type': 'Article',
+	headline: entry.data.title,
+	datePublished: entry.data.date.toISOString(),
+	description: entry.data.summary,
+	keywords: entry.data.tags,
+	author: { '@type': 'Person', name: site.author.name },
+	// canonical 基址缺失（Astro.site 未配置）时省略该字段，不输出 localhost。
+	...(Astro.site ? { mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href } : {}),
+};
 ---
 
 <BaseLayout
@@ -40,4 +55,9 @@ const ogImage = (entry.data as { image?: string }).image;
 	<p>
 		<a href="/notes">← 返回学习记录列表</a>
 	</p>
+	<script
+		type="application/ld+json"
+		set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')}
+		slot="jsonld"
+	/>
 </BaseLayout>

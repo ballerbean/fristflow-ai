@@ -98,6 +98,8 @@ const ogImageURL = Astro.site ? new URL(ogImage, Astro.site) : undefined;
 		<title>{pageTitle}</title>
 		<!-- 页面级 head 扩展（如搜索页的 Pagefind 资源） -->
 		<slot name="head" />
+		<!-- 结构化数据（JSON-LD）。页面注入前必须转义 `<`，见各页面的 set:html。 -->
+		<slot name="jsonld" />
 	</head>
 	<body>
 		<a class="skip-link" href="#main-content">
