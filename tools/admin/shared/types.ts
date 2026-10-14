@@ -110,9 +110,10 @@ export function canRetry(stage: Stage): boolean {
 // ============================================================================
 
 /**
- * 错误码枚举，共 10 个。
+ * 错误码枚举，共 11 个。
  * 前 8 个是四类核心功能域（认证/安全/校验/策略/流水线）的基础码（§4.5），
- * 后 2 个是队列域的补充码：`E_QUEUE_FULL`（有界，§3.5）、`E_STATE`（非法迁移，§3.3）。
+ * 后 3 个是队列/落盘域的补充码：`E_QUEUE_FULL`（有界，§3.5）、
+ * `E_STATE`（非法迁移，§3.3）、`E_CONFLICT`（落盘目标已存在且内容不同，A15）。
  */
 export const ERROR_CODES = [
 	'E_AUTH',
@@ -125,6 +126,7 @@ export const ERROR_CODES = [
 	'E_CONVERT',
 	'E_QUEUE_FULL',
 	'E_STATE',
+	'E_CONFLICT',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -134,7 +136,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
  * 分类与错误码一一对应，见 ERROR_CATEGORY_BY_CODE。
  */
 export type ErrorCategory =
-	'auth' | 'security' | 'validation' | 'policy' | 'pipeline' | 'queue' | 'state';
+	'auth' | 'security' | 'validation' | 'policy' | 'pipeline' | 'queue' | 'state' | 'conflict';
 
 /** 错误码 → 分类（§4.5、§8）。 */
 export const ERROR_CATEGORY_BY_CODE: Readonly<Record<ErrorCode, ErrorCategory>> = {
@@ -148,6 +150,7 @@ export const ERROR_CATEGORY_BY_CODE: Readonly<Record<ErrorCode, ErrorCategory>> 
 	E_CONVERT: 'pipeline',
 	E_QUEUE_FULL: 'queue',
 	E_STATE: 'state',
+	E_CONFLICT: 'conflict',
 };
 
 /** 错误码 → HTTP 状态码（§8 错误码表最后一列）。 */
@@ -162,6 +165,7 @@ export const HTTP_STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
 	E_CONVERT: 422,
 	E_QUEUE_FULL: 429,
 	E_STATE: 409,
+	E_CONFLICT: 409,
 };
 
 /**

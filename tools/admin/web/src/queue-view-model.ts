@@ -60,6 +60,7 @@ export const FAILURE_LABEL_BY_CODE: Readonly<Record<ErrorCode, string>> = {
 	E_CONVERT: '内容转换失败',
 	E_QUEUE_FULL: '队列已满（上限 20 项），请先取消或等待处理完成',
 	E_STATE: '当前状态不允许该操作',
+	E_CONFLICT: '目标文件已存在且内容不同，请确认后再发布',
 };
 
 /** 未知错误码的兜底文案（服务端返回了契约外的 code）。 */
@@ -74,6 +75,7 @@ export const CATEGORY_LABELS: Readonly<Record<ErrorCategory, string>> = {
 	pipeline: '流水线',
 	queue: '队列',
 	state: '状态',
+	conflict: '冲突',
 };
 
 /** 分类的兜底标签（契约外分类）。 */

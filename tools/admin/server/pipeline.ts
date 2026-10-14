@@ -265,14 +265,27 @@ export interface ConvertOutcome {
  *                    在 policy.py 里就是 deny-by-default 拒绝——失效方向是
  *                    漏发，可恢复，符合 §6.1 的白名单取向。
  * @param frontMatter A11 编辑器产出的草稿（选填）；缺省时由 defense.py 从
- *                    上传文件解析 front matter，解析器复用 sync 的同一份。
+ *                    `file` 指向的上传文件解析 front matter，解析器复用 sync 的同一份。
+ * @param file        待解析 front matter 的文件绝对路径（选填）。**仅当 `frontMatter`
+ *                    缺省时生效**：A15 落盘前复检要让 policy 读**将被发布的实际文件**的
+ *                    front matter（而不是调用方另传的一份可能与之漂移的映射），
+ *                    故用文件路径而不是在 TS 侧再写一个 front matter 解析器
+ *                    （两个解析器对 `"true"` 字符串、缩进、注释的处理只要差一点，
+ *                    deny-by-default 就会漂移——与 defense.py 的说明同源）。
  */
 export async function runPolicy(
 	paths: PipelinePaths,
 	source: string,
 	frontMatter?: Readonly<Record<string, unknown>>,
+	file?: string,
 ): Promise<PolicyOutcome> {
-	const value = await runStep(paths, 'policy', { source, frontMatter: frontMatter ?? {} });
+	const payload =
+		frontMatter !== undefined
+			? { source, frontMatter }
+			: file !== undefined
+				? { source, file }
+				: { source, frontMatter: {} };
+	const value = await runStep(paths, 'policy', payload);
 	return asShape<PolicyOutcome>(value, ['allowed', 'reason'], 'policy');
 }
 
