@@ -14,9 +14,19 @@ interface Props {
 	description?: string;
 	/** 是否使用宽容器（网格/瀑布流页面），缺省为正文窄容器。 */
 	wide?: boolean;
+	/** 分享预览图（站点根相对路径，如 /img/xxx/cover.png）；缺省用 /og-default.png。 */
+	image?: string;
+	/** Open Graph 内容类型：详情页传 article，其余缺省 website。 */
+	ogType?: 'website' | 'article';
 }
 
-const { title, description = site.description, wide = false } = Astro.props;
+const {
+	title,
+	description = site.description,
+	wide = false,
+	image,
+	ogType = 'website',
+} = Astro.props;
 const pageTitle = title ? `${title} | ${site.title}` : site.title;
 
 // canonical 与 RSS 的绝对 URL 基于环境级 site（astro.config.mjs），
@@ -24,6 +34,11 @@ const pageTitle = title ? `${title} | ${site.title}` : site.title;
 // site 未配置时 Astro.site 为 undefined，此时跳过 canonical 与 feed 声明。
 const canonicalURL = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
 const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
+
+// 分享卡（OG/Twitter）与 canonical 同策略：仅在环境级 site 存在时渲染，
+// 避免本地兜底 URL 污染生产分享卡。ogImage 只引用本站资源，无外部图床。
+const ogImage = image ?? '/og-default.png';
+const ogImageURL = Astro.site ? new URL(ogImage, Astro.site) : undefined;
 ---
 
 <!doctype html>
@@ -55,6 +70,23 @@ const rssURL = Astro.site ? new URL('rss.xml', Astro.site) : undefined;
 		<meta name="description" content={description} />
 		<meta name="author" content={site.author.name} />
 		{canonicalURL && <link rel="canonical" href={canonicalURL.href} />}
+		{canonicalURL && ogImageURL && (
+			<>
+				<meta property="og:type" content={ogType} />
+				<meta property="og:site_name" content={site.title} />
+				<meta property="og:title" content={pageTitle} />
+				<meta property="og:description" content={description} />
+				<meta property="og:url" content={canonicalURL.href} />
+				<meta property="og:image" content={ogImageURL.href} />
+				<meta property="og:image:width" content="1200" />
+				<meta property="og:image:height" content="630" />
+				<meta property="og:locale" content={site.defaultLocale} />
+				<meta name="twitter:card" content="summary_large_image" />
+				<meta name="twitter:title" content={pageTitle} />
+				<meta name="twitter:description" content={description} />
+				<meta name="twitter:image" content={ogImageURL.href} />
+			</>
+		)}
 		{rssURL && (
 			<link
 				rel="alternate"

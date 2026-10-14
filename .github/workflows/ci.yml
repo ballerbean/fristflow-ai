@@ -53,6 +53,11 @@ jobs:
       - name: 静态检查（lint / format / typecheck）
         run: npm run check
 
+      # 站点纯函数单元测试（E01）：tests/web/**/*.test.ts，node --test + 类型剥离，
+      # 零新增依赖。失败即红——把 src/lib/ 纯函数的回归挡在构建之前。
+      - name: 前端单元测试
+        run: npm run test:unit
+
       # admin 本地工具的 Node 原生测试（A02–A13）：node --test + 类型剥离，
       # 零新增 npm 依赖。与站点生产构建相互独立。
       - name: admin 单元测试
