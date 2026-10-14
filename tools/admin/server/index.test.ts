@@ -24,15 +24,18 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { AuthGuard } from './auth.ts';
 import { AuditLog } from './audit.ts';
 import {
 	LOGIN_PATH,
+	UPLOAD_DRAFT_FIELD,
 	handleRequest,
 	startAdminServer,
 	startupBanner,
@@ -41,8 +44,10 @@ import {
 } from './index.ts';
 import { UploadQueue } from './queue.ts';
 import type { StageHandler } from './queue.ts';
-import type { Stage } from '../shared/types.ts';
+import type { ManifestDraft, Stage } from '../shared/types.ts';
+import { serializeMarkdown } from '../shared/frontmatter.ts';
 import type { SecurityGateOptions } from './security.ts';
+import type { PipelineDeps } from './pipeline.ts';
 
 /** 形态合法的固定令牌。 */
 const TOKEN = 'deadbeef'.repeat(4); // 32 位小写十六进制
@@ -79,6 +84,10 @@ async function withServer(
 		token?: string;
 		security?: SecurityGateOptions;
 		stageHandlers?: Partial<Record<Stage, StageHandler>>;
+		/** 隔离的站点仓库根（发布落盘用）；缺省时落盘会指向真实仓库，仅发布用例需要传。 */
+		repoRoot?: string;
+		/** Python 防线依赖覆盖（发布用例指向真实 defense.py）。 */
+		pipeline?: Partial<PipelineDeps>;
 	} = {},
 ): Promise<void> {
 	const captured: string[] = [];
@@ -92,6 +101,9 @@ async function withServer(
 		audit: { sink: () => undefined },
 		stageHandlers: options.stageHandlers ?? {},
 		...(options.security !== undefined ? { security: options.security } : {}),
+		...(options.repoRoot !== undefined || options.pipeline !== undefined
+			? { pipeline: { repoRoot: options.repoRoot ?? process.cwd(), ...options.pipeline } }
+			: {}),
 	});
 	try {
 		await body(`http://127.0.0.1:${server.port}`, server.token);
@@ -673,26 +685,214 @@ test('A14：对非 failed 项 retry → 409 E_STATE', async () => {
 	});
 });
 
-test('A14：POST /api/publish 把 ready 项迁到 published（只做状态流转，不落盘）', async () => {
-	await withServer(async (base, token) => {
-		const up = await authedUpload(base, token, syntheticUploadForm());
-		const { accepted } = (await up.json()) as { accepted: { id: string }[] };
-		const id = accepted[0]?.id;
-		assert.ok(id !== undefined);
+// ============================================================================
+// D2. 发布端点真实落盘（TM-001 最后链路）：隔离站点仓 + 真实 defense.py
+// ============================================================================
 
-		// no-op 阶段处理器使项自动推进到 ready（隔离掉 A08/A09 的真实防线）。
-		const ready = await waitForStage(base, token, id, 'ready');
-		assert.ok(ready !== null, '空处理器下项应自动推进到 ready');
+/** 站点仓库根（含 tools/admin/server/defense.py）。 */
+const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url)).replace(/[/\\]+$/, '');
 
-		const publish = await authedJson(base, token, '/api/publish', { ids: [id] });
-		assert.equal(publish.status, 200);
-		const payload = (await publish.json()) as { published: string[]; failed: unknown[] };
-		assert.deepEqual(payload.published, [id], 'ready → published 迁移成功');
-		assert.equal(payload.failed.length, 0);
+/** 真实 defense.py 的绝对路径（publish 的 preflight 复用它跑 policy/scan）。 */
+const REAL_DEFENSE = join(REPO_ROOT, 'tools', 'admin', 'server', 'defense.py');
 
-		const state = await readQueue(base, token);
-		assert.equal(state.items.find((item) => item.id === id)?.stage, 'published');
+/** 一个隔离的「假站点仓」：publish 只往它的 src/ 与 public/ 写。 */
+function makeSandboxRepo(): string {
+	return mkdtempSync(join(tmpdir(), 'admin-publish-repo-'));
+}
+
+/** 发布用例的 pipeline 覆盖：repoRoot 指向隔离仓，adapter 指向真实 defense.py。 */
+function publishPipeline(repoRoot: string): Partial<PipelineDeps> {
+	return { repoRoot, python: 'python', adapter: REAL_DEFENSE };
+}
+
+/** 一份合法的合成草稿（合成数据，铁律 4）。 */
+function validDraft(over: Partial<ManifestDraft> = {}): ManifestDraft {
+	return {
+		title: '合成发布标题',
+		date: '2026-01-01',
+		type: 'note',
+		summary: '合成摘要，仅用于测试。',
+		tags: ['合成'],
+		publish: true,
+		draft: false,
+		reviewed: true,
+		slug: 'synthetic-publish',
+		route: '/notes/synthetic-publish',
+		source: '10_Skill/合成学习笔记.md',
+		...over,
+	};
+}
+
+/** 构造「编辑器序列化后的 md + draft 文本字段」的 multipart 表单。 */
+function uploadFormWithDraft(
+	draft: ManifestDraft,
+	body = '# 合成标题\n\n合成正文，全部虚构。\n',
+): FormData {
+	const form = new FormData();
+	// 上传的 .md 就是编辑器经 serializeMarkdown 产出的字节（决策 3）。
+	const md = serializeMarkdown(draft, body);
+	form.append('files', new Blob([md], { type: 'text/markdown' }), `${draft.slug}.md`);
+	form.append(UPLOAD_DRAFT_FIELD, JSON.stringify(draft));
+	return form;
+}
+
+/** 拉一次完整队列快照（含 manifest 字段）。 */
+async function readFullQueue(
+	base: string,
+	token: string,
+): Promise<{ items: { id: string; stage: string; manifest: unknown }[] }> {
+	const res = await fetch(`${base}/api/queue`, {
+		headers: { Authorization: `Bearer ${token}`, Origin: ORIGIN },
 	});
+	return (
+		(await res.json()) as { state: { items: { id: string; stage: string; manifest: unknown }[] } }
+	).state;
+}
+
+test('D2：上传带 draft → 队列项 manifest 非 null，含 type/slug/source', async () => {
+	const repo = makeSandboxRepo();
+	try {
+		await withServer(
+			async (base, token) => {
+				const draft = validDraft();
+				const up = await authedUpload(base, token, uploadFormWithDraft(draft));
+				assert.equal(up.status, 201);
+				const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+				const id = accepted[0]?.id;
+				assert.ok(id !== undefined);
+
+				const state = await readFullQueue(base, token);
+				const item = state.items.find((entry) => entry.id === id);
+				assert.ok(item !== undefined);
+				assert.notEqual(item.manifest, null, 'manifest 非 null（上传时携带）');
+				const manifest = item.manifest as { type: string; slug: string; source: string };
+				assert.equal(manifest.type, 'note');
+				assert.equal(manifest.slug, draft.slug);
+				assert.equal(manifest.source, draft.source);
+			},
+			{ repoRoot: repo, pipeline: publishPipeline(repo) },
+		);
+	} finally {
+		rmSync(repo, { recursive: true, force: true });
+	}
+});
+
+test('D2：POST /api/publish 真实落盘 → 200，隔离仓 src/content/notes/<slug>.md 存在', async () => {
+	const repo = makeSandboxRepo();
+	try {
+		await withServer(
+			async (base, token) => {
+				const draft = validDraft();
+				const up = await authedUpload(base, token, uploadFormWithDraft(draft));
+				const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+				const id = accepted[0]?.id;
+				assert.ok(id !== undefined);
+
+				const ready = await waitForStage(base, token, id, 'ready');
+				assert.ok(ready !== null, '空处理器下项应自动推进到 ready');
+
+				const publish = await authedJson(base, token, '/api/publish', { ids: [id] });
+				assert.equal(publish.status, 200);
+				const payload = (await publish.json()) as { published: string[]; failed: unknown[] };
+				assert.deepEqual(payload.published, [id], '真实落盘成功');
+				assert.equal(payload.failed.length, 0);
+
+				// 隔离仓里真实存在落盘文件（未污染真实仓库）。
+				const target = join(repo, 'src', 'content', 'notes', `${draft.slug}.md`);
+				assert.equal(existsSync(target), true, '落盘文件应存在');
+
+				const state = await readQueue(base, token);
+				assert.equal(state.items.find((item) => item.id === id)?.stage, 'published');
+			},
+			{ repoRoot: repo, pipeline: publishPipeline(repo) },
+		);
+	} finally {
+		rmSync(repo, { recursive: true, force: true });
+	}
+});
+
+test('D2：私有来源 → E_POLICY，隔离仓 src/content 零写入', async () => {
+	const repo = makeSandboxRepo();
+	try {
+		await withServer(
+			async (base, token) => {
+				// 私有来源（7_项目/）+ 未 reviewed（publish:false）：deny-by-default 拦下。
+				const draft = validDraft({
+					slug: 'synthetic-private',
+					route: '/notes/synthetic-private',
+					source: '7_项目/合成私有案例.md',
+					reviewed: false,
+					publish: false,
+					draft: true,
+				});
+				const up = await authedUpload(base, token, uploadFormWithDraft(draft));
+				const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+				const id = accepted[0]?.id;
+				assert.ok(id !== undefined);
+
+				const ready = await waitForStage(base, token, id, 'ready');
+				assert.ok(ready !== null);
+
+				const publish = await authedJson(base, token, '/api/publish', { ids: [id] });
+				assert.equal(publish.status, 200);
+				const payload = (await publish.json()) as {
+					published: string[];
+					failed: { id: string; error: { code: string } }[];
+				};
+				assert.deepEqual(payload.published, [], '私有来源不得发布');
+				assert.equal(payload.failed[0]?.error.code, 'E_POLICY');
+
+				// 零写入：notes 目录下不该有该文件（甚至目录都不该被创建）。
+				assert.equal(
+					existsSync(join(repo, 'src', 'content', 'notes', `${draft.slug}.md`)),
+					false,
+					'私有来源必须零写入',
+				);
+			},
+			{ repoRoot: repo, pipeline: publishPipeline(repo) },
+		);
+	} finally {
+		rmSync(repo, { recursive: true, force: true });
+	}
+});
+
+test('D2：无 source 的上传 → 发布被拒（deny-by-default，E_POLICY）', async () => {
+	const repo = makeSandboxRepo();
+	try {
+		await withServer(
+			async (base, token) => {
+				// 不带 source 的草稿：即便 reviewed/publish=true，也因来源未知被拒。
+				const draft = validDraft({
+					source: undefined,
+					slug: 'synthetic-nosource',
+					route: '/notes/synthetic-nosource',
+				});
+				const up = await authedUpload(base, token, uploadFormWithDraft(draft));
+				const { accepted } = (await up.json()) as { accepted: { id: string }[] };
+				const id = accepted[0]?.id;
+				assert.ok(id !== undefined);
+
+				const ready = await waitForStage(base, token, id, 'ready');
+				assert.ok(ready !== null);
+
+				const publish = await authedJson(base, token, '/api/publish', { ids: [id] });
+				assert.equal(publish.status, 200);
+				const payload = (await publish.json()) as {
+					published: string[];
+					failed: { id: string; error: { code: string } }[];
+				};
+				assert.deepEqual(payload.published, [], '无 source 不得发布（不猜、不兜底）');
+				assert.equal(payload.failed[0]?.error.code, 'E_POLICY');
+				assert.equal(
+					existsSync(join(repo, 'src', 'content', 'notes', 'synthetic-nosource.md')),
+					false,
+				);
+			},
+			{ repoRoot: repo, pipeline: publishPipeline(repo) },
+		);
+	} finally {
+		rmSync(repo, { recursive: true, force: true });
+	}
 });
 
 test('A14：POST /api/publish 对非 ready 项逐项失败（E_STATE），不中断整批', async () => {

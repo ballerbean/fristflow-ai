@@ -144,6 +144,14 @@ export const CSRF_HEADER = 'X-CSRF-Token';
 /**  multipart 上传的字段名（§7 数据流第 1 步）。 */
 export const UPLOAD_FIELD_NAME = 'files';
 
+/**
+ * multipart 上传里可选的 draft 文本字段名（决策 1：上传时携带 manifest）。
+ *
+ * 该字段承载编辑器产出的 `ManifestDraft` JSON；服务端用 `validateDraft` 重新校验
+ * 后才挂到队列项上（不信任前端构造）。与文件字段同为协议常量，前后端共用一处。
+ */
+export const UPLOAD_DRAFT_FIELD_NAME = 'draft';
+
 /** 服务端基准源（§5 同源强校验）。Origin / Referer 必须是二者之一，否则 403。 */
 export const ALLOWED_ORIGINS: readonly string[] = [
 	'http://127.0.0.1:4322',

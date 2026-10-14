@@ -117,5 +117,8 @@ function extractDraft(request: unknown): ManifestDraft | null {
 		reviewed: d.reviewed === true,
 		slug: d.slug as string,
 		route: d.route as string,
+		// source 可选：缺失即保持 undefined（**不猜、不兜底**）——发布阶段
+		// 的 preflight 会在缺失时退回 storedName 走 deny-by-default（决策 2）。
+		...(typeof d.source === 'string' ? { source: d.source } : {}),
 	};
 }

@@ -27,6 +27,7 @@
 import {
 	DEFAULT_CONCURRENCY,
 	canCancel,
+	canPublish,
 	canRetry,
 	type ApiError,
 	type ErrorCategory,
@@ -126,6 +127,7 @@ export function failureReasonOf(task: UploadTask): FailureReason | null {
 export interface RowActions {
 	readonly cancel: boolean;
 	readonly retry: boolean;
+	readonly publish: boolean;
 }
 
 /** 一行队列项的展示模型。 */
@@ -189,7 +191,7 @@ export function stageLabelOf(stage: Stage): string {
 
 /** 一个队列项的操作按钮可用性（§3.4，转发 shared 的纯谓词）。 */
 export function actionsFor(stage: Stage): RowActions {
-	return { cancel: canCancel(stage), retry: canRetry(stage) };
+	return { cancel: canCancel(stage), retry: canRetry(stage), publish: canPublish(stage) };
 }
 
 /** 钳制百分比（与 progress-view.ts 同一规则，两处共用同一常量语义）。 */
@@ -339,6 +341,8 @@ export function parseUploadTask(value: unknown): UploadTask | null {
 		error: parseApiError(c.error),
 		attempts: numberOr(c.attempts, 0),
 		findings: Array.isArray(c.findings) ? (c.findings as UploadTask['findings']) : [],
+		// manifest 不投影到前端：队列视图不消费它（发布只按 id 发请求，草稿留在
+		// 服务端队列项上）。前端只做展示投影，不持有第二份草稿状态。
 		manifest: null,
 		createdAt: typeof c.createdAt === 'string' ? c.createdAt : '',
 		updatedAt: typeof c.updatedAt === 'string' ? c.updatedAt : '',

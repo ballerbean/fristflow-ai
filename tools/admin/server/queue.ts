@@ -56,6 +56,7 @@ import {
 	MAX_FILES_PER_REQUEST,
 	MAX_QUEUE_SIZE,
 	type ApiError,
+	type ManifestDraft,
 	type QueueState,
 	type Stage,
 	type UploadTask,
@@ -204,7 +205,9 @@ export class UploadQueue {
 	/**
 	 * 入队一批文件（调用方已完成 multipart 解析与请求级 ≤5 限制）。
 	 *
-	 * @param entries 每项的落盘信息；`storedName` 已是 UUID 重命名后的文件名
+	 * @param entries 每项的落盘信息；`storedName` 已是 UUID 重命名后的文件名。
+	 *   `manifest` 为 A11 编辑器产出、经服务端 validateDraft 重新校验的草稿
+	 *   （决策 1：上传时携带），随条目流转到发布阶段；未携带时为 null。
 	 * @returns 成功入队的项；任一超限则整批拒绝（不部分入队，避免半截状态）
 	 * @throws QueueError E_QUEUE_FULL 队列已有 capacity 项，或本批会超过上限
 	 */
@@ -214,6 +217,7 @@ export class UploadQueue {
 			storedName: string;
 			size: number;
 			extension: UploadTask['extension'];
+			manifest?: ManifestDraft | null;
 		}[],
 	): UploadTask[] {
 		if (entries.length === 0) {
@@ -240,7 +244,7 @@ export class UploadQueue {
 				error: null,
 				attempts: 0,
 				findings: [],
-				manifest: null,
+				manifest: entry.manifest ?? null,
 				createdAt: stamp,
 				updatedAt: stamp,
 			};

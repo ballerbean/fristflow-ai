@@ -44,6 +44,7 @@ import {
 	type QueueStateLike,
 } from './queue-view-model.ts';
 import { toProgressViewFromTask, type ProgressSegment } from './progress-view.ts';
+import { readEditorDraft } from './EditorView.ts';
 import { UPLOAD_MAX_FILES } from '../../shared/protocol.ts';
 
 /** 拖拽区 input 的 id（label 的 for 指向它）。 */
@@ -333,6 +334,17 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 			void onRetry(row.id, retryButton);
 		});
 
+		// 发布按钮：仅 ready 可用（硬约束 5）；发布中禁用防重复提交。
+		const publishButton = el('button', {
+			class: 'queue-item__action queue-item__action--publish',
+			attrs: { type: 'button', 'data-action': 'publish' },
+			text: '发布',
+		});
+		publishButton.disabled = !row.actions.publish;
+		publishButton.addEventListener('click', () => {
+			void onPublish(row.id, publishButton);
+		});
+
 		const attemptsText =
 			row.attempts > 0
 				? el('p', { class: 'queue-item__attempts', text: `已重试 ${row.attempts} 次` })
@@ -347,7 +359,7 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 				segmentsBox,
 				...(failureBox.hidden ? [] : [failureBox]),
 				...(attemptsText !== null ? [attemptsText] : []),
-				el('div', { class: 'queue-item__actions' }, [cancelButton, retryButton]),
+				el('div', { class: 'queue-item__actions' }, [cancelButton, retryButton, publishButton]),
 			],
 		);
 	}
@@ -379,6 +391,27 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 		await runAction(button, '重试中…', async () => {
 			await client.retry(id);
 			// 同上：重试的结果（回 pending）由下一次快照体现。
+		});
+	}
+
+	/**
+	 * 发布一项（真实落盘 src/content/ + public/img/）。
+	 *
+	 * 服务端逐项返回结果：成功项进 published，失败项进 failed（含脱敏错误码）。
+	 * 失败时把错误码/分类以脱敏文案上屏（复用 runAction 的错误展示）；
+	 * 成功的项不本地改状态——由下一次快照体现（D3）。
+	 */
+	async function onPublish(id: string, button: HTMLButtonElement): Promise<void> {
+		await runAction(button, '发布中…', async () => {
+			const result = await client.publish([id]);
+			if (result.published.length === 0) {
+				const failure = result.failed[0];
+				// 失败：把脱敏错误码透出（message 来自服务端固定文案，已脱敏）。
+				const reason = failure?.error.message ?? '发布未完成。';
+				const code = failure?.error.code ?? 'E_STATE';
+				throw { code, message: `${reason}（${code}）` } as ApiError;
+			}
+			// 成功：等下一次轮询把该项显示为 published。
 		});
 	}
 
@@ -479,7 +512,11 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 		fileInput.disabled = true;
 		dropZone.classList.add('is-uploading');
 		try {
-			const result = await client.uploadFiles(files);
+			// 决策 1：随文件携带编辑器草稿（若存在且已通过校验）。readEditorDraft
+			// 只读 sessionStorage，不改动编辑器的编辑状态；缺省/不合规时为 null，
+			// 该条目 manifest 为 null（发布时被 deny-by-default 拦下）。
+			const draft = readEditorDraft();
+			const result = await client.uploadFiles(files, draft);
 			// 被拒文件逐条给出脱敏原因（UploadRejection.error 的 message 已是
 			// 服务端固定文案；这里不展开 code/category 表，只原文呈现）。
 			if (result.rejected.length > 0) {

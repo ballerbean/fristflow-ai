@@ -369,6 +369,18 @@ export function selectFileParts(parts: readonly UploadPart[]): UploadPart[] {
 	return files;
 }
 
+/**
+ * 从解析结果中挑出普通表单字段（无 filename）。
+ *
+ * 用途：`POST /api/upload` 的 multipart 里除文件外可带一个 draft 文本字段
+ * （编辑器产出的 ManifestDraft JSON）。**本函数只负责取出字段，不做解析与校验**——
+ * draft 的合法性由 index.ts 用 shared/frontmatter.ts 的 validateDraft 判定
+ * （服务端重新校验，不信任前端构造）。
+ */
+export function selectTextParts(parts: readonly UploadPart[]): UploadPart[] {
+	return parts.filter((part) => typeof part.fileName !== 'string' || part.fileName.length === 0);
+}
+
 /** 把流里的数据块统一转成 Buffer，拒绝无法识别的类型（不用 any）。 */
 function toBuffer(chunk: unknown): Buffer {
 	if (Buffer.isBuffer(chunk)) {

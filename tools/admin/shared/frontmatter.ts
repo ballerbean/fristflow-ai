@@ -304,6 +304,9 @@ export function normalizeDraft(draft: ManifestDraft): ManifestDraft {
 		reviewed,
 		slug,
 		route: expectedRoute(draft.type, slug),
+		// source 只做去空白；**缺失保持缺失**（不填默认值）——发布阶段的
+		// preflight 会在 source 为空时退回 storedName 走 deny-by-default（决策 2）。
+		source: trimmed(draft.source ?? ''),
 	};
 }
 

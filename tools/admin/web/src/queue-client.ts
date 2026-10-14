@@ -38,10 +38,12 @@ import {
 	buildCancelPath,
 	buildRetryPath,
 	CSRF_HEADER,
+	UPLOAD_DRAFT_FIELD_NAME,
+	type PublishFailure,
 	type UploadRejection,
 } from '../../shared/protocol.ts';
 import { parseQueueState, type QueueStateLike } from './queue-view-model.ts';
-import type { UploadTask } from '../../shared/types.ts';
+import type { ManifestDraft, UploadTask } from '../../shared/types.ts';
 
 /** 队列快照轮询间隔（ms）。本地单用户工具，1s 足够跟手又不吵。 */
 export const QUEUE_POLL_INTERVAL_MS = 1000;
@@ -86,8 +88,17 @@ export interface QueueClientOptions {
 export interface QueueClient {
 	/** 拉一次快照（失败抛脱敏 ApiError）。 */
 	fetchQueue(): Promise<QueueStateLike>;
-	/** 上传文件（multipart）。返回受理项与被拒项；失败抛脱敏 ApiError。 */
-	uploadFiles(files: readonly File[]): Promise<{
+	/**
+	 * 上传文件（multipart）。返回受理项与被拒项；失败抛脱敏 ApiError。
+	 *
+	 * `draft` 可选：编辑器产出的 `ManifestDraft`，作为 multipart 的 draft 文本字段
+	 * 随文件一并上传（决策 1）。服务端重新校验后才挂到队列项上；缺省时该条目的
+	 * manifest 为 null（发布时被 deny-by-default 拦下）。
+	 */
+	uploadFiles(
+		files: readonly File[],
+		draft?: ManifestDraft | null,
+	): Promise<{
 		readonly accepted: readonly UploadTask[];
 		readonly rejected: readonly UploadRejection[];
 	}>;
@@ -95,6 +106,11 @@ export interface QueueClient {
 	cancel(id: string): Promise<void>;
 	/** 重试一个队列项（仅 failed）。 */
 	retry(id: string): Promise<void>;
+	/** 发布一批已 ready 的队列项（真实落盘）。返回逐项结果；失败抛脱敏 ApiError。 */
+	publish(ids: readonly string[]): Promise<{
+		readonly published: readonly string[];
+		readonly failed: readonly PublishFailure[];
+	}>;
 	/** 开始轮询；返回停止函数。 */
 	startPolling(onState: QueueListener, onError?: QueueErrorListener): () => void;
 	/** 立即停轮询（视图卸载时调用，避免泄漏定时器）。 */
@@ -281,7 +297,10 @@ export function createQueueClient(options: QueueClientOptions = {}): QueueClient
 		}
 	}
 
-	async function uploadFiles(files: readonly File[]): Promise<{
+	async function uploadFiles(
+		files: readonly File[],
+		draft?: ManifestDraft | null,
+	): Promise<{
 		readonly accepted: readonly UploadTask[];
 		readonly rejected: readonly UploadRejection[];
 	}> {
@@ -291,6 +310,12 @@ export function createQueueClient(options: QueueClientOptions = {}): QueueClient
 		const form = new FormData();
 		for (const file of files) {
 			form.append(UPLOAD_FIELD, file, file.name);
+		}
+		// 决策 1：上传时携带 manifest（draft 文本字段）。服务端用 validateDraft
+		// 重新校验后才挂到条目上——前端这里只是把编辑器草稿原样交给服务端，
+		// 不做任何构造或补全。
+		if (draft !== undefined && draft !== null) {
+			form.append(UPLOAD_DRAFT_FIELD_NAME, JSON.stringify(draft));
 		}
 		const { signal, done } = timeoutSignal();
 		try {
@@ -376,6 +401,68 @@ export function createQueueClient(options: QueueClientOptions = {}): QueueClient
 	}
 
 	/**
+	 * 发布一批已 ready 的队列项（真实落盘）。
+	 *
+	 * 写操作：带 Authorization + CSRF，且**串行化到 writeChain**——每枚 CSRF 只能
+	 * 用一次，发布与取消/重试并发时会互相顶掉（见 sendWrite 的说明）。403 换一枚
+	 * 新 CSRF 重试一次（与 sendWrite 同策略）。
+	 *
+	 * 请求体是 JSON `{ ids }`（协议 PublishRequestBody）。返回**服务端逐项结果**
+	 * （published / failed），**不本地改状态**——发布成功的项由下一次快照体现
+	 * （D3：前端不维护第二份队列状态）。整批中止（E_POLICY/E_SCAN 等）由服务端在
+	 * failed 里逐项给出，故这里正常返回而不是抛错；只有网络/鉴权失败才抛。
+	 */
+	function publish(ids: readonly string[]): Promise<{
+		readonly published: readonly string[];
+		readonly failed: readonly PublishFailure[];
+	}> {
+		const body = JSON.stringify({ ids: [...ids] });
+		const run = writeChain.then(async () => {
+			const { signal, done } = timeoutSignal();
+			const send = (): Promise<Response> =>
+				fetchImpl(`${API_BASE}${API_ROUTES.publish}`, {
+					method: 'POST',
+					headers: {
+						...authHeaders(),
+						...csrfHeaders(),
+						'Content-Type': 'application/json',
+					},
+					body,
+					signal,
+				});
+			try {
+				let response = await send();
+				if (response.status === 403 && (await exchange())) {
+					response = await send();
+				}
+				if (response.status === 401) {
+					options.onReauth?.();
+					throw await errorFromResponse(response);
+				}
+				if (!response.ok) {
+					throw await errorFromResponse(response);
+				}
+				const payload: unknown = await response.json();
+				const published = Array.isArray((payload as { published?: unknown }).published)
+					? (payload as { published: unknown[] }).published.filter(
+							(id): id is string => typeof id === 'string',
+						)
+					: [];
+				const failed = Array.isArray((payload as { failed?: unknown }).failed)
+					? (payload as { failed: PublishFailure[] }).failed
+					: [];
+				return { published, failed };
+			} catch (error: unknown) {
+				throw isApiErrorShape(error) ? error : toNetworkError();
+			} finally {
+				done();
+			}
+		});
+		writeChain = run.catch(() => undefined);
+		return run;
+	}
+
+	/**
 	 * 当前轮询链的停止函数（模块级单例）。
 	 *
 	 * 为什么提成实例字段而不是每次新建闭包：调用方（视图）会把拿到的停止函数
@@ -437,6 +524,7 @@ export function createQueueClient(options: QueueClientOptions = {}): QueueClient
 		uploadFiles,
 		cancel: (id: string) => sendWrite(buildCancelPath(id)),
 		retry: (id: string) => sendWrite(buildRetryPath(id)),
+		publish,
 		startPolling,
 		stopPolling,
 	};

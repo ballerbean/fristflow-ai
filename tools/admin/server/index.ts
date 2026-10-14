@@ -15,10 +15,11 @@
  *   - **不实现**同源校验、CSRF、限流的判定逻辑本体——那是 A06 的 security.ts；
  *     本文件只负责**按正确顺序调用它**（鉴权之后、路由之前）。
  *   - **不实现**判定/扫描/转换/落盘的判定本体——分别归 validate.ts / pipeline.ts /
- *     upload.ts / queue.ts；本文件只把它们的入口按正确顺序串起来（接线）。
+ *     upload.ts / publish.ts；本文件只把它们的入口按正确顺序串起来（接线）。
  *   - **不 import** src/ 下任何模块（硬约束），也不 import web/。
- *   - `POST /api/publish` 只做 **ready → published 的状态迁移 + 审计**；
- *     落盘 src/content/ 与 public/img/ 由 A15 负责，本文件不写任何站点文件。
+ *   - `POST /api/publish` 做 **ready → published 的状态迁移 + 审计**，并调用
+ *     `publish()` 真实落盘 src/content/ 与 public/img/（落盘逻辑全在 publish.ts，
+ *     本文件不另写任何写盘代码）。
  *
  * 安全取舍说明：令牌校验**先于**任何路由判定，因此对业务 API 路由而言，
  * 无令牌得到的是 401 而非 404——「无 token 一律 401」优先。
@@ -31,6 +32,7 @@
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -39,6 +41,7 @@ import {
 	API_ROUTE_TABLE,
 	SERVER_HOST,
 	SERVER_PORT,
+	UPLOAD_DRAFT_FIELD_NAME,
 	type HttpMethod,
 } from '../shared/protocol.ts';
 import {
@@ -47,7 +50,9 @@ import {
 	MAX_REQUEST_BODY_BYTES,
 	type ApiError,
 	type ErrorCode,
+	type ManifestDraft,
 	type Stage,
+	type UploadTask,
 } from '../shared/types.ts';
 import { AuditLog, type AuditLogOptions } from './audit.ts';
 import { AuthGuard, generateToken, isLoopbackAddress } from './auth.ts';
@@ -55,6 +60,14 @@ import { handleEditorSave } from './editor.ts';
 import { PipelineInputError, runConvert, runScanner, type PipelineDeps } from './pipeline.ts';
 import { renderCard, type CardVariant } from './preview.ts';
 import { QueueError, UploadQueue, type StageHandler } from './queue.ts';
+import {
+	publish,
+	PublishError,
+	referencedImageNames,
+	type PublishDeps,
+	type PublishImage,
+	type PublishItem,
+} from './publish.ts';
 import {
 	createSecurityMiddleware,
 	rejectRateLimited,
@@ -66,11 +79,14 @@ import {
 	parseMultipart,
 	readUploadBody,
 	selectFileParts,
+	selectTextParts,
 	storeUploadParts,
 	UploadRejectedError,
 	type StoredUpload,
+	type UploadPart,
 } from './upload.ts';
 import { ValidationError, checkExtension, validateStoredFile } from './validate.ts';
+import { normalizeDraft, validateDraft } from '../shared/frontmatter.ts';
 
 /** 登录握手路径。A04 的 auth-client.ts 的 LOGIN_PATH 与此一致。 */
 export const LOGIN_PATH = '/api/login';
@@ -87,7 +103,7 @@ export const UPLOAD_PATH = API_ROUTES.upload;
 /** 队列快照路径（A07）。 */
 export const QUEUE_PATH = API_ROUTES.queue;
 
-/** 发布路径（A14 接线；落盘由 A15 负责）。 */
+/** 发布路径（A14 接线；落盘经 publish.ts 真实执行）。 */
 export const PUBLISH_PATH = API_ROUTES.publish;
 
 /** 请求体大小上限（编辑器提交的是 JSON，远小于 multipart 上传上限）。 */
@@ -311,6 +327,11 @@ function buildStageHandlers(deps: {
  * 位置（接线，非业务）。成功 201 返回 shared 契约的 `UploadResponseBody`
  * （`{ accepted, rejected }`），与 A10 前端 queue-client 读取的字段一致。
  *
+ * **决策 1：上传时携带 manifest**。multipart 里除文件外可带一个 draft 文本字段
+ * （编辑器产出的 `ManifestDraft` JSON）。服务端用 `validateDraft()` **重新校验**
+ * 后挂到入队项上（不信任前端构造）；校验不通过或缺失时**不挂**（保持 null），
+ * 由发布阶段的 deny-by-default 拦下。挂上的草稿随条目流转到发布阶段。
+ *
  * 拒绝语义：A05 是「整批拒绝」（任一名不合格即整批不落盘），故 `rejected` 在
  * 请求级失败时为空——被拒的是整个请求，错误在信封的 `error` 字段里。
  */
@@ -331,6 +352,9 @@ async function handleUploadRoute(
 		for (const part of files) {
 			checkExtension(part.fileName ?? '');
 		}
+		// 决策 1：取出可选的 draft 文本字段（编辑器产出的 ManifestDraft JSON），
+		// 服务端**重新校验**后才挂到条目上——不信任前端随意构造。
+		const manifest = parseUploadDraft(selectTextParts(parts));
 		const stored: StoredUpload[] = await storeUploadParts(parts, {
 			directory: wiring.incomingDir,
 		});
@@ -340,6 +364,7 @@ async function handleUploadRoute(
 				storedName: entry.id,
 				size: entry.size,
 				extension: checkExtension(entry.originalName),
+				manifest,
 			})),
 		);
 		// 后台推进；不阻塞响应（前端靠轮询 GET /api/queue 看进度）。
@@ -356,6 +381,87 @@ async function handleUploadRoute(
 		const apiErr = classifyUploadError(error);
 		sendError(res, errorStatus(apiErr.code), apiErr);
 	}
+}
+
+/** 上传时携带的 draft 字段名（协议常量，与前端 queue-client 一致）。 */
+export const UPLOAD_DRAFT_FIELD = UPLOAD_DRAFT_FIELD_NAME;
+
+/**
+ * 从 multipart 文本字段里解析可选的 draft，并用 `validateDraft` 重新校验。
+ *
+ * 返回挂到队列项上的 `ManifestDraft | null`：
+ *   - 无 draft 字段 / JSON 解析失败 / 结构不合规 / `validateDraft` 不通过 → **null**
+ *     （不挂草稿；发布时因缺 type/slug 被拒，失效方向是漏发，安全）；
+ *   - 通过校验 → `normalizeDraft` 归一后返回（route 重算、source 去空白、
+ *     publish/draft 按 reviewed 收紧）。
+ *
+ * **绝不信任前端构造**：校验与归一都用 shared/frontmatter.ts 的同一份实现
+ * （与编辑器保存的双校验同源），服务端是真正的门。
+ */
+function parseUploadDraft(parts: readonly UploadPart[]): ManifestDraft | null {
+	const part = parts.find((entry) => entry.fieldName === UPLOAD_DRAFT_FIELD);
+	if (part === undefined) {
+		return null;
+	}
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(part.data.toString('utf8'));
+	} catch {
+		return null;
+	}
+	const draft = extractEditorDraft(parsed);
+	if (draft === null) {
+		return null;
+	}
+	const validation = validateDraft(draft);
+	if (!validation.ok) {
+		return null;
+	}
+	return normalizeDraft(draft);
+}
+
+/**
+ * 从上传 draft JSON 里提取草稿对象；结构不合规返回 null。
+ *
+ * 与 server/editor.ts 的 extractDraft 同组必要条件（REQUIRED_FIELDS 的字符串项 +
+ * tags），额外携带 source。抽成独立函数而非 import editor.ts 的私有实现，
+ * 是为了让上传路径只依赖 shared/frontmatter.ts 这一份校验实现。
+ */
+function extractEditorDraft(value: unknown): ManifestDraft | null {
+	if (typeof value !== 'object' || value === null) {
+		return null;
+	}
+	const d = value as Partial<ManifestDraft>;
+	const stringFieldsOk =
+		typeof d.title === 'string' &&
+		typeof d.date === 'string' &&
+		typeof d.summary === 'string' &&
+		typeof d.slug === 'string' &&
+		typeof d.route === 'string' &&
+		typeof d.type === 'string';
+	const tagsOk = Array.isArray(d.tags) && d.tags.every((tag) => typeof tag === 'string');
+	if (!stringFieldsOk || !tagsOk) {
+		return null;
+	}
+	const tags: string[] = [];
+	for (const tag of d.tags as unknown[]) {
+		if (typeof tag === 'string') {
+			tags.push(tag);
+		}
+	}
+	return {
+		title: d.title as string,
+		date: d.date as string,
+		type: d.type as ManifestDraft['type'],
+		summary: d.summary as string,
+		tags,
+		publish: d.publish === true,
+		draft: d.draft !== false,
+		reviewed: d.reviewed === true,
+		slug: d.slug as string,
+		route: d.route as string,
+		...(typeof d.source === 'string' ? { source: d.source } : {}),
+	};
 }
 
 /**
@@ -399,12 +505,96 @@ function parsePublishIds(parsed: unknown): string[] | null {
 }
 
 /**
- * POST /api/publish：把已 ready 的队列项迁移到 published，并逐项写审计。
+ * 从队列项构造 `PublishItem`：正文 + 该篇引用的图片（硬约束 3）。
  *
- * **本任务只做状态流转，不落盘**（硬约束）：`ready → published` 的迁移 + 审计记录；
- * 真正的 src/content/ 与 public/img/ 落盘由 A15 负责。返回 shared 契约的
- * `PublishResponseBody`（`{ published, failed }`）。非 ready 的项按 E_STATE 逐项
- * 失败（不中断整批），与前端「逐项展示结果」的预期一致。
+ * **图片按「被引用才复制」**：`imageByOriginalName` 是 staging 里**全部**图片
+ * 的 `originalName → 落盘文件名` 映射（来自队列快照）；对正文跑
+ * `referencedImageNames()` 取引用名，逐名映射到 `PublishImage`。未被正文引用的
+ * 图片**不进 images**——否则会把 incoming 目录整个倒进 `public/`（铁律 6）。
+ *
+ * `storedName`/`extension` 恒有值；`source` 从 manifest 带出（缺失则不传，
+ * 交 publish 的 preflight 走 deny-by-default）。
+ */
+function toPublishItem(
+	item: UploadTask,
+	imageByOriginalName: ReadonlyMap<string, string>,
+	incomingDir: string,
+): PublishItem {
+	const manifest = item.manifest;
+	const images: PublishImage[] = [];
+	if (item.extension === 'md') {
+		const text = readStagingText(incomingDir, item.storedName);
+		for (const name of referencedImageNames(text)) {
+			const storedName = imageByOriginalName.get(name);
+			if (storedName !== undefined) {
+				images.push({ storedName, originalName: name });
+			}
+		}
+	}
+	return {
+		id: item.id,
+		storedName: item.storedName,
+		...(manifest?.source !== undefined && manifest.source.length > 0
+			? { source: manifest.source }
+			: {}),
+		type: manifest?.type ?? 'note',
+		slug: manifest?.slug ?? '',
+		...(images.length > 0 ? { images } : {}),
+	};
+}
+
+/** 同步读 staging 正文（读失败返回空串——图片过滤退化为「零图片」，不会误发）。 */
+function readStagingText(incomingDir: string, storedName: string): string {
+	try {
+		return readFileSync(join(incomingDir, storedName), 'utf8');
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * staging 里全部图片的 `originalName → storedName` 映射（来自队列快照）。
+ *
+ * 用队列项而不是扫目录：队列项本就携带 originalName 与 storedName（A05 落盘时
+ * 已记下），无需再猜文件名。仅收 png/jpg/webp（可发布的图片扩展名）。
+ */
+function buildImageMap(wiring: AdminWiring): Map<string, string> {
+	const map = new Map<string, string>();
+	for (const item of wiring.queue.snapshot().items) {
+		if (item.extension === 'png' || item.extension === 'jpg' || item.extension === 'webp') {
+			map.set(item.originalName, item.storedName);
+		}
+	}
+	return map;
+}
+
+/** 由 wiring 组装 publish() 的依赖（repoRoot + Python 解释器/适配器 + incomingDir）。 */
+function publishDeps(wiring: AdminWiring): PublishDeps {
+	return {
+		repoRoot: wiring.pipeline.repoRoot,
+		incomingDir: wiring.incomingDir,
+		...(wiring.pipeline.python !== undefined ? { python: wiring.pipeline.python } : {}),
+		...(wiring.pipeline.adapter !== undefined ? { adapter: wiring.pipeline.adapter } : {}),
+	};
+}
+
+/**
+ * POST /api/publish：把已 ready 的队列项**真实落盘**（TM-001 的最后一段链路）。
+ *
+ * 流程（判序即语义）：
+ *   ① 逐项前置检查——非 ready → E_STATE；manifest 缺 type/slug → E_STATE。
+ *      两类都是**逐项失败**（不中断整批，与前端逐项展示结果的预期一致），
+ *      且**不兜底猜测**（硬约束 2）。
+ *   ② 对通过前置检查的项构造 `PublishItem`（图片按被引用筛选，硬约束 3），
+ *      一次性交给 `publish()`——**落盘逻辑完全走 publish.ts 原路径**，本文件
+ *      不另写任何写盘代码（硬约束 1）。preflight 的 policy 再判定 + scan 再扫描
+ *      + 冲突预检 + 原子写全部由 publish.ts 执行。
+ *   ③ 成功项：状态迁移 ready → published（queue.transition 独占）+ audit 记录
+ *      **内容路径**；失败项：audit 记录**脱敏错误码**。
+ *
+ * 整批中止语义（E_POLICY/E_SCAN/E_CONFLICT）：publish() 抛 PublishError 时
+ * **零内容写入**，本函数把该批全部候选项按同一错误码记入 failed（逐项），
+ * 与「整批不落盘」一致。
  */
 async function handlePublishRoute(
 	req: IncomingMessage,
@@ -433,36 +623,82 @@ async function handlePublishRoute(
 
 	const published: string[] = [];
 	const failed: { id: string; error: ApiError }[] = [];
+
+	// —— ① 逐项前置检查，收集可发布的项 ——
+	const candidates: UploadTask[] = [];
 	for (const id of ids) {
 		const item = wiring.queue.get(id);
 		if (item === undefined) {
 			failed.push({ id, error: apiError('E_STATE', '队列项不存在。') });
 			continue;
 		}
+		if (item.stage !== 'ready') {
+			failed.push({ id, error: apiError('E_STATE', '仅 ready 的项可发布。') });
+			continue;
+		}
+		if (item.manifest === null || item.manifest.slug.length === 0) {
+			// 缺 slug（或整份 manifest）即拒绝——**不兜底猜测**（硬约束 2）。
+			failed.push({ id, error: apiError('E_STATE', '缺少 manifest（slug），无法确定落盘路径。') });
+			continue;
+		}
+		candidates.push(item);
+	}
+
+	if (candidates.length > 0) {
+		// —— ② 交给 publish() 真实落盘（唯一写盘路径，硬约束 1） ——
+		const imageByOriginalName = buildImageMap(wiring);
+		const publishItems = candidates.map((item) =>
+			toPublishItem(item, imageByOriginalName, wiring.incomingDir),
+		);
 		try {
-			// 状态迁移由 queue.transition 独占（含 LEGAL_TRANSITIONS 校验）；
-			// from 传实际 stage，非 ready 会因迁移表不含 ready→published 而抛 E_STATE。
-			wiring.queue.transition(id, item.stage, 'published');
-			published.push(id);
-			wiring.audit.record({
-				operation: 'publish',
-				outcome: 'success',
-				route: null,
-				errorCode: null,
-				count: 1,
-			});
+			const result = await publish(publishDeps(wiring), publishItems);
+			const byId = new Map(result.items.map((entry) => [entry.id, entry]));
+			for (const item of candidates) {
+				const entry = byId.get(item.id);
+				if (entry?.ok === true && entry.contentRelPath !== null) {
+					// 状态迁移由 queue.transition 独占（含 LEGAL_TRANSITIONS 校验）。
+					wiring.queue.transition(item.id, 'ready', 'published');
+					published.push(item.id);
+					wiring.audit.record({
+						operation: 'publish',
+						outcome: 'success',
+						// audit 记录**内容路径**（元数据，非正文；脱敏铁律允许）。
+						route: `/${entry.contentRelPath}`,
+						errorCode: null,
+						count: 1,
+					});
+				} else {
+					const apiErr = entry?.error ?? apiError('E_STATE', '落盘失败。');
+					failed.push({ id: item.id, error: apiErr });
+					wiring.audit.record({
+						operation: 'publish',
+						outcome: 'failure',
+						route: null,
+						errorCode: apiErr.code,
+						count: 1,
+					});
+				}
+			}
 		} catch (error) {
-			const apiErr = classifyUploadError(error);
-			failed.push({ id, error: apiErr });
-			wiring.audit.record({
-				operation: 'publish',
-				outcome: 'failure',
-				route: null,
-				errorCode: apiErr.code,
-				count: 1,
-			});
+			// publish() 抛错 = 整批中止（零内容写入）：本批候选项全部按同一码失败。
+			const apiErr =
+				error instanceof PublishError
+					? error.toApiError()
+					: apiError('E_STATE', '落盘失败，详情见服务端审计日志（已脱敏）。');
+			const denied = apiErr.code === 'E_POLICY' || apiErr.code === 'E_SCAN';
+			for (const item of candidates) {
+				failed.push({ id: item.id, error: apiErr });
+				wiring.audit.record({
+					operation: 'publish',
+					outcome: denied ? 'denied' : 'failure',
+					route: null,
+					errorCode: apiErr.code,
+					count: 1,
+				});
+			}
 		}
 	}
+
 	sendJson(res, 200, { published, failed });
 }
 

@@ -95,6 +95,9 @@ export const CANCELABLE_STAGES: readonly Stage[] = [
 /** 可重试的状态（§3.4）：仅 `failed`，重试效果是重置为 `pending`。 */
 export const RETRYABLE_STAGES: readonly Stage[] = ['failed'];
 
+/** 可发布的状态：仅 `ready`（`ready → published` 是落盘的唯一入口）。 */
+export const PUBLISHABLE_STAGES: readonly Stage[] = ['ready'];
+
 /** 取消操作在当前状态是否被允许（A10 按钮置灰用）。 */
 export function canCancel(stage: Stage): boolean {
 	return CANCELABLE_STAGES.includes(stage);
@@ -103,6 +106,11 @@ export function canCancel(stage: Stage): boolean {
 /** 重试操作在当前状态是否被允许（A10 按钮置灰用）。 */
 export function canRetry(stage: Stage): boolean {
 	return RETRYABLE_STAGES.includes(stage);
+}
+
+/** 发布操作在当前状态是否被允许（A10 按钮置灰用）：仅 ready。 */
+export function canPublish(stage: Stage): boolean {
+	return PUBLISHABLE_STAGES.includes(stage);
 }
 
 // ============================================================================
@@ -327,6 +335,17 @@ export interface ManifestDraft {
 	slug: string;
 	/** 站点目标路由，必须以 / 开头；须与 ROUTE_PREFIX_BY_COLLECTION[collection] + '/' + slug 一致。 */
 	route: string;
+	/**
+	 * 主库相对来源路径（如 `10_Skill/合成学习笔记.md`），发布时供 policy.decide 判定。
+	 *
+	 * **可选，且缺省即拒绝**：`publish()` 的 preflight 在 `source` 缺失时**不猜、不兜底**，
+	 * 退回 `storedName` → 未知来源 → 被 policy 的 deny-by-default 拦下（`E_POLICY`）。
+	 * 这是安全的失效方向（漏发可恢复，误发不可撤回），**不得加任何默认值推断**。
+	 *
+	 * 该字段是 admin 侧工作字段，与 reviewed/slug/route 同类——**不写进 front matter**
+	 * （序列化输出只含站点 schema 七字段，见 frontmatter.ts）。
+	 */
+	source?: string;
 }
 
 // ============================================================================
@@ -418,5 +437,6 @@ export function createEmptyManifestDraft(): ManifestDraft {
 		reviewed: false,
 		slug: '',
 		route: '',
+		source: '',
 	};
 }

@@ -68,30 +68,32 @@ function makeTask(overrides: Partial<UploadTask> = {}): UploadTask {
 // 一、按钮置灰（§3.4）
 // ---------------------------------------------------------------------------
 
-describe('actionsFor：7 个 Stage 的取消/重试置灰全组合', () => {
+describe('actionsFor：7 个 Stage 的取消/重试/发布置灰全组合', () => {
 	// §3.4 权威表：取消 = ready 之前（pending/validating/scanning/converting）；
-	// 重试 = 仅 failed。ready/published 不可取消也不可重试。
-	const expected: Readonly<Record<Stage, { cancel: boolean; retry: boolean }>> = {
-		pending: { cancel: true, retry: false },
-		validating: { cancel: true, retry: false },
-		scanning: { cancel: true, retry: false },
-		converting: { cancel: true, retry: false },
-		ready: { cancel: false, retry: false },
-		published: { cancel: false, retry: false },
-		failed: { cancel: false, retry: true },
+	// 重试 = 仅 failed；发布 = 仅 ready。ready/published 不可取消也不可重试，
+	// 只有 ready 可发布。
+	const expected: Readonly<Record<Stage, { cancel: boolean; retry: boolean; publish: boolean }>> = {
+		pending: { cancel: true, retry: false, publish: false },
+		validating: { cancel: true, retry: false, publish: false },
+		scanning: { cancel: true, retry: false, publish: false },
+		converting: { cancel: true, retry: false, publish: false },
+		ready: { cancel: false, retry: false, publish: true },
+		published: { cancel: false, retry: false, publish: false },
+		failed: { cancel: false, retry: true, publish: false },
 	};
 
 	for (const stage of ALL_STAGES) {
-		it(`${stage} → cancel=${expected[stage].cancel} retry=${expected[stage].retry}`, () => {
+		it(`${stage} → cancel=${expected[stage].cancel} retry=${expected[stage].retry} publish=${expected[stage].publish}`, () => {
 			assert.deepEqual(actionsFor(stage), expected[stage]);
 		});
 	}
 
-	it('与 shared 的 canCancel/canRetry 逐态一致（不另写一份判断）', async () => {
+	it('与 shared 的 canCancel/canRetry/canPublish 逐态一致（不另写一份判断）', async () => {
 		const shared = await import('../../shared/types.ts');
 		for (const stage of ALL_STAGES) {
 			assert.equal(actionsFor(stage).cancel, shared.canCancel(stage), `${stage} cancel 漂移`);
 			assert.equal(actionsFor(stage).retry, shared.canRetry(stage), `${stage} retry 漂移`);
+			assert.equal(actionsFor(stage).publish, shared.canPublish(stage), `${stage} publish 漂移`);
 		}
 	});
 });

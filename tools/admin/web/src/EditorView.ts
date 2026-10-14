@@ -33,6 +33,7 @@ import {
 } from '../../shared/types.ts';
 import {
 	expectedRoute,
+	normalizeDraft,
 	serializeFrontmatterOnly,
 	serializeMarkdown,
 	validateDraft,
@@ -120,6 +121,13 @@ const FIELD_SPECS: readonly FieldSpec[] = [
 		kind: 'text',
 		placeholder: '小写字母、数字与连字符，如 my-note',
 		hint: '决定文件名与路由；只能含小写字母、数字、连字符。',
+	},
+	{
+		name: 'source',
+		label: '来源路径',
+		kind: 'text',
+		placeholder: '主库相对路径，如 10_Skill/我的笔记.md',
+		hint: '发布时供放行判定用；留空则发布被拒（不猜、不兜底）。',
 	},
 ];
 
@@ -672,4 +680,29 @@ function isManifestDraft(value: unknown): value is ManifestDraft {
 		typeof candidate.slug === 'string' &&
 		typeof candidate.route === 'string'
 	);
+}
+
+// ============================================================================
+// 供上传路径读取当前编辑器草稿（决策 1：上传时携带 manifest）
+// ============================================================================
+
+/**
+ * 读取当前编辑器草稿（sessionStorage），供上传路径随文件携带（决策 1）。
+ *
+ * 返回 `normalizeDraft` 归一后的草稿，或 null：
+ *   - 无草稿 / 存储不可用 / 内容损坏 → null（该批上传不带 manifest，
+ *     发布时被 deny-by-default 拦下——失效方向是漏发，安全）；
+ *   - 草稿存在但**未通过 validateDraft** → null（不携带一份不合规的草稿；
+ *     服务端还会再校验一次，这里是「不制造已知无效输入」的早退）。
+ *
+ * 只读取、不修改、不清空 sessionStorage——草稿在编辑器里继续保留，
+ * 用户可反复上传同一篇。route 由 normalizeDraft 重算，source 去空白。
+ */
+export function readEditorDraft(): ManifestDraft | null {
+	const state = loadState();
+	const result = validateDraft(state.draft);
+	if (!result.ok) {
+		return null;
+	}
+	return normalizeDraft(state.draft);
 }
