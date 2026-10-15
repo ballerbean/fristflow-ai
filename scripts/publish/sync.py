@@ -42,7 +42,8 @@ from typing import Any
 # 允许作为脚本直接运行（python scripts/publish/sync.py），也可被测试 import。
 sys.path.insert(0, str(Path(__file__).parent))
 
-from convert import convert_text  # noqa: E402
+from convert import IMAGE_PATTERN, convert_text  # noqa: E402
+from exif import ExifError, ExifReport, strip_gps  # noqa: E402
 from manifest import ManifestError, ManifestItem, load_manifest  # noqa: E402
 from policy import decide  # noqa: E402
 from scanner import RuleError, load_rules, scan_text  # noqa: E402
@@ -155,7 +156,7 @@ def run_sync(
     )
 
     if not aborted:
-        _convert_allowed(prepared, report, out_dir, dry_run)
+        _convert_allowed(prepared, report, out_dir, source_root, dry_run)
 
     report.items = [entry.item_report for entry in prepared]
 
@@ -221,6 +222,7 @@ def _convert_allowed(
     prepared: list[_Prepared],
     report: SyncReport,
     out_dir: Path,
+    source_root: Path,
     dry_run: bool,
 ) -> None:
     """对已放行条目做语法转换并落盘（dry-run 时只算不写）。
@@ -230,6 +232,10 @@ def _convert_allowed(
 
     两阶段：先把全部条目转换完（任一条失败即抛 SyncError，此时尚未写任何文件），
     再统一落盘。避免「转换到一半失败」留下部分产物，与「命中即整体中止」同一取向。
+
+    图片（E13）：正文 `![[...]]` 引用的图片与文章走同一条两阶段纪律——先在内存中
+    完成「扫描引用 → 解析真实路径 → 剥离 GPS」，全部成功后才随文章一起落盘。
+    未放行条目的图片不进收集范围（来源过滤天然保证），私有配图因此零字节产出。
     """
     route_map = {
         _article_name(entry.item.source): entry.item.route
@@ -239,15 +245,24 @@ def _convert_allowed(
 
     # 阶段 ①：转换全部条目，收集待写文件。
     pending: list[tuple[_Prepared, str, str]] = []  # (entry, rel_output, text)
+    # 待写图片：(源路径, 站点相对路径, EXIF 报告)。与文章同批落盘。
+    pending_images: list[tuple[Path, str, ExifReport]] = []
     for entry in prepared:
         if not entry.item_report.allowed or entry.text is None:
             continue
-        result = convert_text(entry.text, route_map, image_map={})
+        # 本条目引用的图片 → {图片名: /img/<route-slug>/<原名>}。
+        # 逐条目构建而非全局一张表：同名图片被两篇引用时，各自落到自己的
+        # 路由目录，避免后写者覆盖先写者的字节。
+        image_map = _build_image_map(entry, source_root, report)
+        result = convert_text(entry.text, route_map, image_map=image_map)
         if not result.ok:
             raise SyncError(
                 f"语法转换失败（{entry.item.source}）：" + "；".join(result.errors)
             )
         pending.append((entry, _route_to_output(entry.item.route), result.text))
+        # 图片字节此刻已在内存中剥好（_build_image_map 内部完成），
+        # 但按两阶段纪律先攒着，等全部条目转换成功再落盘。
+        pending_images.extend(_collect_image_writes(entry, image_map, source_root, report))
 
     # 阶段 ②：比对与落盘。
     existing = _existing_outputs(out_dir) if out_dir.exists() else {}
@@ -284,12 +299,168 @@ def _convert_allowed(
         for rel in removed:
             (out_dir / rel).unlink(missing_ok=True)
 
+    # 图片落盘：与文章同一批、同一 dry_run 开关。字节已在阶段 ① 剥好 GPS，
+    # 这里只做拷贝，不再触碰元数据。
+    image_added: list[str] = []
+    image_unchanged: list[str] = []
+    for source_path, site_rel, _report in pending_images:
+        target = out_dir / site_rel
+        stripped = _strip_image_file(source_path)
+        if target.exists() and target.read_bytes() == stripped:
+            image_unchanged.append(site_rel)
+            continue
+        image_added.append(site_rel)
+        if not dry_run:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(stripped)
+
     report.outputs = {
         "added": sorted(added),
         "modified": sorted(modified),
         "unchanged": sorted(unchanged),
         "removed": removed,
+        "images_added": sorted(image_added),
+        "images_unchanged": sorted(image_unchanged),
     }
+
+
+# =========================================================================
+# 图片管线（E13）
+# =========================================================================
+
+
+def _build_image_map(
+    entry: _Prepared,
+    source_root: Path,
+    report: SyncReport,
+) -> dict[str, str]:
+    """扫描本条目正文的 `![[...]]`，构建 {图片名: 站点路径} 并预剥离字节。
+
+    两件事在这里一次做完：
+      1. 建映射（供 convert_text 重写 Markdown 图片语法）；
+      2. 把每张图读入内存并剥离 GPS——解析失败/格式不支持在此抛 SyncError，
+         让本次同步在「还没写任何文件」时就失败（fail-closed）。
+
+    只处理**已放行**条目：调用方已保证 entry.text 非 None 即 entry 已放行。
+    私有条目的图片名根本不会出现在这里，也就不可能被解析或拷贝。
+    """
+    if entry.text is None:
+        return {}
+
+    names = sorted({m.group(1).strip() for m in IMAGE_PATTERN.finditer(entry.text)})
+    if not names:
+        return {}
+
+    slug = _route_slug(entry.item.route)
+    image_map: dict[str, str] = {}
+    for name in names:
+        source_path = _resolve_image(source_root, name)
+        site_rel = f"img/{slug}/{_safe_image_name(name)}"
+        image_map[name] = f"/{site_rel}"
+        # 立即剥离一次：既验证「这张图能被安全处理」，也让失败尽早发生。
+        _strip_image_file(source_path)
+    return image_map
+
+
+def _collect_image_writes(
+    entry: _Prepared,
+    image_map: dict[str, str],
+    source_root: Path,
+    report: SyncReport,
+) -> list[tuple[Path, str, ExifReport]]:
+    """把 image_map 翻成待写清单 [(源路径, 站点相对路径, EXIF 报告)]。
+
+    与 _build_image_map 分开是因为后者在「转换前」调用（要拿映射去重写语法），
+    前者在「转换成功後」调用（确认这篇文章确实要发布才攒字节）。
+    """
+    writes: list[tuple[Path, str, ExifReport]] = []
+    for name, site_path in image_map.items():
+        source_path = _resolve_image(source_root, name)
+        stripped, exif_report = _strip_image(source_path)
+        writes.append((source_path, site_path.lstrip("/"), exif_report))
+    return writes
+
+
+def _strip_image_file(source_path: Path) -> bytes:
+    """读图并剥离 GPS，返回可安全落盘的字节。失败即抛 SyncError。"""
+    stripped, _ = _strip_image(source_path)
+    return stripped
+
+
+def _strip_image(source_path: Path) -> tuple[bytes, ExifReport]:
+    """读源图 → 剥离 GPS。任何不可解析都转成 SyncError（同步中止）。
+
+    绝不静默放行：解析不出结构的元数据段，无法证明它不含定位信息；
+    而这种字节一旦写进站点仓库就不可撤回（TM-001）。
+    """
+    try:
+        return strip_gps(source_path.read_bytes(), source_path.suffix)
+    except ExifError as exc:
+        raise SyncError(
+            f"图片元数据无法安全剥离（{source_path.name}）：{exc}。"
+            f"无法证明该图不含定位信息，本次同步中止"
+        ) from exc
+    except OSError as exc:
+        raise SyncError(f"图片读取失败（{source_path.name}）：{exc}") from exc
+
+
+def _resolve_image(source_root: Path, name: str) -> Path:
+    """把 Obsidian 图片名解析为 source_root 下的真实路径。
+
+    优先按「 vault 相对路径」精确命中（Obsidian 的 `![[folder/img.png]]` 写法），
+    退化按文件名在整树搜索（`![[img.png]]` 短写法）。两条路都找不到即失败——
+    不猜、不兜底，与 convert.py「报错优于死链」同一取向。
+    """
+    candidate = _reject_unsafe_image_name(name)
+    direct = source_root / candidate
+    if direct.is_file():
+        return direct
+
+    # 短写法：按文件名在全树找。同名多个时取排序后第一个，保证构建可复现。
+    matches = sorted(
+        p for p in source_root.rglob(candidate.name) if p.is_file()
+    )
+    if matches:
+        return matches[0]
+
+    raise SyncError(
+        f"图片未找到：{name!r} 在源目录 {source_root} 下不存在"
+        f"（既非相对路径也非可检索的文件名）"
+    )
+
+
+def _reject_unsafe_image_name(name: str) -> Path:
+    """规范化图片名并阻止目录穿越。拒绝 `..`、绝对路径与盘符。"""
+    normalized = name.replace("\\", "/")
+    if not normalized or normalized.startswith("/") or ":" in normalized:
+        raise SyncError(f"图片名非法（绝对路径或含盘符）：{name!r}")
+    parts = [seg for seg in normalized.split("/") if seg not in ("", ".")]
+    if any(seg == ".." for seg in parts):
+        raise SyncError(f"图片名非法（含上级回溯）：{name!r}")
+    if not parts:
+        raise SyncError(f"图片名非法（空）：{name!r}")
+    return Path(*parts)
+
+
+def _safe_image_name(name: str) -> str:
+    """取图片名的文件名部分作为落盘名（去掉 vault 目录前缀）。
+
+    不做转写/替换：Obsidian 图片名常含中文与空格，原样保留最利于作者对账；
+    URL 编码由浏览器与 Astro 在请求侧处理。此处只防目录穿越。
+    """
+    return _reject_unsafe_image_name(name).name
+
+
+def _route_slug(route: str) -> str:
+    """路由 → 图片目录名。`/notes/sample-note-a/` → `notes-sample-note-a`。
+
+    用连字符而非斜杠：图片目录与文章目录同级会更浅，也避免与
+    `notes/sample-note-a/index.md` 的层级混淆。
+    """
+    segments = [seg for seg in route.replace("\\", "/").split("/") if seg not in ("", ".")]
+    if any(seg == ".." for seg in segments):
+        raise SyncError(f"路由非法（含上级回溯）：{route!r}")
+    return "-".join(segments) if segments else "root"
 
 
 def _emit_report(report: SyncReport, out_dir: Path, dry_run: bool) -> None:
