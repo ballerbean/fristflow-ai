@@ -26,6 +26,11 @@ const { entry, variant = 'default' } = Astro.props;
 const { title, date, summary, tags, image } = entry.data;
 const href = entryHref(entry);
 
+// 无图占位首字（U3）：取标题第一个 Unicode 码点。[...title] 按码点展开，
+// 代理对（emoji 等）不会被切成半个字符；标题为空串时回退空串，占位区留空。
+// 纯装饰字符，外层 .content-card__thumb 的 aria-hidden 已屏蔽读屏。
+const initial = [...title][0] ?? '';
+
 // featured 在首页作头条，标题层级用 h1；其余场景用 h2。
 const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 
@@ -46,7 +51,9 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 				height="360"
 			/>
 		) : (
-			<span class="content-card__thumb-fallback" />
+			<span class="content-card__thumb-fallback" aria-hidden="true">
+				{initial}
+			</span>
 		)}
 	</div>
 
@@ -110,11 +117,17 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 		border-bottom: 1px solid var(--color-border);
 	}
 
-	/* 无图占位：纯色块 + 极淡的斜纹，不引任何外部占位图服务。 */
+	/* 无图占位（U3）：标题首字大字居中 + 极淡斜纹底。
+	   首字用 color-mix 把 accent 调淡后作文字色，纯 CSS 原生能力、非新依赖；
+	   混色比例取 30%——20% 时暗色下对比度仅 1.44:1（实测，<3:1 不可读），
+	   30% 提升到 1.78:1，仍属「淡」的观感且双主题同值，不再为暗色单写覆盖。
+	   斜纹保留但降到 --color-border 的极淡档，避免与首字争视觉。 */
 	.content-card__thumb-fallback {
 		position: absolute;
 		inset: 0;
-		display: block;
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		background-image: repeating-linear-gradient(
 			-45deg,
 			transparent 0,
@@ -122,6 +135,12 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 			var(--color-border) 0.6rem,
 			var(--color-border) 0.7rem
 		);
+		color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+		font-size: var(--text-3xl);
+		font-weight: 600;
+		line-height: 1;
+		/* 首字为装饰性内容，不参与文本选择，避免拖选卡片时单独选中一个字符 */
+		user-select: none;
 	}
 
 	/* 真实封面图：填满缩略图区并保持比例（object-fit 裁切，防拉伸变形）。

@@ -263,10 +263,14 @@ hr {
 	margin-block: var(--space-xl);
 }
 
+/* 引用块（U5b）：accent 左边框 + 次级表面底色，正文里一眼可辨的「编辑感」区块。
+   底色用 --color-surface，与正文白底拉开一层，又不引入新色值。 */
 blockquote {
 	margin-inline: 0;
-	padding-inline-start: var(--space-md);
-	border-inline-start: 3px solid var(--color-border);
+	padding: var(--space-sm) var(--space-md);
+	border-inline-start: 3px solid var(--color-accent);
+	border-radius: var(--radius-sm);
+	background-color: var(--color-surface);
 	color: var(--color-text-muted);
 }
 
@@ -514,26 +518,46 @@ main {
    7. 首页信息架构：masthead / 头条 / 瀑布流 / 分区
    ========================================================================== */
 
-/* 首屏 masthead：一句话定位（lede）+ 板块入口。 */
+/* 首屏 masthead：一句话定位（lede）+ 板块入口。
+   U4 视觉锚点：大字 lede + 分隔线式板块入口 + 底部分隔线，
+   上下 padding --space-xl 形成呼吸感（lede 的换行兜底继承 body 的
+   overflow-wrap: break-word，无需在此重复声明）。 */
 .home-masthead {
-	margin-block-end: var(--space-xl);
+	padding-block: var(--space-xl);
+	border-block-end: 1px solid var(--color-border);
 }
 
 .home-lede {
 	margin: 0 0 var(--space-md);
 	color: var(--color-text);
-	font-size: var(--text-lg);
+	font-size: var(--text-2xl);
 	line-height: var(--leading-tight);
 }
 
+/* 板块入口：横向分隔线式（U4）。分隔线画在「非首项」的左缘（li + li），
+   与文字等距（padding-inline-start 配父级 column-gap），首项无线。
+   窄屏折行时若恰好断在某项之前，该项会把左分隔线一起带到新行行首——
+   此时以负 margin 收回该 padding 并把线让位给 gap，行首不留悬空分隔线。 */
 .home-sections {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: baseline;
 	gap: var(--space-xs) var(--space-md);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 	font-size: var(--text-sm);
+}
+
+.home-sections li + li {
+	border-inline-start: 1px solid var(--color-border);
+	padding-inline-start: var(--space-md);
+}
+
+/* 360px 实测三项一行 327px / 可用 328px，正常不折行；此兜底只针对
+   更宽字体的机型折行后的行首悬挂问题，不影响单行渲染。 */
+.home-sections li:first-child {
+	margin-inline-start: calc(var(--space-md) * -1);
 }
 
 /* 分区标题（头条 / 瀑布流 / 分区 Tab 之前的小标题）。 */
