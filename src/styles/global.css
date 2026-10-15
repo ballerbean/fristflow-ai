@@ -60,6 +60,9 @@
 	--card-gap-inner: var(--space-xs);
 	--card-title-size: var(--text-lg);
 	--card-shadow: none;
+	/* 卡片 hover 投影（U2）。阴影令牌，非色值用途，是本规范唯一允许的 rgba 裸值；
+	   深色两处同步覆盖，见 §2.6。 */
+	--card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.08);
 	--card-thumb-ratio: 16 / 9;
 	--card-thumb-compact: 4.5rem;
 	--card-thumb-minimal: 4rem;
@@ -107,6 +110,7 @@
 	/* 卡片：深色下用比背景略亮的 surface 作卡面，配深阴影拉开层次 */
 	--card-bg: var(--color-surface);
 	--card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.55);
 	color-scheme: dark;
 }
 
@@ -124,6 +128,7 @@
 		--color-selection: #2a3a55;
 		--card-bg: var(--color-surface);
 		--card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+		--card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.55);
 		color-scheme: dark;
 	}
 }
@@ -303,17 +308,27 @@ blockquote {
 }
 
 .site-nav a {
+	/* inline-block：让 2px 边框进入盒模型参与布局，变色时高度不跳。 */
+	display: inline-block;
+	border-bottom: 2px solid transparent;
 	color: var(--color-text-muted);
 	text-decoration: none;
+	/* 布局稳定优先（U1）：所有链接常驻 2px 透明底边框占位，
+	   hover/当前页只改颜色，不改变行高，下划线出现时导航不跳动。 */
+	transition:
+		border-color 200ms ease,
+		color 200ms ease;
 }
 
 .site-nav a:hover {
 	color: var(--color-text);
+	border-bottom-color: var(--color-accent);
 }
 
 .site-nav a[aria-current='page'] {
 	color: var(--color-text);
 	font-weight: 600;
+	border-bottom-color: var(--color-accent);
 }
 
 /* main 由 skip link 以 tabindex="-1" 聚焦，去掉其聚焦描边（非交互目标） */
@@ -331,13 +346,20 @@ main {
 	font-size: var(--text-sm);
 }
 
+/* 页脚分层（U7）：版权行在上、链接行在下，形成「文字 / 可点击」两层收尾。
+   全局 a 已带下划线（§2 基础样式），故不再另加 hover 下划线。
+   行间距 --space-sm；窄屏自然折行，不产生横向滚动。 */
 .site-footer__inner {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	justify-content: space-between;
-	gap: var(--space-xs) var(--space-lg);
+	gap: var(--space-sm) var(--space-lg);
 	padding-block: var(--space-lg);
+}
+
+/* 版权行独占一整行，两个链接列表随之落到下一行。 */
+.site-footer__inner > p {
+	flex-basis: 100%;
 }
 
 .site-footer ul {

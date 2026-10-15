@@ -92,6 +92,15 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 		border-radius: var(--card-radius);
 		box-shadow: var(--card-shadow);
 		overflow: hidden;
+		/* U2：hover 阴影抬升，过渡 200ms ease。
+		   本块不含裸色值，阴影只引用 :root 的 --card-shadow-hover 令牌。 */
+		transition: box-shadow 200ms ease;
+	}
+
+	/* hover 与键盘 focus 卡片内任一链接都触发同一套反馈，避免两种输入行为不一致。 */
+	.content-card:hover,
+	.content-card:focus-within {
+		box-shadow: var(--card-shadow-hover);
 	}
 
 	.content-card__thumb {
@@ -163,10 +172,13 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 		line-height: var(--leading-tight);
 	}
 
-	/* 标题链接：视觉为普通文字，点击区铺满整卡。 */
+	/* 标题链接：视觉为普通文字，点击区铺满整卡。
+	   U2：hover 时变 accent 色（过渡 200ms ease）；下划线沿用全局 a 的
+	   text-decoration，不再重复定义。 */
 	.content-card__link {
 		color: var(--color-text);
 		text-decoration: none;
+		transition: color 200ms ease;
 	}
 
 	.content-card__link::after {
@@ -175,7 +187,8 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 		inset: 0;
 	}
 
-	.content-card__link:hover {
+	.content-card:hover .content-card__link,
+	.content-card:focus-within .content-card__link {
 		color: var(--color-accent);
 		text-decoration: underline;
 	}
@@ -208,6 +221,14 @@ const HeadingTag = variant === 'featured' ? 'h1' : 'h2';
 		border-radius: 0;
 		box-shadow: none;
 		background-color: transparent;
+		/* compact 无卡面（透明底、无圆角），hover 投影会成为一块悬空阴影，
+		   故只保留标题变色，不抬升阴影。 */
+		transition: none;
+	}
+
+	.content-card--compact:hover,
+	.content-card--compact:focus-within {
+		box-shadow: none;
 	}
 
 	.content-card--compact .content-card__thumb {
