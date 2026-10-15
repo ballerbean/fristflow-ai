@@ -7,4 +7,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout title="关于" description="关于本站与作者。">
 	<h1>关于</h1>
 	<p>本页用于介绍站点定位与作者信息。当前为占位实现，正式文案待后续任务补充。</p>
+
+	{/* 亲和力页入口（设计文档 F15）：Now 写「最近在做什么」，Uses 写「用什么工具」。
+	    两页都是手写单页、不进 content collections，链接集中放在 about 与页脚。 */}
+	<p>
+		想更快了解我，看<a href="/now">现在在做什么</a>或<a href="/uses">日常装备</a>。
+	</p>
 </BaseLayout>

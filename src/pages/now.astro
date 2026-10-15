@@ -1,0 +1,56 @@
+---
+// Now 页（设计文档 F15）：「最近在做什么」的公开版本。
+// 手写单页，不进 content collections——内容天然是常驻单页，入集合反而绕（F15 节）。
+// 本页不发任何数据查询，因此不存在绕过 getPublicEntries 公开过滤的可能；
+// 文案按上线清单 9.4 节口径自查：不含客户/供应商身份、员工个人信息、合同与报价、
+// 内部系统名与 URL、主机名/IP/账号、凭据，也不从 Obsidian 主库复制任何私有条目。
+// 以下为真实但脱敏的占位文案，由站长自行替换。
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+/**
+ * 最近一次人工更新日期。Now 页的全部价值在于「新」，故显式给出新鲜度，
+ * 让访客知道该按什么心态读这一页；与详情页的 date 同用 UTC 日期串，
+ * 避免构建机时区不同导致日期漂移。
+ */
+const UPDATED_AT = '2026-10-15';
+---
+
+<BaseLayout title="现在" description="站长最近在做什么、在读什么、在改什么。">
+	<h1>现在</h1>
+	<p class="post-meta">
+		最近更新：
+		<time datetime={UPDATED_AT}>{UPDATED_AT}</time>
+	</p>
+
+	<p>
+		这一页回答一个问题：最近把时间花在哪了。更完整的记录见<a href="/archives">归档</a>。
+	</p>
+
+	<section aria-labelledby="now-doing">
+		<h2 id="now-doing">在做</h2>
+		<ul>
+			<li>
+				把这个个人门户站从「能跑」推到「能看」：补上 Now / Uses
+				这类亲和力页面，再收拾响应式与打印样式上的毛边。
+			</li>
+			<li>整理知识库：把散落的笔记归回既定目录、补齐 front matter， 让发布脚本少报几条警。</li>
+			<li>重学前端的底子：类型系统与构建工具链，目标是下次改站点时少靠猜。</li>
+		</ul>
+	</section>
+
+	<section aria-labelledby="now-reading">
+		<h2 id="now-reading">在读</h2>
+		<ul>
+			<li>一本讲工程实践的书，进度三分之一，边读边往自己的项目上套。</li>
+			<li>几篇关于静态站点与隐私保护的博客，来源不固定，读完即弃。</li>
+		</ul>
+	</section>
+
+	<section aria-labelledby="now-changing">
+		<h2 id="now-changing">在改</h2>
+		<ul>
+			<li>作息：把深夜写代码换成早起写，先试一个月看产出再定去留。</li>
+			<li>桌面与目录结构：留白比堆积更利于持续工作，正在往这个方向收敛。</li>
+		</ul>
+	</section>
+</BaseLayout>
