@@ -23,6 +23,11 @@ const EXCLUDED_PATHS = ['/404', '/search'];
 // https://astro.build/config
 export default defineConfig({
 	site,
+	// 站内导航预取：hover 链接即后台拉取目标页，点击近乎瞬时打开。
+	// Astro 内建能力，零额外依赖；hover 策略在移动端与 prefers-reduced-motion 下
+	// 自动降级为 viewport 预取。Pagefind 资源仅在访问 /search 时按需加载，
+	// 与预取无交集。
+	prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 	integrations: [
 		sitemap({
 			filter: (page) => !EXCLUDED_PATHS.some((path) => new URL(page).pathname.startsWith(path)),
