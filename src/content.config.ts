@@ -14,6 +14,11 @@ const contentSchema = z.object({
 	tags: z.array(z.string()).default([]),
 	publish: z.boolean().default(true),
 	draft: z.boolean().default(false),
+	// 封面图：站点根相对路径（如 `/img/<slug>/cover.png`），由发布同步脚本写入
+	// （E13 的 Python 侧负责收集图片并落盘）。可选以兼容不含图的旧文章。
+	// 注意：本字段只存路径，不存数据 URI 或外链——og:image 与卡片缩略图都
+	// 只允许引用本站资源（功能补充设计 F1 约束）。
+	image: z.string().optional(),
 });
 
 const notes = defineCollection({

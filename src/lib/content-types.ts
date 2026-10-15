@@ -25,6 +25,8 @@ export interface Frontmatter {
 	tags: string[];
 	publish: boolean;
 	draft: boolean;
+	/** 封面图的站点根相对路径；缺省表示无封面图。 */
+	image?: string;
 }
 
 /** 一条内容条目：页面层 getCollection() 的返回形状。 */

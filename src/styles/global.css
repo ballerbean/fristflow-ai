@@ -448,6 +448,40 @@ main {
 	color: var(--color-text);
 }
 
+/* 详情页封面图（E12）：正文窄容器内全宽，圆角与卡片一致。
+   loading=eager——首屏 LCP 候选，不该懒加载；decoding=async 防解析阻塞。 */
+.post-hero {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-block: var(--space-md);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+}
+
+/* 详情页底部相关文章（E11）。与 post-nav 同一分区节奏：上分隔线 + 大留白，
+   列表复用 minimal 卡片行，不再自造密度。 */
+.post-related {
+	margin-block-start: var(--space-xl);
+	padding-block-start: var(--space-lg);
+	border-block-start: 1px solid var(--color-border);
+}
+
+.post-related h2 {
+	margin-block: 0 var(--space-md);
+	font-size: var(--text-lg);
+}
+
+.post-related__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.post-related__list li + li {
+	border-block-start: 1px solid var(--color-border);
+}
+
 /* 404 等错误页：与全局同一套令牌，仅留出呼吸空间 */
 .error-page {
 	max-width: 34rem;

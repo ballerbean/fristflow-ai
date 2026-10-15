@@ -4,10 +4,12 @@
 import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContentCard from '../../components/ContentCard.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
 import { readingMinutes } from '../../lib/reading-time';
+import { relatedEntries } from '../../lib/related';
 import { entryHref } from '../../lib/routes';
 import { site } from '../../site.config';
 
@@ -22,16 +24,19 @@ export async function getStaticPaths() {
 				entry,
 				newer: i > 0 ? entries[i - 1] : undefined,
 				older: i < entries.length - 1 ? entries[i + 1] : undefined,
+				// 相关文章：同集合共享 tag 最多的至多 3 篇（E11）。
+				// 构建期一次算完，模板无运行时开销；无相关时传空数组。
+				related: relatedEntries(entries, entry),
 			},
 		};
 	});
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { entry, newer, older } = Astro.props;
+const { entry, newer, older, related } = Astro.props;
 const { Content, headings } = await render(entry);
-// E12 才会把 image 加进 content schema，此前用窄断言读取，避免改动 schema 文件。
-const ogImage = (entry.data as { image?: string }).image;
+// 封面图：schema 可选字段（E12）。缺省时 og:image 回退 BaseLayout 的 og-default.png。
+const ogImage = entry.data.image;
 // 阅读时长：用原始 Markdown 正文估算（render 不消费 body，仍取原始正文字段）。
 const minutes = readingMinutes(entry.body ?? '');
 
@@ -66,6 +71,17 @@ const jsonld = {
 				<span>· 约 {minutes} 分钟</span>
 			</p>
 		</header>
+		{ogImage && (
+			<img
+				class="post-hero"
+				src={ogImage}
+				alt={`${entry.data.title}封面图`}
+				loading="eager"
+				decoding="async"
+				width="1200"
+				height="630"
+			/>
+		)}
 		<TableOfContents headings={headings} />
 		<Content />
 	</article>
@@ -87,6 +103,18 @@ const jsonld = {
 			<span class="post-nav__slot"></span>
 		)}
 	</nav>
+	{related.length > 0 && (
+		<section class="post-related" aria-labelledby="related-heading">
+			<h2 id="related-heading">相关文章</h2>
+			<ul class="post-related__list">
+				{related.map((item) => (
+					<li>
+						<ContentCard entry={item} variant="minimal" />
+					</li>
+				))}
+			</ul>
+		</section>
+	)}
 	<p>
 		<a href="/notes">← 返回学习记录列表</a>
 	</p>
