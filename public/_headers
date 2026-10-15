@@ -1,0 +1,44 @@
+# 托管安全响应头骨架（Cloudflare Pages 约定）
+#
+# 设计依据：docs/上线检查清单.md 第 5 条（TM-010 预览部署泄露未公开内容）。
+# 任务卡：E23（docs/功能拓展与任务拆分.md §2）。
+# 平台差异（Vercel / Netlify 等价写法）与预览 noindex 的落地方式见 docs/托管头配置.md。
+#
+# 语法要点（Cloudflare Pages 官方文档）：
+#   - 规则块首行为 URL 模式，后续缩进行为「Name: Value」；# 起头为注释。
+#   - 多规则叠加而非覆盖：命中多条规则时继承全部 header；同名 header 的值以逗号拼接。
+#     故「先 /* 全局、后精确路径」是加法，不会互相破坏。
+#   - *（splat）贪婪匹配，每个 URL 只允许一个；:name（placeholder）不匹配路径分隔符 /，
+#     在 host 中不匹配 . 与 /。绝对 URL 必须以 https 开头，不支持端口，匹配时忽略协议与端口。
+#   - 上限 100 条规则/文件，单行 2000 字符。移除已设 header 用「! Name」前缀。
+#
+# 本文件不含任何 token、域名凭据或真实项目名；生产域名由平台侧配置。
+# CSP 属 E25 范围，本文件暂不加 CSP 头（预留说明见 docs/托管头配置.md）。
+
+# ---------------------------------------------------------------- 全局安全头
+# 全站静态公开内容，无访问分级，故三条头全局生效。
+#
+# X-Frame-Options: DENY 与 CSP 的 frame-ancestors 'none' 二选一，此处选前者：
+#   - 兼容性：X-Frame-Options 覆盖全部浏览器（含旧版）；frame-ancestors 需 CSP Level 2+。
+#   - frame-ancestors 只能写在 CSP 内，单独写无效；本卡不加 CSP。
+#   - E25 落地 CSP 时应改用 frame-ancestors 'none' 并删除下面的 X-Frame-Options 行，
+#     避免两处语义重复维护。
+# 本站自身不渲染任何 iframe（src/ 无 iframe），无「合法嵌套自身」场景，DENY 全局即可。
+# Pagefind 的 /pagefind/* 资源无需豁免：这些头不限制脚本来源，只限制被嵌套。
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# ------------------------------------------------------------ 预览环境 noindex
+# 只对 pages.dev 预览域名生效，生产自定义域名不受影响。
+# :placeholder 在 host 中不匹配 .，故单层子域与分支预览的双层子域各写一条：
+#   :project.pages.dev        —— 项目默认预览域 <project>.pages.dev
+#   :version.:project.pages.dev —— 分支/提交预览域 <branch>.<project>.pages.dev
+# 不硬编任何域名：上线时把两行的 :project 换成实际 Cloudflare Pages 项目名。
+# Vercel / Netlify 的预览 noindex 由平台默认行为承担，不在此文件表达（见文档）。
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
