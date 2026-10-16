@@ -5,6 +5,7 @@ import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ContentCard from '../../components/ContentCard.astro';
+import ProseEnhancements from '../../components/ProseEnhancements.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import { getPublicEntries } from '../../lib/content-query';
 import { COLLECTIONS } from '../../lib/content-types';
@@ -83,7 +84,10 @@ const jsonld = {
 			/>
 		)}
 		<TableOfContents headings={headings} />
-		<Content />
+		<!-- .prose：ProseEnhancements 的作用域锚点，只包正文，不含导航/相关文章。 -->
+		<div class="prose">
+			<Content />
+		</div>
 	</article>
 	<nav class="post-nav" aria-label="同集合上一篇 / 下一篇">
 		{newer ? (
@@ -118,6 +122,7 @@ const jsonld = {
 	<p>
 		<a href="/notes">← 返回学习记录列表</a>
 	</p>
+	<ProseEnhancements />
 	<script
 		type="application/ld+json"
 		set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')}

@@ -1,0 +1,134 @@
+---
+// 长文阅读增强：正文代码块一键复制 + 正文外链补 target/rel。
+//
+// 为什么是脚本注入而不是 rehype 插件：
+//   - 零新依赖（纪律：不加 npm 包），rehype 插件属新增依赖；
+//   - 渐进增强：无 JS 时正文照常可读，不产生空按钮与多余留白。
+// 为什么是 is:inline：
+//   - 与 BaseLayout 的主题/快捷键脚本同策略，不进打包、不引第三方脚本（TM-012 同向收紧）。
+// 作用范围：只处理 .prose（各详情页包裹 <Content /> 的正文容器）内的 pre 与 a，
+//   不触达导航、目录、相关文章等正文之外的区域。
+---
+
+<script is:inline>
+	(function () {
+		// 正文容器选择器，与三个详情页 <div class="prose"> 对应。
+		const PROSE_SELECTOR = '.prose';
+		const LABEL_COPY = '复制';
+		const LABEL_COPIED = '已复制';
+		const LABEL_UNAVAILABLE = '复制不可用';
+		const RESET_MS = 2000;
+
+		// 外链判定：只认 http(s) 且非同源。正文里可能出现站内绝对链接（如自链
+		// canonical），它们不应被当成外链而强制开新窗口。
+		function isExternal(anchor) {
+			let url;
+			try {
+				url = new URL(anchor.href);
+			} catch {
+				return false;
+			}
+			if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+			return url.origin !== window.location.origin;
+		}
+
+		function hardenExternalLinks(root) {
+			root.querySelectorAll('a[href^="http"]').forEach(function (anchor) {
+				if (!isExternal(anchor)) return;
+				// 作者已写 target 时不覆盖，只补缺失的 rel 项。
+				if (!anchor.hasAttribute('target')) anchor.setAttribute('target', '_blank');
+				const tokens = (anchor.getAttribute('rel') || '').split(/\s+/).filter(Boolean);
+				if (tokens.indexOf('noopener') === -1) tokens.push('noopener');
+				if (tokens.indexOf('noreferrer') === -1) tokens.push('noreferrer');
+				anchor.setAttribute('rel', tokens.join(' '));
+			});
+		}
+
+		// 降级路径：异步剪贴板 API 需要安全上下文（https/localhost），
+		// 文件预览或旧浏览器上退回 execCommand。
+		function legacyCopy(text) {
+			const area = document.createElement('textarea');
+			area.value = text;
+			area.setAttribute('readonly', '');
+			// 移出视线但保持可选中 —— display:none 的元素选不中，execCommand 会失败。
+			area.style.position = 'fixed';
+			area.style.top = '0';
+			area.style.left = '0';
+			area.style.opacity = '0';
+			document.body.appendChild(area);
+			try {
+				area.select();
+				area.setSelectionRange(0, text.length);
+				return document.execCommand('copy');
+			} catch {
+				return false;
+			} finally {
+				document.body.removeChild(area);
+			}
+		}
+
+		function writeClipboard(text) {
+			if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+				return navigator.clipboard.writeText(text).then(
+					function () {
+						return true;
+					},
+					function () {
+						return legacyCopy(text);
+					},
+				);
+			}
+			return Promise.resolve(legacyCopy(text));
+		}
+
+		function addCopyButton(pre) {
+			// 标记已处理：脚本重复执行（如多次 init）时不重复包壳。
+			if (pre.dataset.copyEnhanced === '1') return;
+			pre.dataset.copyEnhanced = '1';
+
+			const shell = document.createElement('div');
+			shell.className = 'code-block';
+			pre.parentNode.insertBefore(shell, pre);
+
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'code-copy';
+			button.textContent = LABEL_COPY;
+			shell.appendChild(button);
+			shell.appendChild(pre);
+
+			let timer = 0;
+			button.addEventListener('click', function () {
+				writeClipboard(pre.textContent || '').then(function (ok) {
+					window.clearTimeout(timer);
+					if (!ok) {
+						// 两条路径都不可用：置灰并停手，不假装成功。
+						button.disabled = true;
+						button.textContent = LABEL_UNAVAILABLE;
+						return;
+					}
+					button.textContent = LABEL_COPIED;
+					button.dataset.state = 'copied';
+					timer = window.setTimeout(function () {
+						button.textContent = LABEL_COPY;
+						button.removeAttribute('data-state');
+					}, RESET_MS);
+				});
+			});
+		}
+
+		function init() {
+			document.querySelectorAll(PROSE_SELECTOR).forEach(function (root) {
+				hardenExternalLinks(root);
+				root.querySelectorAll('pre').forEach(addCopyButton);
+			});
+		}
+
+		// is:inline 脚本位于正文之后，通常已是解析完成态；保留守卫以防被提前执行。
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', init, { once: true });
+		} else {
+			init();
+		}
+	})();
+</script>

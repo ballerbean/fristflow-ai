@@ -514,6 +514,54 @@ main {
 	padding-block-start: var(--space-xl);
 }
 
+/* 正文代码块一键复制（阅读增强）。脚本给每个 pre 包一层 .code-block，按钮浮在右上角；
+   无 JS 时该壳子不存在，pre 保持上面既有样式——不出现空按钮与多余留白。
+   .prose 由三个详情页包裹 <Content /> 提供，是增强脚本的作用域锚点（样式侧无需选中它）。 */
+.code-block {
+	position: relative;
+}
+
+/* 右上角按钮压在代码块上：给按钮让出位置，避免首行长代码被遮挡。 */
+.code-block pre {
+	padding-inline-end: var(--space-2xl);
+}
+
+.code-copy {
+	position: absolute;
+	top: var(--space-xs);
+	inset-inline-end: var(--space-xs);
+	padding: var(--space-2xs) var(--space-xs);
+	background-color: var(--color-bg);
+	color: var(--color-text-muted);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	font: inherit;
+	font-size: var(--text-sm);
+	line-height: var(--leading-tight);
+	cursor: pointer;
+	opacity: 0.75;
+	transition: opacity var(--theme-transition);
+}
+
+.code-copy:hover,
+.code-copy:focus-visible {
+	opacity: 1;
+	color: var(--color-text);
+}
+
+/* 成功态：accent 描边与文字，2 秒后脚本移除 data-state 回到「复制」。 */
+.code-copy[data-state='copied'] {
+	color: var(--color-accent);
+	border-color: var(--color-accent);
+	opacity: 1;
+}
+
+/* 降级失败态：两条复制路径都不可用时置灰，不假装成功。 */
+.code-copy:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
 /* ==========================================================================
    7. 首页信息架构：masthead / 头条 / 瀑布流 / 分区
    ========================================================================== */
