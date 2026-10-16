@@ -99,7 +99,7 @@
 /* 深色主题 —— 手动指定优先于系统偏好 */
 :root[data-theme='dark'] {
 	--color-bg: #14161a;
-	--color-surface: #1c1f24;
+	--color-surface: #1e2126;
 	--color-text: #e8e8ea;
 	--color-text-muted: #a3a7b0;
 	--color-border: #2c3037;
@@ -107,9 +107,9 @@
 	--color-accent-hover: #94bcff;
 	--color-focus: #6ea8fe;
 	--color-selection: #2a3a55;
-	/* 卡片：深色下用比背景略亮的 surface 作卡面，配深阴影拉开层次 */
+	/* 卡片：深色下用比背景略亮的 surface 作卡面，配深阴影拉开层次（U8） */
 	--card-bg: var(--color-surface);
-	--card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--card-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 	--card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.55);
 	color-scheme: dark;
 }
@@ -118,7 +118,7 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		--color-bg: #14161a;
-		--color-surface: #1c1f24;
+		--color-surface: #1e2126;
 		--color-text: #e8e8ea;
 		--color-text-muted: #a3a7b0;
 		--color-border: #2c3037;
@@ -127,7 +127,7 @@
 		--color-focus: #6ea8fe;
 		--color-selection: #2a3a55;
 		--card-bg: var(--color-surface);
-		--card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+		--card-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 		--card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.55);
 		color-scheme: dark;
 	}

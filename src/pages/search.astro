@@ -82,7 +82,64 @@ const stylesheetPath = `${bundle}pagefind-ui.css`;
 			initSearch();
 		}
 	</script>
-	<style>
+	<style is:global>
+		/* Pagefind UI 适配（U6）。
+
+		   **为何是 is:global**：PagefindUI 是 Svelte 构造函数，在 #search 内用 JS
+		   插入完整 DOM（bundle 里 `new ks({target: h})`）。这些节点只带
+		   `.pagefind-ui` 类，**不带 Astro 的 data-astro-cid-xxx 作用域属性**，
+		   故 scoped 选择器一律匹配不到；用 is:global 并统一挂在 `#search` 之下，
+		   既命中注入节点，又不让规则外溢到全站其它元素。
+
+		   **变量名以自带 CSS 的实际声明为准，不凭记忆猜**：pagefind-ui.css 在
+		   `:root` 块声明全部可调项（scale / primary / text / background / border
+		   / tag / border-width / border-radius / image-border-radius /
+		   image-box-ratio / font）。官方文档（pagefind.app/docs/ui/）只列
+		   `new PagefindUI({...})` 的 JS 配置项，不列这些 CSS 变量。
+		   变量在 `:root` 声明、组件规则消费，故在 `#search .pagefind-ui` 上重新
+		   声明即可覆盖——值一律取本站令牌，亮暗主题自动跟随。Pagefind 资源不改。
+
+		   **顺序**：pagefind-ui.css 由本页 head 的 link 引入，本 <style> 编译后
+		   排在其后（BaseLayout 的 head 插槽先于组件样式输出），同等特异度下后者胜出。 */
+		#search .pagefind-ui {
+			/* 字号缩放（官方默认 .8）；抬到 1 与全站正文同级。 */
+			--pagefind-ui-scale: 1;
+			/* 强调色 / 文字 / 底色 / 描边 / 标签底色走本站令牌。 */
+			--pagefind-ui-primary: var(--color-accent);
+			--pagefind-ui-text: var(--color-text);
+			--pagefind-ui-background: var(--color-bg);
+			--pagefind-ui-border: var(--color-border);
+			--pagefind-ui-tag: var(--color-surface);
+			/* 圆角对齐全站 --radius-md。 */
+			--pagefind-ui-border-radius: var(--radius-md);
+			--pagefind-ui-image-border-radius: var(--radius-md);
+			/* 缩略图比例对齐卡片 --card-thumb-ratio（16/9）。 */
+			--pagefind-ui-image-box-ratio: var(--card-thumb-ratio);
+			/* 分隔线统一 1px，与全站描边一致（官方默认 2px 偏重）。 */
+			--pagefind-ui-border-width: 1px;
+			--pagefind-ui-font: var(--font-sans);
+		}
+
+		/* 变量覆盖之外的少量覆写，逐条说明理由。 */
+		/* 结果标题：官方写死 font-weight: 700，改回全站标题字重 600。 */
+		#search .pagefind-ui__result-title {
+			font-weight: 600;
+		}
+
+		/* 结果链接：官方默认去掉下划线，本站 §7 约定「链接始终带下划线」，
+		   不靠颜色单独区分，故补回。 */
+		#search .pagefind-ui__result-link {
+			text-decoration: underline;
+			text-underline-offset: 0.15em;
+		}
+
+		/* 加载骨架条：官方以 --pagefind-ui-text 作底色配 opacity .1。
+		   深色下 text 是浅色、亮色下是深色，两个主题的占位条色相正好相反，
+		   改用 --color-border（两主题皆为「介于底色与文字之间的弱线」）统一层次。 */
+		#search .pagefind-ui__loading {
+			background-color: var(--color-border);
+		}
+
 		/* 快捷键提示：令牌取自 global.css :root，亮暗主题自动跟随。 */
 		.search-hint {
 			color: var(--color-text-muted);

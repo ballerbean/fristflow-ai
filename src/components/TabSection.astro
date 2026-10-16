@@ -111,36 +111,51 @@ const { id, panels } = Astro.props;
 </script>
 
 <style>
+	/* tab 底部已有一条 2px 底线（选中态满色 accent），此处再画分隔线会双线，
+	   改为只留上下呼吸空间。 */
 	.tab-section__nav {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-xs);
+		gap: var(--space-2xs) var(--space-md);
+		padding-block-end: var(--space-2xs);
 		margin-block-end: var(--space-md);
+		border-block-end: 1px solid var(--color-border);
 	}
 
 	.tab-section__tab {
 		padding: var(--space-xs) var(--space-md);
 		background-color: transparent;
 		color: var(--color-text-muted);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-full);
+		/* 横排下划线式（U5，与导航同一语言）：pill 圆角与描边让 tab 像一串按钮，
+		   选中态不具辨识度。改为「无底边框的灰字」——所有 tab 常驻 2px 透明底线占位，
+		   选中时改色即可，tab 高度不随状态跳变。 */
+		border: 0;
+		border-bottom: 2px solid transparent;
+		border-radius: 0;
 		font: inherit;
 		font-size: var(--text-sm);
 		cursor: pointer;
+		transition:
+			border-color 200ms ease,
+			color 200ms ease;
 	}
 
-	.tab-section__tab:hover {
+	/* hover 未选中：字色提亮到正文级，底线露出 accent 30% 的浅线（color-mix，
+	   不引入新色值）；选中项靠 aria-selected 分支保持满色 accent，不被稀释。 */
+	.tab-section__tab:hover:not([aria-selected='true']) {
 		color: var(--color-text);
+		border-bottom-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
 	}
 
 	.tab-section__tab[aria-selected='true'] {
-		background-color: var(--color-surface);
 		color: var(--color-text);
-		font-weight: 600;
+		font-weight: 500;
+		border-bottom-color: var(--color-accent);
 	}
 
+	/* 面板自带 tab 底下的分隔线，不再重复描边。 */
 	.tab-section__panel {
-		border-top: 1px solid var(--color-border);
+		padding-block-start: var(--space-md);
 	}
 
 	.tab-section__panel[hidden] {
