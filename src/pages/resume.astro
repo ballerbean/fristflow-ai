@@ -1,7 +1,7 @@
 ---
 // 简历占位（需求文档 8.1 节 /resume）。
 // resume 集合条目按 date 倒序渲染正文；联系方式是否公开由负责人逐项选择（设计文档 5.1 节）。
-// TODO(T14): 简历分栏排版与打印样式待后续任务。
+// 打印 / 存 PDF 由 global.css §11 的 @media print 统一处理（骨架隐藏、白纸黑字、断页控制）。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { render } from 'astro:content';
 import { getPublicEntries } from '../lib/content-query';
@@ -27,3 +27,25 @@ const rendered = await Promise.all(
 		))
 	)}
 </BaseLayout>
+
+<style>
+	/*
+	 * 简历专属打印规则，只补 global.css §11 拿不到的两样：
+	 * resume 是「一个 article = 一份完整简历」，条目是最大的分页单元——
+	 * 整份不腰斩，多份之间有明确间隔。
+	 */
+	@media print {
+		/* 简历条目：宁可整块移到下一页，也不从中间撕开。
+		   条目短于半页时无副作用；长于整页时浏览器自动放行，
+		   不会为此硬塞一页空白（break-inside 在超出页高时失效）。 */
+		article {
+			break-inside: avoid;
+		}
+
+		/* 多份简历之间的距离，让它们在纸上分得开（h2 后的
+		   break-after: avoid 已由 §11 保证，这里不再重复）。 */
+		article + article {
+			margin-block-start: var(--space-xl);
+		}
+	}
+</style>

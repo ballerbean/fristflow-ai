@@ -729,3 +729,173 @@ main {
 		scroll-behavior: auto !important;
 	}
 }
+
+/* ===== 打印样式（E18）===== */
+
+/* ==========================================================================
+   11. 打印样式（打印 / 存 PDF）
+   --------------------------------------------------------------------------
+   /resume 与文章正文的天然出口是「打印 / 存 PDF」（需求 FR-R-03、US-11）。
+   集中在本文件一处处理，页面不各自散写 @media print：
+     a. 常驻骨架与交互件（导航 / 页脚 / 主题切换 / 跳转链接）藏掉；
+     b. 屏幕主题的底色、阴影、灰字打回白纸黑字；
+     c. 断页控制：标题不孤悬页尾，小块不被切成两半。
+   链接不打印 URL——URL 长且会撑破行宽，而浏览器「打印成 PDF」时
+   链接本身仍是可点击的，站点即真相源。保留黑色 + 下划线以不依赖颜色辨识。
+   ========================================================================== */
+
+@media print {
+	/* b. 白纸黑字：把颜色令牌整体打回打印值，而不是逐类枚举颜色。
+	   组件各自的 <style> 经 Astro 加作用域属性后特异性更高，逐类改写既啰嗦
+	   又必漏；令牌是唯一真相源，在此一次性改掉，屏幕侧与所有组件同时生效。
+	   !important 用于压过两个深色主题源（:root[data-theme='dark'] 与
+	   prefers-color-scheme 块，特异性 0,2,0 高于 :root 的 0,1,0）——
+	   打印语境专用，屏幕上不生效。
+	   暗色主题下 --color-text 近白、--color-bg 近黑，不改会印出黑纸白字。 */
+	:root {
+		--color-bg: #ffffff !important;
+		--color-surface: #ffffff !important;
+		--color-text: #000000 !important;
+		--color-text-muted: #000000 !important;
+		--color-accent: #000000 !important;
+		--color-accent-hover: #000000 !important;
+		--color-focus: #000000 !important;
+		--color-border: #000000 !important;
+		--card-bg: #ffffff !important;
+		/* 投影在纸上只会糊成灰块，且 hover 态无从触发 */
+		--card-shadow: none !important;
+		--card-shadow-hover: none !important;
+	}
+
+	/* a. 常驻骨架与交互件：纸上不可点、不可切主题 */
+	.site-header,
+	.site-footer,
+	.skip-link,
+	.theme-toggle,
+	/* 正文阅读辅助件：复制按钮（由脚本注入 DOM）、目录、上/下一篇 */
+	.code-copy,
+	.toc,
+	.post-nav,
+	/* 首页分区的 Tab 横排（TabSection）：tab 按钮是屏幕交互件；面板靠 hidden
+	   切换，带 JS 时打印的是「用户最后点开的那一块」，结果取决于点击历史，
+	   不可复现。无 JS 时本就只渲染第一块，行为一致。 */
+	.tab-section__nav {
+		display: none;
+	}
+
+	/* b2. 无图占位首字是纯装饰（外层 .content-card__thumb 已 aria-hidden），
+	   纸上不占位置；底色（--color-surface）已随令牌转白，卡片剩一道细线框。 */
+	.content-card__thumb-fallback {
+		display: none;
+	}
+
+	/* c1. 标题不孤悬页尾 */
+	h1,
+	h2,
+	h3,
+	h4 {
+		break-after: avoid;
+	}
+
+	/* c2. 小块不被切成两半：列表项 / 表格行 / 图 / 引用 / 代码块 / 卡片 */
+	li,
+	tr,
+	figure,
+	blockquote,
+	pre,
+	.content-card {
+		break-inside: avoid;
+	}
+
+	/* b3. 屏幕上 pre 靠横向滚动容纳长行，纸上没有滚动条：改为换行，
+	   否则每块代码都只会印出左边一截。 */
+	pre {
+		overflow: visible;
+		white-space: pre-wrap;
+		overflow-wrap: break-word;
+	}
+
+	/* 复制按钮已隐藏，当初让位给它留出的右侧内边距收回 */
+	.code-block pre {
+		padding-inline-end: var(--space-md);
+	}
+
+	/* 骨架藏掉后，main 的上下留白已无存在理由 */
+	main {
+		padding-block: 0;
+	}
+}
+
+/* ==========================================================================
+   11. 360px 窄屏导航（E19）
+   --------------------------------------------------------------------------
+   问题（CDP 实测首页 8 项导航，导航字号 --text-base、行内 gap 16px）：
+   一行排开需 256px，而窄屏 header 行内导航可用宽度 360px 时仅 198px
+   （--layout-max 48rem 的容器在 360px 视口下 328px 内容盒，扣除品牌名
+   67.9px、主题切换 46px 与两个 24px 列距）—— 必然折成 2 行，header 高
+   173.97px，比单行时高 74.38px（129%）。
+
+   方案：横向滚动，零 JS。默认断点之上仍是折行的多行弹性布局（折行只是
+   换个方向排布，且导航下方有主内容垫底，没有内容被推进不可见区域）；
+   窄屏改为一行内左右滑动，省下的行高全部还给主内容。
+
+   不含全屏宽度的理由：320px 视口下品牌名 + 切换按钮 + 一行导航已放不下，
+   全屏宽还会让导航与页脚视觉脱节。该视口下滚动容器按可用宽度收缩即可，
+   实测 320/360 均单行、页面零横向溢出（Playwright CDP 复测：文档宽等于
+   布局视口，溢出只发生在 .site-nav__scroll 内部），无需额外兜底规则。
+   注：flex 子项 min-width: auto 曾令导航拒绝收缩而撑破页面，已由下方
+   .site-nav { min-width: 0 } 修正（CDP 实测 360px：修复前文档宽 384px，
+   修复后 345px = 布局视口）。
+
+   键盘可达性：滚动容器本身带 tabindex="0" 与 role="region"（见
+   SiteNav.astro），不能 Tab 到的横向滚动区对只用键盘的人是隐形内容
+   （WCAG 2.1.1）。
+   ========================================================================== */
+
+@media (max-width: 767px) {
+	/* .site-nav 是 .site-header__inner（flex 容器）的 flex 子项，默认
+	   min-width: auto = min-content 宽。窄屏下 ul 已 nowrap 且 li 不缩
+	   （见下），min-content 即整行 368px——子项因此拒绝收缩，内层
+	   .site-nav__scroll 的 max-width: 100% 相对一个已经 368px 宽的包含块
+	   无从生效，导航直接撑破页面（实测 360px 视口下文档宽 384px）。
+	   min-width: 0 让子项可缩到容器给它的宽度，横向滚动交还给内层容器。 */
+	.site-nav {
+		min-width: 0;
+	}
+
+	.site-nav__scroll {
+		/* 默认断点之上 ul 带 width:100%；窄屏改成横向滑动后该百分比对
+		   flex 布局不可解，nav 会塌成 0 宽 —— 显式以行内容为上限撑开。
+		   max-content 会因 8 项无空格而长于可用宽度，flex 链上自动收缩
+		   （flex-shrink 默认 1）到容器宽度，于是容器自身定宽、内部定 256px
+		   一行排开。 */
+		width: max-content;
+		max-width: 100%;
+		overflow-x: auto;
+		/* 隐藏滚动条：窄屏上横向滑动让位给内容；滚动仍由触屏/触控板驱动。 */
+		scrollbar-width: none;
+		/* 触屏惯性滑动 + 紧贴边缘裁切（导航贴 header 底边时不留圆角余量）。 */
+		-webkit-overflow-scrolling: touch;
+		overscroll-behavior-x: contain;
+	}
+
+	.site-nav__scroll::-webkit-scrollbar {
+		display: none;
+	}
+
+	.site-nav ul {
+		flex-wrap: nowrap;
+	}
+
+	/* flex-wrap: nowrap 后 li 的 shrink 允许缩小 —— 中文无空格，
+	   可见「首页」也会被压扁。改成不缩。 */
+	.site-nav li {
+		flex-shrink: 0;
+	}
+
+	/* 2px 焦点环落在导航项 2px 边框上（无 JS 增强也生效）：缩小两像素
+	   避免焦点轮廓超出滚动容器边界被裁切，其他链接的可见焦点样式保持原样。 */
+	.site-nav a:focus-visible {
+		outline-offset: 0;
+	}
+}

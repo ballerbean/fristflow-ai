@@ -1,6 +1,7 @@
 ---
 // 工作案例详情占位（需求文档 8.1 节 /work/<slug>）。
 // 私有条目（publish: false）不会生成页面——getStaticPaths 已过滤。
+// 打印 / 存 PDF 由 global.css §11 的 @media print 统一处理，本页无打印专属规则。
 // TODO(T14): 项目背景/职责/成果的结构化展示待后续任务。
 import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
