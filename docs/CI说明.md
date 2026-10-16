@@ -1,9 +1,11 @@
 # CI 说明
 
-本文件说明 `.github/workflows/ci.yml` 的结构、权限模型与失败排查方法。
+本文件说明 `.github/workflows/ci.yml` 与 `.github/workflows/lighthouse.yml`
+两个工作流的结构、权限模型与失败排查方法。
 
 设计依据：`docs/设计文档.md` 第 12 节（CI/CD 与回滚）、第 9.3 节（建议缓解措施）、
 第 7.2 节（隔离控制）；`docs/需求文档.md` NFR-09（构建失败可感知）。
+Lighthouse 门禁另对应 NFR-01 / NFR-03 / NFR-04（性能 / 无障碍 / SEO ≥ 90）。
 
 ## 一、触发条件
 
@@ -12,15 +14,16 @@
 | `pull_request` | 任意分支向任意分支发起 PR | PR 必须全绿才可合并 |
 | `push` | 仅 `main` 分支 | 合并后的兜底验证，同时是部署 job 的入口 |
 
-**不使用**会在「目标分支上下文」中执行 PR 代码的触发器（如
-`pull_request_target`）。原因见下文第五节。
+两个工作流（`CI` 与 `Lighthouse CI`）使用**同一套触发条件**：均监听
+`pull_request` 与 `push(main)`，均不使用任何会在「目标分支上下文」中执行
+PR 代码的触发器（如 `pull_request_target`）。原因见下文第五节。
 
 `concurrency` 设置 `cancel-in-progress: true`：同一分支连续推送时取消旧运行，
 节省 CI 额度（对应 NFR-08 零现金成本目标）。
 
 ## 二、Job 结构
 
-两个验证 job **并行**执行，任一失败即整体失败、PR 标红：
+三个验证 job **并行**执行，任一失败即整体失败、PR 标红：
 
 ```
 pull_request / push(main)
@@ -32,11 +35,21 @@ pull_request / push(main)
   │    ├─ npm run build          ← astro build + pagefind 索引
   │    └─ upload-artifact: dist  ← 保留 7 天
   │
-  └─ publish-tests  （Python 侧）
+  ├─ publish-tests  （Python 侧）
+  │    ├─ checkout
+  │    ├─ setup-python（3.13，缓存 pip）
+  │    ├─ pip install -r requirements-dev.txt
+  │    └─ pytest scripts/publish/ -v
+  │
+  └─ lighthouse     （Lighthouse CI，独立工作流 lighthouse.yml）
        ├─ checkout
-       ├─ setup-python（3.13，缓存 pip）
-       ├─ pip install -r requirements-dev.txt
-       └─ pytest scripts/publish/ -v
+       ├─ setup-node（版本读 .nvmrc，当前 22）
+       ├─ npm ci                 ← lockfile 严格一致
+       ├─ npm run build          ← 审计的是构建产物 dist/
+       └─ treosh/lighthouse-ci-action@v12
+            ├─ configPath: ./lighthouserc.json（staticDistDir: ./dist）
+            ├─ uploadArtifacts: true        ← 报告存为 Actions artifact
+            └─ temporaryPublicStorage: true ← PR 页面可点开报告链接
 ```
 
 ### job: `web`
@@ -62,6 +75,29 @@ pull_request / push(main)
 覆盖 `docs/三层防线验证.md` 所述的集成测试：私有内容不落 staging、
 私有 canary 标记不出现在产物与日志、敏感词命中即非零退出、报告记录全部条目判定。
 fixture 全为合成数据，不含真实工作内容（AGENTS.md 安全铁律第 4 条）。
+
+### job: `lighthouse`（Lighthouse CI，E21）
+
+| 步骤 | 做什么 | 失败含义 |
+|---|---|---|
+| `npm ci` | 按 `package-lock.json` 精确安装 | lockfile 与 `package.json` 不一致 |
+| `npm run build` | 生产构建（astro build + pagefind 索引） | 同 `web` job 的构建失败 |
+| `lighthouse-ci-action@v12` | 本地起静态服务扫 `dist/` 下全部 HTML，按 `lighthouserc.json` 断言 | **任一页面** performance / accessibility / seo 低于 0.9 |
+
+要点：
+
+- **断言阈值即 NFR**：三个类目均 `["error", {"minScore": 0.9}]`。**不允许**为让
+  CI 转绿而调低阈值——首跑若有不达标项，把失分明细记入结论的 issue 清单，
+  逐项修页面或修内容，而不是改门禁（E21 任务卡约束）。
+- **依赖只在 action 层**：`treosh/lighthouse-ci-action` 是 GitHub Action，
+  不进 `package.json`，符合 AGENTS.md「零新增 npm 运行时依赖」纪律；
+  仓库的运行时依赖零变化。
+- **不写死域名**：`staticDistDir: ./dist` 让 action 自己在 localhost 起静态
+  服务，CI 与本地口径一致；`url` 列表不维护（新增页面自动进入审计范围）。
+- **报告双通道**：`uploadArtifacts` 存 Actions artifact（可下载），
+  `temporaryPublicStorage` 生成 PR 内可点开的报告链接。
+- 权限与触发器同 `ci.yml`：顶层 `contents: read`，只用 `pull_request` 与
+  `push(main)`（见第三、五节）。
 
 ### job: `deploy`（占位，未启用）
 
@@ -130,6 +166,19 @@ npm ci && npm run check && npm run build
 C:/Python/Python313/python.exe -m pytest scripts/publish/ -v
 ```
 
+### `lighthouse` job 失败
+
+| 现象 | 排查方向 |
+|---|---|
+| 某页面 accessibility < 0.9 | 下载 artifact 里的报告，看「Accessibility」失分项（对比度/aria/标签）；本地 `npx lighthouse http://localhost:<port>/<path> --only-categories=accessibility` 复现 |
+| 某页面 performance < 0.9 | 看报告的 Opportunities 与 Diagnostics；本站为纯静态 Astro，常见失分是大图未压缩/未懒加载 |
+| 某页面 seo < 0.9 | 常见原因：缺 meta description、canonical 指向占位域名（未配 `SITE_URL` Variables 时） |
+| action 报 `staticDistDir` 无文件 | `npm run build` 没产出 `dist/`；确认 build 步骤在审计步骤之前 |
+| 想临时跳过门禁 | **不要**删断言。用 PR 描述记录原因，由维护者决定是否合并；阈值调整须走单独变更并说明 NFR 依据 |
+
+> 阈值即需求：NFR-01/03/04 写死 ≥ 90。CI 红是**信号**不是噪音——
+> 调低阈值等于删除该 NFR 的自动验证。
+
 ### NFR-09「构建失败可感知」
 
 CI 失败会在 PR 页面显示红色状态；如需额外通知，可在仓库 Settings 中开启
@@ -159,12 +208,16 @@ PR 分支的代码，外部贡献者就能通过一个 PR 在 CI 中执行任意
 ## 六、验证方式
 
 本仓库尚未推送到 GitHub（是否公开/托管平台选型见设计文档第 18 节开放问题），
-因此本 workflow **仅做过静态审查**，未在真实 Actions 环境跑过：
+因此两个 workflow **仅做过静态审查**，未在真实 Actions 环境跑过：
 
-- YAML 语法：`python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"`
-- 禁用触发器自查：`grep -c "pull_request_target" .github/workflows/ci.yml` 必须为 `0`
+- YAML 语法：
+  `python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"`
+  与对 `.github/workflows/lighthouse.yml` 同样执行
+- 禁用触发器自查：`grep -c "pull_request_target" .github/workflows/*.yml` 必须全为 `0`
+- `lighthouserc.json` 为合法 JSON 且断言阈值符合 NFR（0.9）
 - 各 job 的实际命令（`npm ci` / `npm run check` / `npm run build` /
-  `pytest scripts/publish/`）已在本地逐条验证可执行。
+  `pytest scripts/publish/`）已在本地逐条验证可执行；`npm run build` 产物
+  即 Lighthouse 的审计对象（`staticDistDir` 指向的 `dist/`）。
 
 首次推送到 GitHub 后，应在第一个 PR 上确认：两个 job 均被触发、artifact 可下载、
 `deploy` job 在 PR 上**不出现**（因 `if` 守卫）。

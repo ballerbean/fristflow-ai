@@ -1,0 +1,72 @@
+# my-site Lighthouse CI 工作流
+#
+# 设计依据：
+#   - docs/需求文档.md NFR-01 / NFR-03 / NFR-04（性能 / 无障碍 / SEO ≥ 90）
+#   - docs/设计文档.md 第 12 节（CI/CD 与回滚）
+#   - 任务卡 E21（docs/功能拓展与任务拆分.md §2）
+#
+# 安全要点（与 ci.yml 同规，详见 docs/CI说明.md）：
+#   1. 顶层 permissions 只给 contents: read——GITHUB_TOKEN 仅用于读取仓库。
+#   2. 只监听 pull_request 与 push(main)，不使用任何会在「目标分支上下文」中执行
+#      PR 代码并注入仓库 secret 的触发器（禁用清单与理由见 docs/CI说明.md 第五节）。
+#   3. 不引用任何真实 secret/token；temporaryPublicStorage 上传的是
+#      Lighthouse 公开报告（无站点数据外泄：站点本身即公开静态内容）。
+#   4. 依赖只进 action 层（treosh/lighthouse-ci-action），不进 package.json——
+#      符合 AGENTS.md「零新增 npm 运行时依赖」纪律。
+
+name: Lighthouse CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# 最小权限集：与 ci.yml 一致（TM-009）。
+permissions:
+  contents: read
+
+# 同一分支的新推送取消旧运行，省 CI 额度（NFR-08）。
+concurrency:
+  group: lighthouse-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse 门禁（性能 / 无障碍 / SEO ≥ 90）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          # 版本以仓库根 .nvmrc 为唯一来源（当前 22 LTS），与 ci.yml 同规。
+          node-version-file: .nvmrc
+          cache: npm
+
+      # 供应链：必须用 npm ci + lockfile，禁止无锁安装（设计文档 4.3，TM-004）。
+      - name: 安装依赖（lockfile 严格一致）
+        run: npm ci
+
+      # 必须先构建：Lighthouse 审计的是构建产物 dist/（含 pagefind 索引）。
+      - name: 生产构建
+        run: npm run build
+        env:
+          # canonical 站点 URL 由仓库 Variables 注入，不进源码（docs/配置说明.md）。
+          # 未配置时为占位值，不影响构建与审计通过与否。
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      # 断言配置在 lighthouserc.json：categories performance / accessibility / seo
+      # 均 minScore 0.9，任一低于阈值即非零退出、PR 标红（NFR-01/03/04）。
+      # staticDistDir 由 action 本地起静态服务扫 dist/ 下的 HTML，
+      # 不写死任何域名（本地 / CI 均为 localhost）。
+      - name: Lighthouse 审计与断言
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ./lighthouserc.json
+          # 报告存为 Actions artifact，便于下载查看逐项失分。
+          uploadArtifacts: true
+          # 同时上传到 LHCI 临时公共存储，PR 页面可直接点开报告链接。
+          temporaryPublicStorage: true
