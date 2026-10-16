@@ -13,22 +13,32 @@
 #   - 上限 100 条规则/文件，单行 2000 字符。移除已设 header 用「! Name」前缀。
 #
 # 本文件不含任何 token、域名凭据或真实项目名；生产域名由平台侧配置。
-# CSP 属 E25 范围，本文件暂不加 CSP 头（预留说明见 docs/托管头配置.md）。
+# CSP 头由 E25 落地（docs/安全头方案.md：方案 B「'unsafe-inline' 过渡」），
+# 逐条依据与收窄路径见该文；本文件只承载最终 header 行。
 
 # ---------------------------------------------------------------- 全局安全头
 # 全站静态公开内容，无访问分级，故三条头全局生效。
 #
-# X-Frame-Options: DENY 与 CSP 的 frame-ancestors 'none' 二选一，此处选前者：
-#   - 兼容性：X-Frame-Options 覆盖全部浏览器（含旧版）；frame-ancestors 需 CSP Level 2+。
-#   - frame-ancestors 只能写在 CSP 内，单独写无效；本卡不加 CSP。
-#   - E25 落地 CSP 时应改用 frame-ancestors 'none' 并删除下面的 X-Frame-Options 行，
-#     避免两处语义重复维护。
-# 本站自身不渲染任何 iframe（src/ 无 iframe），无「合法嵌套自身」场景，DENY 全局即可。
-# Pagefind 的 /pagefind/* 资源无需豁免：这些头不限制脚本来源，只限制被嵌套。
+# CSP（E25，docs/安全头方案.md 方案 B）：'unsafe-inline' 是当前纯静态形态下的
+# 结构性取舍——6 个 is:inline 脚本、6 个 Astro scoped <style>、4 个 JSON-LD
+# 的字节随构建漂移，hash 不可硬编码；nonce 需 SSR，本站不成立。
+# CSP 在此仍买到：object-src 'none' / base-uri 'self' / form-action 'none' /
+# frame-ancestors 'none' 四条硬规则 + 资源来源白名单。收窄路径见该文第五节。
+#
+# frame-ancestors 'none' 与 X-Frame-Options: DENY 语义重复（E23 注释约定二选一），
+# 已删除后者由 CSP 承担：兼容性取舍（frame-ancestors 需 CSP Level 2+，2016 年起
+# 全浏览器支持）与理由记录在 docs/安全头方案.md §4.2。
+# 本站自身不渲染任何 iframe（src/ 无 iframe），无「合法嵌套自身」场景。
+# Pagefind 的 /pagefind/* 资源无需豁免：fetch/Worker 同源（connect-src 'self' /
+# worker-src 'self'），WASM 编译执行归 script-src 'self'，均不违反本策略。
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  X-Frame-Options: DENY
+
+# 上线后若要收集真实 CSP 违规（不改阻断策略），把下一行的 # 去掉即切 Report-Only。
+# 报告端点需接 CSP 上报服务（report-to / report-uri），属上线后运维动作，本卡不配。
+# Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
 
 # ------------------------------------------------------------ 预览环境 noindex
 # 只对 pages.dev 预览域名生效，生产自定义域名不受影响。
