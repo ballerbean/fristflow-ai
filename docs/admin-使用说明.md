@@ -2,7 +2,7 @@
 
 > 面向**站长本人**的本地内容发布工具。它把「编辑器填表 → 上传 → 校验 → 敏感扫描 → 语法转换 → 落盘」这条链收进一个本机页面，让发布学习记录不必手写 front matter、不必手动跑同步脚本。
 >
-> **它不是站点的一部分**：`tools/admin/` 不进生产构建、不随站点部署、对外不可达。站点始终是纯静态产物（见 `AGENTS.md` 项目性质）。
+> **它不是站点的一部分**：`tools/admin/` 不进生产构建、不随站点部署、对外不可达。站点始终是纯静态产物（见 `AGENTS.md` 项目性质）。admin 只在**本地 dev 进程**里挂载，`npm run build` 的产物里 grep 不到任何 admin 痕迹。
 
 ---
 
@@ -10,7 +10,8 @@
 
 | 边界 | 说明 |
 |---|---|
-| **仅环回可达** | 服务只绑 `127.0.0.1:4322`。非环回来源（含局域网 IP、公网 IP）一律 403，不看 `Host`/`X-Forwarded-For` 等可伪造头，读的是 socket 远端地址 |
+| **仅环回可达** | 两种形态都只在本机可达：`npm run dev` 形态下 admin 是 Astro dev server 的 middleware（dev server 默认只绑 localhost）；`npm run admin` 形态下服务只绑 `127.0.0.1:4322`。非环回来源（含局域网 IP、公网 IP）一律 403，不看 `Host`/`X-Forwarded-For` 等可伪造头，读的是 socket 远端地址 |
+| **同源强校验** | 页面与 API 必须同源：`:4321` 形态只放行 `http://localhost:4321` / `http://127.0.0.1:4321`，`:4322` 形态只放行 `:4322` 两项。跨源请求 403（E_CSRF） |
 | **不进生产构建** | `npm run build` 的产物里 grep 不到任何 admin 痕迹（实测 `grep -ril admin dist` → 0 命中） |
 | **私有内容仍在同步阶段拦截** | admin 不替代 `scripts/publish/` 的三层防线，而是**复用**它：落盘前会再跑一次放行判定与敏感扫描，命中即整批中止、零写入 |
 | **令牌不落盘** | 访问令牌每次启动随机生成，只打印到终端；不写文件、不进日志、不回显响应体 |
@@ -21,12 +22,48 @@
 
 ## 1. 启动
 
+### 1.1 一把起（推荐）：`npm run dev`
+
+```bash
+cd /c/Fristflow_ai
+npm run dev
+```
+
+一个进程同时提供两样东西：
+
+| 地址 | 内容 |
+|---|---|
+| `http://localhost:4321/` | 站点（与此前完全一致） |
+| `http://localhost:4321/admin/` | admin 管理端（同一进程、同一 origin） |
+
+启动日志里会打印 admin 的访问令牌（格式与 `npm run admin` 一致，只是入口换成了 `/admin/`）：
+
+```
+──────────────────────────────────────────────
+admin 本地服务已启动（仅环回可达）
+  监听：http://localhost:4321/admin/
+  admin 访问令牌（仅本次运行有效）： <32 位十六进制>
+  该令牌仅在本次运行有效；不写入任何文件，也不进入日志。
+  浏览器打开上面的地址，把令牌粘贴进登录表单即可。
+──────────────────────────────────────────────
+```
+
+**取令牌**：从上面这段终端输出里复制那串 32 位十六进制。它只存在本次运行的内存里，服务重启即换。
+
+**打开页面**：浏览器访问 <http://localhost:4321/admin/>，把令牌粘进登录表单。
+
+> `/admin`（无尾斜杠）会 301 跳到 `/admin/`——SPA 用相对路径引资源，基准目录必须是 `/admin/`。直接输带斜杠的地址即可。
+
+> **不要对 dev server 使用 `astro dev --host`**（或 `npm run dev -- --host`）。`--host` 会把 dev server 绑到所有网卡，admin 随之暴露到环回之外——那直接击穿「仅环回可达」这条边界（`docs/admin-架构设计.md` §2.1），等于把「私有内容唯一出口」开给局域网。admin 的环回校验挡得住非环回来源，但**正确做法是根本不把端口开出去**。
+
+### 1.2 独立模式（fallback）：`npm run admin`
+
 ```bash
 cd /c/Fristflow_ai
 npm run admin
 ```
 
-启动后终端会打印：
+与站点开发服务器分开跑：站点仍是 `npm run dev`（`:4321`），admin 是 `npm run admin`（`:4322`）。启动后终端打印：
 
 ```
 ──────────────────────────────────────────────
@@ -38,11 +75,9 @@ admin 本地服务已启动（仅环回可达）
 ──────────────────────────────────────────────
 ```
 
-**取令牌**：从上面这段终端输出里复制那串 32 位十六进制。它只存在本次运行的内存里，服务重启即换。
+浏览器访问 <http://127.0.0.1:4322>。
 
-**打开页面**：浏览器访问 <http://127.0.0.1:4322>，把令牌粘进登录表单。
-
-> 服务必须与站点开发服务器分开跑。站点仍是 `npm run dev`（`:4321`），admin 是 `npm run admin`（`:4322`）。
+> 什么时候用它：需要单独重启 admin 而不动站点 dev server 时；或 dev server 端口被占用、临时把 admin 开到 `:4322` 时。两种形态的队列、校验、落盘、审计逻辑完全同一份代码，行为无差异。
 
 ---
 
@@ -130,8 +165,9 @@ node --experimental-strip-types tools/admin/scripts/rollback.ts \
 ## 5. 常用命令
 
 ```bash
-npm run admin        # 启动 admin 本地服务（:4322）
-npm run test:admin   # admin 单测（529 项）
+npm run dev          # 一把起：站点 :4321 + admin :4321/admin/（令牌在 dev 日志里）
+npm run admin        # 独立模式 fallback：admin :4322
+npm run test:admin   # admin 单测（537 项）
 npm run check        # lint + format + typecheck
 npm run build        # 站点生产构建（不含 admin）
 python -m pytest scripts/publish -q   # 发布管线回归（126 项）
@@ -143,8 +179,9 @@ python -m pytest scripts/publish -q   # 发布管线回归（126 项）
 
 - **图片收集靠调用方筛选**：只有被正文引用的图片才会进 `public/`；传入未引用的图片不会自动排除（上传时应只带被引用的图）。
 - **跨文 wikilink 会在 converting 阶段失败**：队列推进时还没有「已放行目标表」，所以正文里引用其它文章的 `[[双链]]` 会让该项转 `failed`。这是预期行为（构建失败优于死链），不是 bug。
-- **`/api/publish` 的 `repoRoot` 取进程 cwd**：请从仓库根启动（`npm run admin` 已保证），不要在子目录里用裸 `node` 起服务。
+- **`/api/publish` 的 `repoRoot` 取进程 cwd**：请从仓库根启动（`npm run dev` 与 `npm run admin` 都已保证），不要在子目录里起服务。
 - **CSRF token 一次性**：每个写操作都要重新登录换取；登录有 5 次/分钟限流，脚本化调用要注意退避。
+- **同源白名单按启动形态走**：`:4321` 形态只认 `:4321` 两个来源，`:4322` 形态只认 `:4322` 两个来源。因此别把 `:4322` 独立模式起着的页面和 dev server 混着用——跨形态访问会被同源闸拦下（403）。
 
 ---
 

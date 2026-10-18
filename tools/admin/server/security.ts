@@ -127,7 +127,7 @@ export interface OriginVerdict {
  * 判定请求是否来自允许的同源。
  *
  * 判序（顺序即语义）：
- *   1. 有 `Origin` 头 → 必须**精确命中** ALLOWED_ORIGINS 中的一项。
+ *   1. 有 `Origin` 头 → 必须**精确命中** 白名单中的一项。
  *      Origin 是浏览器对跨站请求自动加的头，用户无法在页面里改它。
  *   2. 无 `Origin` 但**有** `Referer` → 取 Referer 的 origin 部分再比对。
  *      历史上表单 POST 不带 Origin（见文件头的说明②），这条支路就是为它留的。
@@ -141,11 +141,21 @@ export interface OriginVerdict {
  * `referer.split('/').slice(0,3).join('/')` 会把 `http://host:4322` 与
  * `http://host:4322.evil.com/` 都截成三段而漏判后者；URL 解析按端口
  * 归一化（`:80`/`:443` 的默认端口显式化），比对才是逐字段相等的。
+ *
+ * `expectedOrigins` 为**可注入**的期望源白名单，缺省 ALLOWED_ORIGINS
+ * （独立模式 `:4322` 两项）。注入的存在理由是「admin 融入主程序」的 dev 挂载
+ * （docs/admin融入主程序与数据填充方案.md 方案 A3）：admin 作为 Astro dev
+ * server 的 middleware 挂在 `:4321/admin/` 下时，页面 origin 是 `:4321`，
+ * 白名单必须跟着环境走。**注入只换白名单内容，不换判定规则**——
+ * 精确命中、Referer 兜底、双头缺失即拒三条一条不动。
  */
-export function verifyOrigin(headers: IncomingMessage['headers']): OriginVerdict {
+export function verifyOrigin(
+	headers: IncomingMessage['headers'],
+	expectedOrigins: readonly string[] = ALLOWED_ORIGINS,
+): OriginVerdict {
 	const origin = headers.origin;
 	if (typeof origin === 'string' && origin.length > 0) {
-		return ALLOWED_ORIGINS.includes(origin)
+		return expectedOrigins.includes(origin)
 			? { ok: true, reason: 'ok' }
 			: { ok: false, reason: 'mismatch' };
 	}
@@ -159,7 +169,7 @@ export function verifyOrigin(headers: IncomingMessage['headers']): OriginVerdict
 			// 形态非法的 Referer：不是合法 URL，不可能来自我们自己的页面。
 			return { ok: false, reason: 'malformed' };
 		}
-		return ALLOWED_ORIGINS.includes(parsed.origin)
+		return expectedOrigins.includes(parsed.origin)
 			? { ok: true, reason: 'ok' }
 			: { ok: false, reason: 'mismatch' };
 	}
@@ -203,6 +213,11 @@ export interface CsrfIssueResult {
 export interface SecurityGateOptions {
 	/** 时钟注入（测试用），返回毫秒时间戳。 */
 	now?: () => number;
+	/**
+	 * 期望来源（同源白名单）。缺省 ALLOWED_ORIGINS（独立模式 `:4322` 两项）。
+	 * dev 挂载场景由调用方注入 `:4321` 两项（见 verifyOrigin 的说明）。
+	 */
+	expectedOrigins?: readonly string[];
 	/** 覆盖 CSRF token 有效期（测试用）。 */
 	csrfTtlMs?: number;
 	/** 覆盖限流配额（测试用；见 ratelimit.ts 的 RateLimiterOptions）。 */
@@ -265,6 +280,8 @@ export class SecurityGate {
 	private readonly csrfTtlMs: number;
 	private readonly generateToken: () => string;
 	private readonly limiter: RateLimiter;
+	/** 期望来源白名单（同源校验用）；缺省 ALLOWED_ORIGINS。 */
+	private readonly allowedOrigins: readonly string[];
 
 	/** token → 过期时刻。只存这两个字段，不存 token 之外的任何请求信息。 */
 	private readonly csrfTokens = new Map<string, number>();
@@ -273,6 +290,7 @@ export class SecurityGate {
 		this.now = options.now ?? (() => Date.now());
 		this.csrfTtlMs = options.csrfTtlMs ?? CSRF_TOKEN_TTL_MS;
 		this.generateToken = options.generateToken ?? generateCsrfToken;
+		this.allowedOrigins = options.expectedOrigins ?? ALLOWED_ORIGINS;
 		this.limiter = new RateLimiter({
 			...(options.now !== undefined ? { now: options.now } : {}),
 			...(options.rateLimits !== undefined ? { limits: options.rateLimits } : {}),
@@ -283,9 +301,12 @@ export class SecurityGate {
 
 	/**
 	 * 同源校验。返回 false 时调用方应回 403（E_CSRF）——**不回显来源值**。
+	 *
+	 * 白名单取构造时注入的 `expectedOrigins`（缺省 ALLOWED_ORIGINS），
+	 * 因此同一个 SecurityGate 实例的判定口径前后一致。
 	 */
 	checkOrigin(req: IncomingMessage): boolean {
-		return verifyOrigin(req.headers).ok;
+		return verifyOrigin(req.headers, this.allowedOrigins).ok;
 	}
 
 	// ------------------------------------------------------------ CSRF
@@ -463,7 +484,9 @@ export type SecurityOutcome =
  * 生成安全中间件。
  *
  * 判序（顺序即语义）：
- *   1. **同源**：Origin / Referer 必须命中 ALLOWED_ORIGINS，否则 403。
+ *   1. **同源**：Origin / Referer 必须命中 gate 的白名单，否则 403。
+ *      白名单经 `gate.checkOrigin` 读取（构造时可注入，缺省 ALLOWED_ORIGINS），
+ *      故同一实例的判定口径与 `verifyOrigin` 完全一致。
  *   2. **CSRF**：写操作（非 GET）必须携带有效的一次性 token，否则 403。
  *      读操作不要求 token（CSRF 保护的是「会改变状态的请求」，
  *      见 §5 防护 1「所有写操作必须携带」）。
@@ -486,8 +509,8 @@ export function createSecurityMiddleware(
 	const routeOf = deps.routeOf ?? (() => undefined);
 
 	return (req, res, pathname) => {
-		// ① 同源强校验
-		if (!verifyOrigin(req.headers).ok) {
+		// ① 同源强校验（白名单由 gate 持有，见 SecurityGate.checkOrigin）
+		if (!gate.checkOrigin(req)) {
 			rejectCsrf(res, 'origin');
 			return { ok: false, status: 403 };
 		}

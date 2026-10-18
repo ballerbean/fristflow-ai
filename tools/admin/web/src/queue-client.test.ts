@@ -122,7 +122,10 @@ describe('fetchQueue：读操作的请求形状', () => {
 		const client = createQueueClient({ fetchImpl: fake.asFetch() });
 		await client.fetchQueue();
 		assert.equal(fake.calls.length, 1);
-		assert.equal(fake.calls[0]?.url, 'http://127.0.0.1:4322/api/queue');
+		// 相对路径（同源）：admin 的 API 与页面同源，两种启动形态下都解析到
+		// 同一个 origin。写成字面量而不是 `${API_BASE}`——那会让断言随常量
+		// 一起变，失去「谁把 base 写成了跨源地址」这道回归防线。
+		assert.equal(fake.calls[0]?.url, '/api/queue');
 		assert.equal(fake.calls[0]?.method, 'GET');
 		assert.equal(fake.calls[0]?.headers['x-csrf-token'], undefined);
 	});
@@ -203,7 +206,7 @@ describe('uploadFiles：写操作的请求形状与 CSRF 换 token', () => {
 		});
 		await client.uploadFiles([fakeFile('a.md'), fakeFile('b.md')]);
 		const call = fake.calls[0];
-		assert.equal(call?.url, 'http://127.0.0.1:4322/api/upload');
+		assert.equal(call?.url, '/api/upload');
 		assert.equal(call?.method, 'POST');
 		assert.ok(call?.body instanceof FormData, 'body 必须是 FormData');
 		const form = call?.body as FormData;
@@ -276,9 +279,9 @@ describe('cancel / retry：路径构造与串行化', () => {
 		fake.fixed = () => jsonResponse(200, { task: {} });
 		const client = createQueueClient({ fetchImpl: fake.asFetch() });
 		await client.cancel('a b/c');
-		assert.equal(fake.calls[0]?.url, 'http://127.0.0.1:4322/api/queue/a%20b%2Fc/cancel');
+		assert.equal(fake.calls[0]?.url, '/api/queue/a%20b%2Fc/cancel');
 		await client.retry('a b/c');
-		assert.equal(fake.calls[1]?.url, 'http://127.0.0.1:4322/api/queue/a%20b%2Fc/retry');
+		assert.equal(fake.calls[1]?.url, '/api/queue/a%20b%2Fc/retry');
 	});
 
 	it('都是 POST', async () => {

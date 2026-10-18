@@ -19,10 +19,20 @@ import {
 import { NETWORK_ERROR_MESSAGE, toApiError, type ApiError } from './api-error';
 
 /**
- * 本地服务地址。默认只连环回——与 A03「仅绑 127.0.0.1」对齐，
- * 前端不会把令牌发往任何非环回地址。
+ * 本地服务地址：**同源相对路径（空串）**。
+ *
+ * admin 的静态资源与 API 同源，请求一律用相对路径，浏览器自动带 Origin，
+ * 同源强校验天然通过；跨源反而会 403。
+ *
+ * 空串对两种启动形态都成立：
+ *   - `npm run admin`（:4322 独立模式）：页面就在站点根，`/api/*` 解析回
+ *     同一个 origin，行为与此前写死 `http://127.0.0.1:4322` 完全一致；
+ *   - `npm run dev`（admin 挂在 `:4321/admin/`）：`/api/*` 解析到 dev server
+ *     根，由同一个 admin handler 接管（见 astro.config.mjs 的 dev-only 中间件）。
+ * 写死 `http://127.0.0.1:4322` 会让 dev 形态整站跨源——Origin 是 `:4321`，
+ * 一个请求都过不了同源闸。故此处不写死任何 host:port。
  */
-export const API_BASE = 'http://127.0.0.1:4322';
+export const API_BASE = '';
 
 /** 登录验证路径（A03 服务骨架提供）。 */
 export const LOGIN_PATH = '/api/login';

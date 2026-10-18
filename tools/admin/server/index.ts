@@ -10,6 +10,11 @@
  *   - 提供登录握手 `POST /api/login`（A04 前端据此判定令牌有效性）；
  *   - **A14 接线**：把 A05/A07/A08/A09/A12 五个模块组装成真实 handler，
  *     使 6 条业务路由（queue / upload / publish / retry / cancel）落到各自模块。
+ *   - **admin 融入主程序**：`createAdminHandler()` 把上述装配与请求处理打包成
+ *     一个可挂载的 `(req, res) => void`，使 admin 既能独立监听 `:4322`
+ *     （`startAdminServer`），也能作为 Astro dev server 的 middleware 挂在
+ *     `:4321/admin/` 下（astro.config.mjs，dev-only）。两种模式共用同一份
+ *     装配与同一道中间件链，判序与安全口径零差异。
  *
  * 明确不做（避免越界到其它卡）：
  *   - **不实现**同源校验、CSRF、限流的判定逻辑本体——那是 A06 的 security.ts；
@@ -185,7 +190,7 @@ function classifyUploadError(error: unknown): ApiError {
 // 一·二、A14 接线：把五个模块组装成队列的阶段处理器与路由处理器
 // ============================================================================
 
-/** startAdminServer 组装出来的一组模块实例，供路由处理器共享。 */
+/** startAdminServer / createAdminHandler 组装出来的一组模块实例，供路由处理器共享。 */
 export interface AdminWiring {
 	readonly queue: UploadQueue;
 	readonly audit: AuditLog;
@@ -925,7 +930,7 @@ function rejectUnauthorized(
  * 其中限流与锁定正是为它准备的。
  *
  * wiring 缺省时（A03 骨架形态 / A11 e2e 只驱动编辑器与预览），业务路由回落
- * 「未实现」501——但那不是生产形态：`startAdminServer` 恒组装完整 wiring。
+ * 「未实现」501——但那不是生产形态：`createAdminHandler` 恒组装完整 wiring。
  */
 export function handleRequest(
 	req: IncomingMessage,
@@ -1061,17 +1066,124 @@ export function handleRequest(
 // 三、服务启动
 // ============================================================================
 
-/** 打印到终端的信息集合。抽成纯函数，便于测试断言「令牌只出现在这里」。 */
-export function startupBanner(token: string, host: string, port: number): string[] {
+/** 打印到终端的信息集合。抽成纯函数，便于测试断言「令牌只出现在这里」。
+ *
+ * `entryPath` 可选：admin 挂在某个子路径下时（dev 挂载场景，Astro dev server
+ * 把它挂在 `/admin/`），把它拼到监听地址后，使横幅给出的就是**可直接打开的
+ * 完整入口**。缺省为空 = 独立模式（`:4322` 根路径），横幅与历史完全一致。
+ */
+export function startupBanner(token: string, host: string, port: number, entryPath = ''): string[] {
 	return [
 		'──────────────────────────────────────────────',
 		'admin 本地服务已启动（仅环回可达）',
-		`  监听：http://${host}:${port}`,
+		`  监听：http://${host}:${port}${entryPath}`,
 		`  ${TOKEN_BANNER} ${token}`,
 		'  该令牌仅在本次运行有效；不写入任何文件，也不进入日志。',
 		'  浏览器打开上面的地址，把令牌粘贴进登录表单即可。',
 		'──────────────────────────────────────────────',
 	];
+}
+
+/**
+ * `createAdminHandler` 的产物：一个可直接挂载的请求处理器。
+ *
+ * 形态是「函数 + 只读属性」而不是「返回对象再取 `.handler`」：调用方最常见的
+ * 用法就是把它整个交出去——`http.createServer(createAdminHandler(opts))`、
+ * `middlewares.use('/admin', createAdminHandler(opts))`，多一层解包只会让
+ * 这些自然写法变啰嗦。而令牌（横幅要打印）与三道闸/队列/审计（测试与运维要
+ * 观测）又必须在组装之后仍可读，故以只读属性挂在同一个函数上。
+ */
+export type AdminHandler = ((req: IncomingMessage, res: ServerResponse) => void) & {
+	/** 本次运行的访问令牌（**只在此处与终端横幅出现**，不写文件、不进日志）。 */
+	readonly token: string;
+	/** 三道安全闸（同源 / CSRF / 限流）。 */
+	readonly security: SecurityGate;
+	/** 队列状态机（A07）。 */
+	readonly queue: UploadQueue;
+	/** 审计日志（A12）。 */
+	readonly audit: AuditLog;
+};
+
+/**
+ * `createAdminHandler` 的可注入选项。
+ *
+ * 就是 `AdminServerOptions` 去掉「监听地址与日志出口」三项——handler 自己不
+ * 监听端口，也不需要打印横幅（那是启动方的事），其余装配参数完全一致。
+ */
+export interface AdminHandlerOptions extends Omit<AdminServerOptions, 'port' | 'host' | 'log'> {
+	/**
+	 * 期望来源（同源白名单），透传给 SecurityGate。
+	 * 缺省 `:4322` 两项（shared/protocol.ts 的 ALLOWED_ORIGINS）——即独立模式
+	 * 行为零变化；dev 挂载时由 astro.config.mjs 注入 `:4321` 两项。
+	 */
+	readonly expectedOrigins?: readonly string[];
+}
+
+/**
+ * 组装一个**可挂载**的 admin 请求处理器（admin 融入主程序的挂载点）。
+ *
+ * 设计依据：docs/admin融入主程序与数据填充方案.md 方案 A1。
+ *
+ * **这是唯一的组装处**：guard / security / wiring 的装配代码只此一份，
+ * 独立模式（`startAdminServer`）与 dev 挂载模式（astro.config.mjs 的 Vite
+ * middleware）共用它。两份装配代码一旦漂移，「哪个模式开了 CSRF」「哪个模式
+ * 落错目录」这类问题就会在无人察觉时出现——而那正是本任务最需要避免的。
+ *
+ * 返回值直接转调既有 `handleRequest`（判序一字不改：环回 → 鉴权 → 安全闸 → 路由），
+ * 因此 `.staging/incoming`、`data/audit` 等相对路径仍按进程 cwd 解析——
+ * 两种模式的 cwd 都是仓库根（`npm run admin` 与 `astro dev` 均从仓库根启动）。
+ *
+ * options 不传时与独立模式完全一致：白名单 `:4322` 两项、目录取默认值。
+ */
+export function createAdminHandler(options: AdminHandlerOptions = {}): AdminHandler {
+	const token = options.token ?? generateToken();
+	const guard = new AuthGuard({
+		token,
+		...(options.now !== undefined ? { now: options.now } : {}),
+	});
+	const security = new SecurityGate({
+		...(options.now !== undefined ? { now: options.now } : {}),
+		...options.security,
+		// 专用字段放在最后：调用方同时给两处时期望源以这里为准（更明确的那个赢）。
+		...(options.expectedOrigins !== undefined ? { expectedOrigins: options.expectedOrigins } : {}),
+	});
+
+	// —— 组装 wiring（与 startAdminServer 同一份逻辑，不复制第二份）——
+	const incomingDir = options.incomingDir ?? DEFAULT_INCOMING_DIR;
+	const audit = new AuditLog(options.audit ?? { path: DEFAULT_AUDIT_PATH });
+	const pipeline: PipelineDeps = {
+		repoRoot: process.cwd(),
+		sourceRoot: incomingDir,
+		...options.pipeline,
+	};
+	const queue = new UploadQueue({
+		incomingDir,
+		...(options.queueSnapshotPath !== undefined ? { snapshotPath: options.queueSnapshotPath } : {}),
+		...(options.queuePersist !== undefined ? { persist: options.queuePersist } : {}),
+		handlers: options.stageHandlers ?? buildStageHandlers({ audit, pipeline, incomingDir }),
+	});
+	const wiring: AdminWiring = {
+		queue,
+		audit,
+		pipeline,
+		incomingDir,
+		pump: createQueuePump(queue),
+	};
+
+	const handle = (req: IncomingMessage, res: ServerResponse): void => {
+		try {
+			handleRequest(req, res, guard, security, wiring);
+		} catch {
+			// 兜底：任何未预期异常都归一为脱敏 500，绝不回显异常细节（可能含路径）。
+			if (!res.headersSent) {
+				sendError(res, 500, apiError('E_STATE', '服务内部错误。'));
+			} else {
+				res.end();
+			}
+		}
+	};
+
+	return Object.assign(handle, { token, security, queue, audit });
 }
 
 export interface AdminServerOptions {
@@ -1133,10 +1245,15 @@ export interface AdminServer {
 }
 
 /**
- * 创建并启动 admin 服务。
+ * 创建并启动 admin 服务（**独立模式**，`:4322`）。
  *
  * 绑定地址**恒为环回**：默认 SERVER_HOST（127.0.0.1）。host 参数仅测试可覆盖，
  * 且调用方一旦传入非环回地址将被拒绝——避免有人用「可配置」把服务开上公网。
+ *
+ * 本函数只是 `createAdminHandler` 的薄封装：组装（guard/security/wiring）与
+ * 请求处理都在那里，这里只负责「绑环回端口 + 崩溃恢复 + 打印横幅」。
+ * admin 融入主程序后，同一个 handler 也被 astro.config.mjs 挂到 dev server 上
+ * （docs/admin融入主程序与数据填充方案.md 方案 A1/A2）。
  */
 export function startAdminServer(options: AdminServerOptions = {}): Promise<AdminServer> {
 	const host = options.host ?? SERVER_HOST;
@@ -1148,69 +1265,30 @@ export function startAdminServer(options: AdminServerOptions = {}): Promise<Admi
 		);
 	}
 	const port = options.port ?? SERVER_PORT;
-	const token = options.token ?? generateToken();
-	const guard = new AuthGuard({
-		token,
-		...(options.now !== undefined ? { now: options.now } : {}),
-	});
-	const security = new SecurityGate({
-		...(options.now !== undefined ? { now: options.now } : {}),
-		...options.security,
-	});
 	const log = options.log ?? ((line: string) => process.stdout.write(`${line}\n`));
 
-	// —— A14 组装：把 A05/A07/A08/A09/A12 接成一套可用的 wiring ——
-	const incomingDir = options.incomingDir ?? DEFAULT_INCOMING_DIR;
-	const audit = new AuditLog(options.audit ?? { path: DEFAULT_AUDIT_PATH });
-	const pipeline: PipelineDeps = {
-		repoRoot: process.cwd(),
-		sourceRoot: incomingDir,
-		...options.pipeline,
-	};
-	const queue = new UploadQueue({
-		incomingDir,
-		...(options.queueSnapshotPath !== undefined ? { snapshotPath: options.queueSnapshotPath } : {}),
-		...(options.queuePersist !== undefined ? { persist: options.queuePersist } : {}),
-		handlers: options.stageHandlers ?? buildStageHandlers({ audit, pipeline, incomingDir }),
-	});
-	const wiring: AdminWiring = {
-		queue,
-		audit,
-		pipeline,
-		incomingDir,
-		pump: createQueuePump(queue),
-	};
+	// 组装只此一处（与 dev 挂载模式共用）；options 里多余的 port/host/log 被忽略。
+	const admin = createAdminHandler(options);
 
-	const server = createServer((req, res) => {
-		try {
-			handleRequest(req, res, guard, security, wiring);
-		} catch {
-			// 兜底：任何未预期异常都归一为脱敏 500，绝不回显异常细节（可能含路径）。
-			if (!res.headersSent) {
-				sendError(res, 500, apiError('E_STATE', '服务内部错误。'));
-			} else {
-				res.end();
-			}
-		}
-	});
+	const server = createServer(admin);
 
 	return new Promise<AdminServer>((resolvePromise, rejectPromise) => {
 		server.once('error', rejectPromise);
 		// 崩溃恢复：读 .staging/queue.json 重建队列（非终态回 pending），
 		// 再监听端口——避免「端口已开但队列未恢复」的窗口。
-		void queue.restore().finally(() => {
+		void admin.queue.restore().finally(() => {
 			server.listen(port, host, () => {
 				const addressInfo = server.address();
 				const actualPort =
 					typeof addressInfo === 'object' && addressInfo !== null ? addressInfo.port : port;
-				for (const line of startupBanner(token, host, actualPort)) log(line);
+				for (const line of startupBanner(admin.token, host, actualPort)) log(line);
 				resolvePromise({
 					address: host,
 					port: actualPort,
-					token,
-					security,
-					queue,
-					audit,
+					token: admin.token,
+					security: admin.security,
+					queue: admin.queue,
+					audit: admin.audit,
 					server,
 					close: () =>
 						new Promise<void>((done) => {
