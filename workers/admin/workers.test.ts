@@ -82,6 +82,25 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
 	return {
 		SESSIONS: proxy.env.SESSIONS,
 		DB: proxy.env.DB,
+		// 防线 service binding 的测试桩：返回「零命中 + 恒等转换」的最小形状。
+		// 真防线的对等证据在 defense.test.py（字节对等）与 smoke.mjs（真 Worker 冒烟）。
+		DEFENSE: {
+			fetch: async () =>
+				new Response(
+					JSON.stringify({
+						allowed: true,
+						reason: 'test-stub',
+						findings: [],
+						count: 0,
+						text: '',
+						errors: [],
+						ok: true,
+					}),
+					{
+						headers: { 'content-type': 'application/json' },
+					},
+				),
+		},
 		ASSETS: { fetch: async () => new Response('', { status: 404 }) },
 		ADMIN_TOKEN: TOKEN,
 		...overrides,

@@ -300,6 +300,29 @@ class TestCliContract:
 # ===========================================================================
 
 
+class TestWorkerBundleParity:
+    """Worker 包内副本与 scripts/publish/ 源逐字节相同（M1b，TM-017 防漂移）。
+
+    Pyodide Worker 的「import 复用」落地形态是**构建时逐字节复制**（sync_sources.mjs）。
+    复制一旦与源漂移，Workers 上跑的就是另一份防线——这正是复用边界要防的事。
+    本测试在 Python 侧断言副本与源一致；两侧（CPython  pytest / Pyodide Worker）
+    跑同一份字节，判定对等才有地基。
+    """
+
+    # 进 Worker 包的模块（sync_sources.mjs 的 PY_MODULES + RULES，镜像列举）。
+    MODULES = ("policy.py", "scanner.py", "convert.py", "exif.py", "rules.json")
+
+    def test_副本与源逐字节相同(self) -> None:
+        bundle = REPO_ROOT / "workers" / "defense" / "publish"
+        source = REPO_ROOT / "scripts" / "publish"
+        for name in self.MODULES:
+            bundled = bundle / name
+            assert bundled.is_file(), f"Worker 包缺少 {name}（先跑 workers/defense 的 [build] 同步）"
+            assert bundled.read_bytes() == (source / name).read_bytes(), (
+                f"{name} 副本与源不一致：重跑 workers/defense/sync_sources.mjs"
+            )
+
+
 class TestReuseBoundary:
     """适配器必须是「递参数的」，不能是「第二份实现」。"""
 

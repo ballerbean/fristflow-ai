@@ -19,6 +19,12 @@ export const AUDIT_OPERATIONS = [
 	'rollback',
 	'vault.candidates',
 	'vault.import',
+	// M1b 内容管理。注意：Node 侧（tools/admin/server/audit.ts）持同一份
+	// 列表——它 import node:fs 故不能被本文件引用，两侧改动必须同步
+	// （audit.test.ts 与 workers.test.ts 各断言一半，防漂移）。
+	'content.read',
+	'content.update',
+	'content.delete',
 ] as const;
 
 export type AuditOperation = (typeof AUDIT_OPERATIONS)[number];

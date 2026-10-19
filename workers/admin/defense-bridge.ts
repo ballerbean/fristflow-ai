@@ -5,26 +5,18 @@
  * 全部收到本文件一个 `DefenseBridge` 后面；判定逻辑零重写。M1b 做 Pyodide 化时，
  * **只换这一个文件的 runner 实现**，其余代码不动。
  *
- *     ┌───────────────────────────────────────────────────────────┐
- *     │ M1b 替换点：createM1aPlaceholderRunner()                    │
- *     │   换成 Pyodide Python Worker 同进程 import                  │
- *     │   scripts/publish/{policy,scanner,convert,promote,sync}     │
- *     │   （docs/后端重构-D1架构-v2.md §6.1：真复用，同一份源码）      │
- *     └───────────────────────────────────────────────────────────┘
+ * M1b 已替换：createDefenseWorkerRunner(env.DEFENSE) 经 service binding 调
+ * workers/defense（Pyodide 同进程 import scripts/publish/ 源码，真复用）；
+ * candidates/normalize 在 Workers 侧显式禁用（vault 桥留 Node 环回模式）。
  *
- * 为什么 M1a 是占位（pass-through）：Workers 运行期没有 Python 子进程（workerd 无
- * child_process），防线的 Workers 落地按设计留到 M1b（Pyodide）。本卡只把「在哪调用」
- * 固定成一个 seam，并让六态队列/发布在本地 D1 上能联调通过。**占位放行 + 零命中 +
- * 恒等转换仅用于本地六态联调，不得用于生产**——生产部署前必须由 M1b 接入真防线，
- * 或回退到 `npm run admin`（Node 环回模式，保留完整的子进程真防线，§6.5 fallback）。
  *
  * 接口按 Workers 现实设计：scan/convert/policy 吃**数据**（text / frontMatter），
  * 不碰文件路径（Workers 无 fs；上传字节已在 D1 payload 里）。这与 Pyodide 同进程
- * import 的形态一致——届时把字节喂给 policy.decide / scanner.scan_text / convert.convert_text。
+ * import 的形态一致：字节喂给 policy.decide / scanner.scan_text / convert.convert_text。
  */
 
-import type { ApiError, ScanFinding } from '../../tools/admin/shared/types.ts';
-import { ERROR_CATEGORY_BY_CODE } from '../../tools/admin/shared/types.ts';
+import type { ScanFinding } from '../../tools/admin/shared/types.ts';
+import type { Fetcher } from './env.ts';
 
 /** defense.py 的五个步骤名（与 pipeline.ts 的 DefenseStep 对齐）。 */
 export type DefenseStep = 'policy' | 'scan' | 'convert' | 'candidates' | 'normalize';
@@ -48,15 +40,87 @@ export interface ConvertOutcome {
 	readonly ok: boolean;
 }
 
+/** EXIF 剥离结果（与 workers/defense 的 /images/strip 响应对齐）。 */
+export interface StripImageOutcome {
+	readonly bytesBase64: string;
+	readonly report: {
+		readonly had_gps: boolean;
+		readonly gps_tags_removed: number;
+		readonly gps_ifds_removed: number;
+	};
+}
+
+/** 图片剥离器（Workers 侧经 defense Worker 的 /images/strip，字节由调用方给）。 */
+export type ImageStripper = (name: string, bytesBase64: string) => Promise<StripImageOutcome>;
+
 /**
  * 防线 runner：执行一个步骤，返回未定型结果（形状由上层 typed wrapper 校验）。
- * M1a 注入占位 runner；M1b 注入 Pyodide runner。
+ * 生产注入 Pyodide Worker runner（见 createDefenseWorkerRunner）；测试注入替身。
  */
 export type DefenseRunner = (step: DefenseStep, payload: unknown) => Promise<unknown>;
 
-/** 由错误码构造脱敏 ApiError。 */
-function apiError(code: 'E_POLICY' | 'E_SCAN' | 'E_CONVERT', message: string): ApiError {
-	return { code, category: ERROR_CATEGORY_BY_CODE[code], message };
+/** defense Worker 的步骤路径（与 workers/defense/entry.py 的 STEPS 对齐）。 */
+const STEP_PATHS: Record<'policy' | 'scan' | 'convert', string> = {
+	policy: '/policy',
+	scan: '/scan',
+	convert: '/convert',
+};
+
+/** EXIF 剥离路径（bytesBase64 形态，与 entry.py 的 /images/strip 对齐）。 */
+const IMAGES_STRIP_PATH = '/images/strip';
+
+/** 防线步骤执行失败（对上层归一为脱敏 ApiError；详情只进审计）。 */
+export class DefenseUnavailableError extends Error {
+	constructor(step: string) {
+		super(`防线步骤 ${step} 执行失败。`);
+		this.name = 'DefenseUnavailableError';
+	}
+}
+
+/**
+ * **M1b 真防线 runner**：经 service binding 调 workers/defense（Pyodide Worker，
+ * 同进程 import scripts/publish/ 源码——判定逻辑零重写）。
+ *
+ * 形态对齐 entry.py：POST + JSON 体；步骤结果 200 在体里（含 allowed=false /
+ * findings 非空 / errors 非空——「判定拒绝」是正常结果不是 HTTP 错误）；4xx 是
+ * 入参非法（AdapterError 脱敏消息）；5xx/网络异常归一 DefenseUnavailableError。
+ *
+ * 为什么这是「import 复用」的 Workers 形态：跑的是同一份 Python 源码（[build]
+ * 步骤逐字节复制进 Worker 包，defense.test.py 的字节对等断言看守），不是 TS 重写。
+ */
+export function createDefenseWorkerRunner(defense: Fetcher): DefenseRunner {
+	return async (step, payload) => {
+		// 显式比较（而非 Set.has）：让 TS 把 step 收窄成 STEP_PATHS 的三个键。
+		if (step === 'candidates' || step === 'normalize') {
+			throw new Error(
+				`${step} 步骤在 Workers 侧禁用：vault 桥保留在 Node 环回模式（npm run admin）。`,
+			);
+		}
+		const path = STEP_PATHS[step];
+		if (path === undefined) {
+			throw new Error(`未知防线步骤：${step}`);
+		}
+		let response: Response;
+		try {
+			response = await defense.fetch(`http://defense.invalid${path}`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(payload),
+			});
+		} catch {
+			throw new DefenseUnavailableError(step);
+		}
+		if (!response.ok) {
+			// 4xx = 入参非法（消息已由 Python 侧脱敏，可上屏）；5xx = 防线内部失败（脱敏）。
+			if (response.status >= 400 && response.status < 500) {
+				const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+				const message = typeof body?.error === 'string' ? body.error : '防线入参非法。';
+				throw new Error(message);
+			}
+			throw new DefenseUnavailableError(step);
+		}
+		return response.json();
+	};
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -87,10 +151,20 @@ export interface DefenseBridge {
 	): Promise<ConvertOutcome>;
 	candidates(vaultRoot: string): Promise<unknown>;
 	normalize(payload: unknown): Promise<unknown>;
+	/** EXIF 剥离（上传/远程编辑的图片字节经 defense Worker 剥 GPS 后才可进 R2）。 */
+	stripImage(name: string, bytesBase64: string): Promise<StripImageOutcome>;
 }
 
 /** 用注入的 runner 组装防线桥（typed wrapper 只递参 + 校验形状 + 脱敏出口）。 */
-export function createDefenseBridge(runner: DefenseRunner): DefenseBridge {
+export function createDefenseBridge(
+	runner: DefenseRunner,
+	stripImage?: ImageStripper,
+): DefenseBridge {
+	const strip =
+		stripImage ??
+		((): Promise<StripImageOutcome> => {
+			throw new Error('EXIF 剥离器未注入（Workers 侧应注入 createImageStripper）。');
+		});
 	return {
 		async policy(source, frontMatter) {
 			const payload =
@@ -112,40 +186,32 @@ export function createDefenseBridge(runner: DefenseRunner): DefenseBridge {
 		async normalize(payload) {
 			return runner('normalize', payload);
 		},
+		stripImage: strip,
 	};
 }
 
-/**
- * **M1b 替换点**：M1a 的占位 runner。
- *
- * 放行 + 零命中 + 恒等转换——让六态队列与发布在本地 D1 上联调通过。
- * M1b 删掉本函数，换成 Pyodide 同进程 import scripts/publish 的 runner：
- *   - policy  → policy.decide(source, front_matter)
- *   - scan    → scanner.scan_text(text)（命中计数/脱敏 context 由 Python 侧产出）
- *   - convert → convert.convert_text(text, route_map, image_map)
- *   - candidates / normalize → 复用 promote / sync 的既有函数（见 defense.py）
- * 换完后，占位的「一律放行」消失，私有目录默认拦截、敏感命中整批中止的语义在
- * Workers 上与 CPython 对等（TM-017 的对等测试在 M1b 补）。
- */
-export function createM1aPlaceholderRunner(): DefenseRunner {
-	return async (step, payload) => {
-		switch (step) {
-			case 'policy':
-				return { allowed: true, reason: 'M1a 占位：防线未接入（M1b Pyodide 化后生效）' };
-			case 'scan':
-				return { findings: [], count: 0 };
-			case 'convert':
-				return {
-					text: isRecord(payload) && typeof payload.text === 'string' ? payload.text : '',
-					errors: [],
-					ok: true,
-				};
-			case 'candidates':
-				return { candidates: [] };
-			case 'normalize':
-				return { ok: false, kind: 'mapping', reason: 'M1a 占位：normalize 未接入（M1b）' };
-			default:
-				throw apiError('E_CONVERT', '未知防线步骤。').message;
+/** 组装 EXIF 剥离器（经 defense Worker 的 /images/strip；字节由调用方给）。 */
+export function createImageStripper(defense: Fetcher): ImageStripper {
+	return async (name, bytesBase64) => {
+		let response: Response;
+		try {
+			response = await defense.fetch(`http://defense.invalid${IMAGES_STRIP_PATH}`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ name, bytesBase64 }),
+			});
+		} catch {
+			throw new DefenseUnavailableError('images/strip');
 		}
+		if (!response.ok) {
+			if (response.status >= 400 && response.status < 500) {
+				const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+				const message = typeof body?.error === 'string' ? body.error : '图片剥离入参非法。';
+				throw new Error(message);
+			}
+			throw new DefenseUnavailableError('images/strip');
+		}
+		const value: unknown = await response.json();
+		return asShape<StripImageOutcome>(value, ['bytesBase64', 'report'], 'images/strip');
 	};
 }

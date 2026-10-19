@@ -53,12 +53,32 @@ export interface ExecutionContext {
 	passThroughOnException(): void;
 }
 
+/**
+ * service binding 的最小形态（M1b）：进程内 fetch，不过公网、不过 DNS/TLS。
+ * 真实 CF 的 Fetcher 与 getPlatformProxy 的产物都满足它（同 env.ts 的
+ * KVNamespace/D1Database 声明策略：结构化最小接口，不引 workers-types）。
+ */
+export interface Fetcher {
+	fetch(
+		input: string,
+		init?: { method?: string; body?: string; headers?: Record<string, string> },
+	): Promise<Response>;
+}
+
 /** Worker 运行期环境。 */
 export interface Env {
 	/** KV：会话/CSRF/限流/鉴权锁定。 */
 	readonly SESSIONS: KVNamespace;
 	/** D1：队列/审计/已发布内容。 */
 	readonly DB: D1Database;
+	/**
+	 * 防线 Python Worker 的 service binding（M1b）。
+	 *
+	 * 三层防线（policy/scanner/convert）与 EXIF 剥离的唯一 Workers 落点：
+	 * workers/defense 经 Pyodide 同进程 import scripts/publish/ 源码。
+	 * 绑定名 DEFENSE 见 workers/admin/wrangler.toml 的 [[services]]。
+	 */
+	readonly DEFENSE: Fetcher;
 	/** 静态资产（admin SPA）。 */
 	readonly ASSETS: AssetsFetcher;
 	/**

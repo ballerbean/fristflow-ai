@@ -21,7 +21,11 @@ import { RateLimiterKV } from './ratelimit.ts';
 import { SecurityGate, allowedOriginsOf, guardApi } from './security.ts';
 import { UploadQueue } from './queue.ts';
 import { AuditLog } from './audit.ts';
-import { createDefenseBridge, createM1aPlaceholderRunner } from './defense-bridge.ts';
+import {
+	createDefenseBridge,
+	createDefenseWorkerRunner,
+	createImageStripper,
+} from './defense-bridge.ts';
 import {
 	API_ROUTES,
 	LOGIN_PATH,
@@ -38,6 +42,9 @@ import {
 	handleQueueSnapshot,
 	handleRetry,
 	handleUpload,
+	handleContentImport,
+	handleContentList,
+	handleContentUpdate,
 	handleVaultCandidates,
 	handleVaultImport,
 	type Wiring,
@@ -78,7 +85,11 @@ function buildWiring(env: Env): Wiring {
 	});
 	const queue = new UploadQueue(env.DB, () => new Date(now()));
 	const audit = new AuditLog(env.DB, () => new Date(now()));
-	const bridge = createDefenseBridge(createM1aPlaceholderRunner());
+	// M1b：真防线（Pyodide Worker，同进程 import scripts/publish/ 源码）
+	const bridge = createDefenseBridge(
+		createDefenseWorkerRunner(env.DEFENSE),
+		createImageStripper(env.DEFENSE),
+	);
 	return { env, guard, security, queue, audit, bridge, token };
 }
 
@@ -155,8 +166,10 @@ export async function handleFetch(request: Request, env: Env, _ctx?: unknown): P
 
 		// —— 非 API：admin SPA 静态托管（Workers Assets）——
 		return serveAsset(request, env);
-	} catch {
-		// 兜底：任何未预期异常归一为脱敏 500，绝不回显细节（可能含路径）。
+	} catch (error) {
+		// 兜底：任何未预期异常归一为脱敏 500，**响应**绝不回显细节（可能含路径）；
+		// 服务端 console 留一份堆栈供运维排查（本地工具的日志即审计补充）。
+		console.error('[admin] 未预期异常:', error instanceof Error ? error.stack : String(error));
 		return sendError(500, apiError('E_STATE', '服务内部错误。'));
 	}
 }
@@ -176,6 +189,16 @@ function dispatchApi(
 	}
 	if (pathname === API_ROUTES.vaultImport && method === 'POST') {
 		return handleVaultImport(request, wiring);
+	}
+	// —— M1b：内容管理（已发布列表 + 远程编辑 + 导入禁用）——
+	if (pathname === API_ROUTES.contentList && method === 'GET') {
+		return handleContentList(wiring);
+	}
+	if (pathname === API_ROUTES.contentUpdate && method === 'POST') {
+		return handleContentUpdate(request, wiring);
+	}
+	if (pathname === API_ROUTES.contentImport && method === 'POST') {
+		return handleContentImport();
 	}
 	if (pathname === API_ROUTES.upload && method === 'POST') {
 		return handleUpload(request, wiring);

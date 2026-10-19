@@ -64,6 +64,23 @@ export const API_ROUTES = {
 	 * 入队≠发布：落盘 src/content/ 仍是 published 阶段的职责（铁律 7）。
 	 */
 	vaultImport: '/api/vault/import',
+	/**
+	 * 已发布内容列表（M1b）：D1 articles 的元数据投影（title/date/type/slug/
+	 * collection/公开状态），**不返正文**——与 vault 候选同纪律。
+	 */
+	contentList: '/api/content',
+	/**
+	 * 远程编辑已发布文章（M1b）：四闸重跑（policy → scanner → convert → schema）
+	 * 后单事务写 D1（articles + article_tags + revisions + audit）。
+	 * 保存≠绕过：私有来源/敏感命中/未放行 wikilink 一律拒绝。
+	 */
+	contentUpdate: '/api/content/update',
+	/**
+	 * 知识库导入（远程侧）：**恒禁用**——vault 桥保留在本机环回模式
+	 * （npm run admin 走 defense.py 子进程，Workers 无文件系统读不到 vault）。
+	 * 登记它是为了让「远程调导入」得到明确的 400 而不是 404。
+	 */
+	contentImport: '/api/content/import',
 } as const;
 
 /** 一条路由的完整契约描述。 */
@@ -154,6 +171,30 @@ export const API_ROUTE_TABLE: readonly ApiRouteDefinition[] = [
 		method: 'POST',
 		path: API_ROUTES.vaultImport,
 		summary: '从知识库入队：读正文 + frontmatter 归一 → 落 staging → 进既有六态队列',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'GET',
+		path: API_ROUTES.contentList,
+		summary: '已发布内容列表：D1 articles 元数据投影，不返正文',
+		requiresAuth: true,
+		requiresCsrf: false,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.contentUpdate,
+		summary: '远程编辑已发布文章：四闸重跑后单事务写 D1（含 revisions 与审计）',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.contentImport,
+		summary: '知识库导入（远程侧恒禁用：vault 桥仅本机环回模式可用）',
 		requiresAuth: true,
 		requiresCsrf: true,
 		successStatus: 200,

@@ -25,6 +25,7 @@ export default defineConfig(
 		'.staging/**',
 		'dist-staging/**',
 		'.wrangler/**',
+		'**/.wrangler/**',
 	]),
 
 	// 基线：JS 推荐规则 + 本仓库的通用约束。
@@ -80,6 +81,15 @@ export default defineConfig(
 		files: ['tools/admin/**/*.mjs', 'tools/admin/**/*.cjs'],
 		languageOptions: {
 			globals: { ...globals.node, ...globals.browser },
+		},
+	},
+
+	// Cloudflare Workers 的构建/冒烟脚本（workers/**\/*.mjs）：在 Node 里跑
+	// （sync_sources.mjs 的 [build] 步骤、smoke.mjs 的本机烟测），globals.node。
+	{
+		files: ['workers/**/*.mjs', 'workers/**/*.cjs'],
+		languageOptions: {
+			globals: globals.node,
 		},
 	},
 );

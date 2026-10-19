@@ -43,6 +43,11 @@ export const AUDIT_OPERATIONS = [
 	// （与 upload 同汇入六态队列，但来源不同，分开记便于对账）。
 	'vault.candidates',
 	'vault.import',
+	// M1b 内容管理（远程编辑）。Workers 侧（workers/admin/audit.ts）持同一份
+	// 列表（它 import node:fs 故不能被 Workers 引用），两侧改动必须同步。
+	'content.read',
+	'content.update',
+	'content.delete',
 ] as const;
 
 export type AuditOperation = (typeof AUDIT_OPERATIONS)[number];

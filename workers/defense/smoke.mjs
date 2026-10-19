@@ -32,7 +32,8 @@ function show(title, result) {
 }
 
 // 一张 1x1 的 PNG（合成字节，非真实图片）。
-const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
+const PNG_1X1 =
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
 
 const policyCases = [
 	['私有目录默认拒绝', { source: '7_项目/合成案例.md', frontMatter: {} }],

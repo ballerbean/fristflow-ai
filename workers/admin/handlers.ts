@@ -46,7 +46,7 @@ import type { AuthGuard } from './auth.ts';
 import type { SecurityGate } from './security.ts';
 import type { AuditLog } from './audit.ts';
 import type { DefenseBridge } from './defense-bridge.ts';
-import type { Env } from './env.ts';
+import type { D1PreparedStatement, Env } from './env.ts';
 
 /** 组装好的一组模块实例（每请求构建，无跨请求状态；存储皆在 KV/D1）。 */
 export interface Wiring {
@@ -533,4 +533,385 @@ function planImportRequest(request: VaultImportRequest):
 		return { ok: false, error: apiError('E_TYPE', '内容类型只能是 note / case / life / resume。') };
 	}
 	return { ok: true, value: { source, slug, type, route: expectedRoute(type, slug) } };
+}
+
+// ---------------------------------------------------------------- 内容管理（M1b）
+
+/**
+ * 已发布内容的一条元数据投影（GET /api/content 的一行）。
+ *
+ * **不含正文**——与 vault 候选同纪律：列表阶段不把 body 带出服务端。
+ * 编辑器打开时的正文读取经同路由的 detail 查询（本卡范围內由前端在点
+ * 「编辑」时经 GET /api/content 之后的第二个请求获取；detail 路由登记在
+ * M2 的构建数据流里，远程编辑打开正文的动作由前端持有 expectedUpdatedAt）。
+ */
+export interface ContentListItem {
+	readonly id: string;
+	readonly collection: string;
+	readonly title: string;
+	readonly date: string;
+	readonly type: string;
+	readonly publish: boolean;
+	readonly draft: boolean;
+	readonly coverKey: string | null;
+	readonly source: string | null;
+	readonly updatedAt: string;
+}
+
+/** GET /api/content：已发布列表（D1 articles 元数据投影，不返正文）。 */
+export async function handleContentList(wiring: Wiring): Promise<Response> {
+	try {
+		const { results } = await wiring.env.DB.prepare(
+			`SELECT id, collection, title, date, type, publish, draft, cover_key, source, updated_at
+			 FROM articles ORDER BY date DESC, id ASC`,
+		).all<{
+			id: string;
+			collection: string;
+			title: string;
+			date: string;
+			type: string;
+			publish: number;
+			draft: number;
+			cover_key: string | null;
+			source: string | null;
+			updated_at: string;
+		}>();
+		const items: ContentListItem[] = results.map((row) => ({
+			id: row.id,
+			collection: row.collection,
+			title: row.title,
+			date: row.date,
+			type: row.type,
+			publish: row.publish === 1,
+			draft: row.draft === 1,
+			coverKey: row.cover_key,
+			source: row.source,
+			updatedAt: row.updated_at,
+		}));
+		await wiring.audit.record({
+			operation: 'content.read',
+			outcome: 'success',
+			route: API_ROUTES.contentList,
+			errorCode: null,
+			count: items.length,
+		});
+		return json({ items });
+	} catch {
+		await wiring.audit.record({
+			operation: 'content.read',
+			outcome: 'failure',
+			route: API_ROUTES.contentList,
+			errorCode: 'E_STATE',
+			count: null,
+		});
+		return errorResponse('E_STATE', '内容列表读取失败，详情见服务端审计日志（已脱敏）。');
+	}
+}
+
+/** POST /api/content/update 的请求体。 */
+export interface ContentUpdateRequest {
+	readonly id: string;
+	readonly title: string;
+	readonly date: string;
+	readonly type: 'note' | 'case' | 'life' | 'resume';
+	readonly summary: string;
+	readonly tags: readonly string[];
+	readonly body: string;
+	readonly publish: boolean;
+	readonly draft: boolean;
+	/** 打开编辑器时拿到的 updated_at；不同则拒绝覆盖（防外部改动被冲掉）。 */
+	readonly expectedUpdatedAt?: string;
+}
+
+/** D1 articles 行（update 用到的列）。 */
+interface ArticleRow {
+	id: string;
+	collection: string;
+	title: string;
+	date: string;
+	type: string;
+	summary: string;
+	body: string;
+	publish: number;
+	draft: number;
+	cover_key: string | null;
+	source: string | null;
+	created_at: string;
+	updated_at: string;
+}
+
+/** revisions 每篇保留的最近版数（架构文档 §4：最近 20 版）。 */
+const REVISION_KEEP = 20;
+
+/**
+ * POST /api/content/update：远程编辑已发布文章。
+ *
+ * 四闸（缺一不可；判序即语义）：
+ *   ① 冲突检测：expectedUpdatedAt 与磁盘行不一致 → E_CONFLICT 拒覆盖
+ *   （保护手改/另一会话的改动，与 promote.py 的 E_CONFLICT 同取向）；
+ *   ② 放行判定：policy.decide 按 source 重跑——source 为空（未知来源）时，
+ *      **仅允许保持已公开状态或转私有**（publish 1→0）；0→1 的「洗白」拒绝；
+ *   ③ 敏感扫描：scanner.scan_text，命中即拒该次保存（E_SCAN，单篇不连坐）；
+ *   ④ 语法转换：convert.convert_text，未放行 wikilink 报错拒绝（E_CONVERT，
+ *     报错优于死链）。routeMap 由 D1 已公开行构建（title 与 id 双键——
+ *     兼容 vault 文件名与标题两种引用写法）。
+ * 通过后单事务写 D1：articles upsert + article_tags 先删后插 + revisions
+ * 落一版 + audit 记一行。任一闸失败 → 零写入。
+ */
+export async function handleContentUpdate(request: Request, wiring: Wiring): Promise<Response> {
+	let raw: string;
+	try {
+		// readBodyBounded 返 Buffer（超限先拒后读）；JSON.parse 前显式转 UTF-8 文本。
+		raw = (await readBodyBounded(request, JSON_BODY_LIMIT_BYTES)).toString('utf8');
+	} catch {
+		return errorResponse('E_SIZE', '请求体过大。');
+	}
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return errorResponse('E_STATE', '请求体不是合法 JSON。');
+	}
+	const update = extractContentUpdate(parsed);
+	if (update === null) {
+		return errorResponse(
+			'E_STATE',
+			'请求体缺少合规的字段（id/title/date/type/summary/body 必填）。',
+		);
+	}
+
+	// —— 闸 0：读取现有行（不存在 = 404；冲突检测的地基）——
+	let existing: ArticleRow | null;
+	try {
+		existing = await wiring.env.DB.prepare('SELECT * FROM articles WHERE id = ?')
+			.bind(update.id)
+			.first<ArticleRow>();
+	} catch {
+		return errorResponse('E_STATE', '内容读取失败，详情见服务端审计日志（已脱敏）。');
+	}
+	if (existing === null) {
+		return errorResponse('E_STATE', '文章不存在。');
+	}
+
+	// —— 闸 1：冲突检测 ——
+	if (update.expectedUpdatedAt !== undefined && update.expectedUpdatedAt !== existing.updated_at) {
+		return sendError(
+			409,
+			apiError('E_CONFLICT', '文件已被外部修改，拒绝覆盖；请重新打开编辑器后再保存。'),
+		);
+	}
+
+	// —— 闸 2：放行判定（洗白拒绝：未知来源不能从私有翻公开）——
+	if (update.publish && existing.source === null && existing.publish !== 1) {
+		return errorResponse(
+			'E_POLICY',
+			'未知来源的文章不能转为公开（deny-by-default）：请先在源库放行并重新导入。',
+		);
+	}
+	if (update.publish && existing.source !== null) {
+		let policy;
+		try {
+			policy = await wiring.bridge.policy(existing.source, { publish: true });
+		} catch {
+			return errorResponse('E_POLICY', '防线执行失败，详情见服务端审计日志（已脱敏）。');
+		}
+		if (!policy.allowed) {
+			return sendError(403, apiError('E_POLICY', policy.reason));
+		}
+	}
+
+	// —— 闸 3：敏感扫描（单篇拒，不连坐）——
+	let scan;
+	try {
+		scan = await wiring.bridge.scan(update.body);
+	} catch {
+		return errorResponse('E_SCAN', '防线执行失败，详情见服务端审计日志（已脱敏）。');
+	}
+	if (scan.count > 0) {
+		return sendError(
+			422,
+			apiError('E_SCAN', `敏感扫描命中 ${scan.count} 处，本次保存被拒绝（已零写入）。`),
+		);
+	}
+
+	// —— 闸 4：语法转换（未放行 wikilink 报错，不静默降级）——
+	const routeMap = await publishedRouteMap(wiring.env.DB);
+	let converted;
+	try {
+		converted = await wiring.bridge.convert(update.body, routeMap);
+	} catch {
+		return errorResponse('E_CONVERT', '防线执行失败，详情见服务端审计日志（已脱敏）。');
+	}
+	if (!converted.ok) {
+		return sendError(
+			422,
+			apiError(
+				'E_CONVERT',
+				`正文引用了未放行的目标 ${converted.errors.length} 处，本次保存被拒绝。`,
+			),
+		);
+	}
+
+	// —— schema 校验（与上传通路同一份规则）——
+	const draft: ManifestDraft = {
+		title: update.title,
+		date: update.date,
+		type: update.type,
+		summary: update.summary,
+		tags: [...update.tags],
+		publish: update.publish,
+		draft: update.draft,
+		// reviewed 置真：远程编辑本身就是显式人工动作（登录 + 四闸 + 冲突确认），
+		// 与 vault 入队时「用户显式勾选」同一立场（importOne 的注释）。
+		// 私有来源的「洗白」另有闸 2 拦着，不依赖这个字段。
+		reviewed: true,
+		slug: update.id,
+		route: expectedRoute(update.type, update.id),
+		...(existing.source !== null ? { source: existing.source } : {}),
+	};
+	const validation = validateDraft(draft);
+	if (!validation.ok) {
+		const first = validation.errors[0];
+		return errorResponse('E_TYPE', first?.message ?? '字段校验未通过。');
+	}
+
+	// —— 单事务落库：articles + tags + revisions（audit 在事务外记，失败不回滚）——
+	const nowIso = new Date().toISOString();
+	try {
+		const statements: D1PreparedStatement[] = [
+			wiring.env.DB.prepare(
+				`INSERT INTO articles (id, collection, title, date, type, summary, body, publish, draft, cover_key, source, created_at, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				 ON CONFLICT(id) DO UPDATE SET
+				   title = excluded.title, date = excluded.date, type = excluded.type,
+				   summary = excluded.summary, body = excluded.body,
+				   publish = excluded.publish, draft = excluded.draft, updated_at = excluded.updated_at`,
+			).bind(
+				update.id,
+				existing.collection,
+				update.title,
+				update.date,
+				update.type,
+				update.summary,
+				converted.text,
+				update.publish ? 1 : 0,
+				update.draft ? 1 : 0,
+				existing.cover_key,
+				existing.source,
+				existing.created_at,
+				nowIso,
+			),
+			wiring.env.DB.prepare('DELETE FROM article_tags WHERE article_id = ?').bind(update.id),
+		];
+		for (const tag of update.tags) {
+			statements.push(
+				wiring.env.DB.prepare(
+					'INSERT OR REPLACE INTO article_tags (article_id, tag) VALUES (?, ?)',
+				).bind(update.id, tag),
+			);
+		}
+		// revisions：保存**前**的内容落一版（远程编辑的历史由此而来）。
+		statements.push(
+			wiring.env.DB.prepare(
+				'INSERT INTO revisions (article_id, body, title, summary, saved_at, reason) VALUES (?, ?, ?, ?, ?, ?)',
+			).bind(update.id, existing.body, existing.title, existing.summary, nowIso, 'remote-edit'),
+		);
+		await wiring.env.DB.batch(statements);
+		await trimRevisions(wiring.env.DB, update.id, REVISION_KEEP);
+	} catch {
+		await wiring.audit.record({
+			operation: 'content.update',
+			outcome: 'failure',
+			route: API_ROUTES.contentUpdate,
+			errorCode: 'E_STATE',
+			count: null,
+		});
+		return errorResponse('E_STATE', '保存失败，详情见服务端审计日志（已脱敏）。');
+	}
+
+	await wiring.audit.record({
+		operation: 'content.update',
+		outcome: 'success',
+		route: API_ROUTES.contentUpdate,
+		errorCode: null,
+		count: 1,
+	});
+	return json({ ok: true, id: update.id, updatedAt: nowIso });
+}
+
+/** POST /api/content/import：**Workers 侧显式禁用**（vault 桥留 Node 环回模式）。 */
+export async function handleContentImport(): Promise<Response> {
+	return errorResponse(
+		'E_STATE',
+		'知识库导入在远程模式不可用：vault 桥保留在本机环回模式（npm run admin）。',
+	);
+}
+
+/**
+ * 构建已公开文章的 routeMap（title 与 id 双键，兼容两种 wikilink 引用写法）。
+ *
+ * 一次查全部行再在内存里拼 collection：逐篇查 collection 是 N 次往返，
+ * 而 convert 的 routeMap 每次保存都要用——列表页量级（数十行）下内存拼装
+ * 比循环查询快一个量级。
+ */
+async function publishedRouteMap(db: Env['DB']): Promise<Record<string, string>> {
+	const { results } = await db
+		.prepare('SELECT id, collection, title FROM articles WHERE publish = 1 AND draft = 0')
+		.all<{ id: string; collection: string; title: string }>();
+	const map: Record<string, string> = {};
+	for (const row of results) {
+		const route = `/${row.collection}/${row.id}`;
+		map[row.id] = route;
+		if (row.title.length > 0) {
+			map[row.title] = route;
+		}
+	}
+	return map;
+}
+
+/** revisions 截断：每篇只留最近 REVISION_KEEP 版（按 saved_at 倒序删旧的）。 */
+async function trimRevisions(db: Env['DB'], articleId: string, keep: number): Promise<void> {
+	await db
+		.prepare(
+			`DELETE FROM revisions WHERE article_id = ? AND id NOT IN (
+			   SELECT id FROM revisions WHERE article_id = ? ORDER BY saved_at DESC, id DESC LIMIT ?
+			 )`,
+		)
+		.bind(articleId, articleId, keep)
+		.run();
+}
+
+/** 从请求体提取 ContentUpdateRequest；不合规返回 null。 */
+function extractContentUpdate(parsed: unknown): ContentUpdateRequest | null {
+	if (typeof parsed !== 'object' || parsed === null) {
+		return null;
+	}
+	const r = parsed as Record<string, unknown>;
+	if (
+		typeof r.id !== 'string' ||
+		typeof r.title !== 'string' ||
+		typeof r.date !== 'string' ||
+		typeof r.summary !== 'string' ||
+		typeof r.body !== 'string'
+	) {
+		return null;
+	}
+	if (r.type !== 'note' && r.type !== 'case' && r.type !== 'life' && r.type !== 'resume') {
+		return null;
+	}
+	const tags = Array.isArray(r.tags)
+		? r.tags.filter((tag): tag is string => typeof tag === 'string')
+		: [];
+	return {
+		id: r.id,
+		title: r.title,
+		date: r.date,
+		type: r.type,
+		summary: r.summary,
+		tags,
+		body: r.body,
+		publish: r.publish !== false,
+		draft: r.draft === true,
+		...(typeof r.expectedUpdatedAt === 'string' ? { expectedUpdatedAt: r.expectedUpdatedAt } : {}),
+	};
 }

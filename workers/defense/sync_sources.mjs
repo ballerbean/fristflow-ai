@@ -67,6 +67,8 @@ for (const name of FILES) {
 		process.exit(1);
 	}
 	copied += 1;
-	console.log(`[defense:sync] ${name} → publish/${name}（${statSync(target).size} 字节，逐字节一致）`);
+	console.log(
+		`[defense:sync] ${name} → publish/${name}（${statSync(target).size} 字节，逐字节一致）`,
+	);
 }
 console.log(`[defense:sync] 完成：复制 ${copied} 个、未变 ${unchanged} 个（源：scripts/publish/）`);
