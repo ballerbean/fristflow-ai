@@ -9,10 +9,18 @@
 // 生产构建零引用：astro.config.mjs 与 src/pages/ 均不含本目录，
 // 验收方式见 .kanban/A04.md 的验收命令。
 
-import { createRouter, EDITOR_ROUTE, LOGIN_ROUTE, QUEUE_ROUTE, type Router } from './router';
+import {
+	createRouter,
+	EDITOR_ROUTE,
+	LOGIN_ROUTE,
+	QUEUE_ROUTE,
+	VAULT_ROUTE,
+	type Router,
+} from './router';
 import { renderLogin } from './LoginView';
 import { renderQueue } from './QueueView';
 import { renderEditor } from './EditorView';
+import { renderVault } from './VaultView';
 
 const root = document.getElementById('app');
 if (root === null) {
@@ -23,6 +31,8 @@ const router: Router = createRouter(root, [
 	{ path: LOGIN_ROUTE, authed: false, render: renderLogin },
 	{ path: QUEUE_ROUTE, authed: true, render: renderQueue },
 	{ path: EDITOR_ROUTE, authed: true, render: renderEditor },
+	// B2：从知识库导入（候选列表 + 勾选入队）。
+	{ path: VAULT_ROUTE, authed: true, render: renderVault },
 ]);
 
 router.start();

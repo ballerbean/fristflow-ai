@@ -31,7 +31,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-/** 审计操作类型：登录 / 上传 / 校验 / 扫描 / 发布 / 撤回。取值封闭。 */
+/** 审计操作类型：登录 / 上传 / 校验 / 扫描 / 发布 / 撤回 / 知识库导入（B2）。取值封闭。 */
 export const AUDIT_OPERATIONS = [
 	'login',
 	'upload',
@@ -39,6 +39,10 @@ export const AUDIT_OPERATIONS = [
 	'scan',
 	'publish',
 	'rollback',
+	// B2「从知识库导入」： candidates 只读候选列表（元数据）；import 是入队动作
+	// （与 upload 同汇入六态队列，但来源不同，分开记便于对账）。
+	'vault.candidates',
+	'vault.import',
 ] as const;
 
 export type AuditOperation = (typeof AUDIT_OPERATIONS)[number];

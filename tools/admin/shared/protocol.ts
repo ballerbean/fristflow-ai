@@ -10,7 +10,15 @@
  * 设计依据：docs/admin-架构设计.md §4.2 上传队列、§4.3 进度反馈、§7 数据流。
  */
 
-import { MAX_FILES_PER_REQUEST, type ApiError, type QueueState, type UploadTask } from './types.ts';
+import {
+	MAX_FILES_PER_REQUEST,
+	type ApiError,
+	type QueueState,
+	type UploadTask,
+	type VaultCandidate,
+	type VaultImportRejection,
+	type VaultImportRequest,
+} from './types.ts';
 
 // ============================================================================
 // 一、路由常量与路由清单
@@ -45,6 +53,17 @@ export const API_ROUTES = {
 	 * 返回 HTML 片段。这是 web → src 唯一合法例外（§2.4）的执行点。
 	 */
 	preview: '/api/preview',
+	/**
+	 * 知识库公开候选列表（B2）：只返元数据（路径/标题/日期/判定原因），
+	 * **不返正文**——列表阶段不读 vault 正文，私有内容连内存都不进。
+	 */
+	vaultCandidates: '/api/vault/candidates',
+	/**
+	 * 从知识库入队（B2）：勾选候选 → 服务端读正文 + frontmatter 归一
+	 * （按 B1 promote.py 的映射表）→ 落 `.staging/incoming/` → 进既有六态队列。
+	 * 入队≠发布：落盘 src/content/ 仍是 published 阶段的职责（铁律 7）。
+	 */
+	vaultImport: '/api/vault/import',
 } as const;
 
 /** 一条路由的完整契约描述。 */
@@ -63,7 +82,7 @@ export interface ApiRouteDefinition {
 }
 
 /**
- * API 路由清单（5 条）。这是 admin 的全部对外接口，新增路由必须在此登记，
+ * API 路由清单（9 条）。这是 admin 的全部对外接口，新增路由必须在此登记，
  * 否则 A06 的中间件链与 A13 的文档会漏掉它。
  */
 export const API_ROUTE_TABLE: readonly ApiRouteDefinition[] = [
@@ -119,6 +138,22 @@ export const API_ROUTE_TABLE: readonly ApiRouteDefinition[] = [
 		method: 'POST',
 		path: API_ROUTES.preview,
 		summary: '卡片预览：服务端渲染真实 ContentCard.astro，返回 HTML 片段',
+		requiresAuth: true,
+		requiresCsrf: true,
+		successStatus: 200,
+	},
+	{
+		method: 'GET',
+		path: API_ROUTES.vaultCandidates,
+		summary: '知识库公开候选列表：只返放行判定的元数据，不返正文',
+		requiresAuth: true,
+		requiresCsrf: false,
+		successStatus: 200,
+	},
+	{
+		method: 'POST',
+		path: API_ROUTES.vaultImport,
+		summary: '从知识库入队：读正文 + frontmatter 归一 → 落 staging → 进既有六态队列',
 		requiresAuth: true,
 		requiresCsrf: true,
 		successStatus: 200,
@@ -216,6 +251,26 @@ export interface PublishResponseBody {
 	readonly published: readonly string[];
 	/** 落盘失败的项，逐项给出脱敏原因。 */
 	readonly failed: readonly PublishFailure[];
+}
+
+/** `GET /api/vault/candidates` 的响应体（200）。 */
+export interface VaultCandidatesResponseBody {
+	/** 放行候选（只含元数据）；顺序即服务端扫描顺序（按路径排序）。 */
+	readonly candidates: readonly VaultCandidate[];
+}
+
+/** `POST /api/vault/import` 的请求体。 */
+export interface VaultImportRequestBody {
+	/** 待入队的候选（勾选行 + slug）；单次上限与上传一致（MAX_FILES_PER_REQUEST）。 */
+	readonly items: readonly VaultImportRequest[];
+}
+
+/** `POST /api/vault/import` 的响应体（200）。 */
+export interface VaultImportResponseBody {
+	/** 已入队的队列项（正文 + 它引用的图片，stage 为 pending）。 */
+	readonly accepted: readonly UploadTask[];
+	/** 被拒的候选，逐条给出脱敏原因（放行判定失败、slug 非法、字段映射失败等）。 */
+	readonly rejected: readonly VaultImportRejection[];
 }
 
 /** 单个发布失败项的原因。 */

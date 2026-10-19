@@ -312,6 +312,8 @@ function minimalWiring(): AdminWiring {
 		pipeline: { repoRoot: process.cwd(), sourceRoot: incomingDir },
 		queue,
 		pump: () => undefined,
+		// B2：vault 功能未配置（与 ADMIN_VAULT_ROOT 缺省的生产形态一致）。
+		vault: null,
 	};
 }
 

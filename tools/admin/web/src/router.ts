@@ -35,6 +35,9 @@ export const QUEUE_ROUTE = '/queue';
 /** frontmatter 编辑器路由（A11 交付）。 */
 export const EDITOR_ROUTE = '/editor';
 
+/** 知识库导入路由（B2 交付）。 */
+export const VAULT_ROUTE = '/vault';
+
 function normalizeHash(): string {
 	const raw = window.location.hash.replace(/^#/, '');
 	if (raw.length === 0) {

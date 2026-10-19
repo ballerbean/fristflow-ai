@@ -58,6 +58,7 @@ import {
 	type ManifestDraft,
 	type Stage,
 	type UploadTask,
+	type VaultImportRequest,
 } from '../shared/types.ts';
 import { AuditLog, type AuditLogOptions } from './audit.ts';
 import { AuthGuard, generateToken, isLoopbackAddress } from './auth.ts';
@@ -93,6 +94,14 @@ import {
 } from './upload.ts';
 import { ValidationError, checkExtension, validateStoredFile } from './validate.ts';
 import { normalizeDraft, validateDraft } from '../shared/frontmatter.ts';
+import {
+	importCandidates,
+	listCandidates,
+	resolveVaultRoot,
+	VaultInputError,
+	VaultNotConfiguredError,
+	type VaultDeps,
+} from './vault.ts';
 
 /** 登录握手路径。A04 的 auth-client.ts 的 LOGIN_PATH 与此一致。 */
 export const LOGIN_PATH = '/api/login';
@@ -105,6 +114,12 @@ export const PREVIEW_PATH = API_ROUTES.preview;
 
 /** 上传路径（A05）。 */
 export const UPLOAD_PATH = API_ROUTES.upload;
+
+/** 知识库候选列表路径（B2）。 */
+export const VAULT_CANDIDATES_PATH = API_ROUTES.vaultCandidates;
+
+/** 知识库入队路径（B2）。 */
+export const VAULT_IMPORT_PATH = API_ROUTES.vaultImport;
 
 /** 队列快照路径（A07）。 */
 export const QUEUE_PATH = API_ROUTES.queue;
@@ -200,6 +215,11 @@ export interface AdminWiring {
 	readonly incomingDir: string;
 	/** 后台推进队列（幂等；处理至多 concurrency 个/轮，直到无 pending）。 */
 	readonly pump: () => void;
+	/**
+	 * 知识库导入依赖（B2）；`ADMIN_VAULT_ROOT` 未配置时为 null——
+	 * 此时两条 vault 路由返回「功能未配置」，而不是猜一个路径静默工作。
+	 */
+	readonly vault: VaultDeps | null;
 }
 
 /**
@@ -837,6 +857,138 @@ async function handlePreviewRoute(req: IncomingMessage, res: ServerResponse): Pr
 	sendJson(res, 200, { html: result.html, error: result.error });
 }
 
+/**
+ * GET /api/vault/candidates：知识库公开候选列表（B2）。
+ *
+ * 只返元数据（source/title/date/reason）——契约见 shared/types.ts 的
+ * VaultCandidate：列表阶段不读 vault 正文，私有内容连内存都不进。
+ * `ADMIN_VAULT_ROOT` 未配置 → 501「功能未配置」（不猜路径）。
+ */
+function handleVaultCandidatesRoute(res: ServerResponse, wiring: AdminWiring): void {
+	void (async () => {
+		if (wiring.vault === null) {
+			sendError(res, 501, apiError('E_STATE', new VaultNotConfiguredError().message));
+			return;
+		}
+		try {
+			const candidates = await listCandidates(wiring.vault);
+			sendJson(res, 200, { candidates });
+		} catch {
+			// 防线起不来/返回结构不符契约：脱敏 500，详情只进服务端审计日志。
+			wiring.audit.record({
+				operation: 'vault.candidates',
+				outcome: 'failure',
+				route: VAULT_CANDIDATES_PATH,
+				errorCode: 'E_CONVERT',
+				count: null,
+			});
+			sendError(res, 500, apiError('E_CONVERT', '防线执行失败，详情见服务端审计日志（已脱敏）。'));
+			return;
+		}
+		// 只读列表也记一条：操作可观测；只记路由，不记候选路径清单。
+		wiring.audit.record({
+			operation: 'vault.candidates',
+			outcome: 'success',
+			route: VAULT_CANDIDATES_PATH,
+			errorCode: null,
+			count: null,
+		});
+	})();
+}
+
+/**
+ * POST /api/vault/import：从知识库入队（B2）。
+ *
+ * 逐篇失败不连坐（与 /api/upload 的 rejected 语义一致）：响应恒为 200，
+ * accepted/rejected 分区。「整批中止」属于 scanning 命中与 publish 预检，
+ * 那条语义在 queue.ts 与 publish.ts 里，本路由不碰它。
+ */
+function handleVaultImportRoute(
+	req: IncomingMessage,
+	res: ServerResponse,
+	wiring: AdminWiring,
+): void {
+	void (async () => {
+		if (wiring.vault === null) {
+			sendError(res, 501, apiError('E_STATE', new VaultNotConfiguredError().message));
+			return;
+		}
+		let raw: string;
+		try {
+			raw = await readBody(req, JSON_BODY_LIMIT_BYTES);
+		} catch {
+			sendError(res, 413, apiError('E_SIZE', '请求体过大。'));
+			return;
+		}
+		let parsed: unknown;
+		try {
+			parsed = JSON.parse(raw);
+		} catch {
+			sendError(res, 400, apiError('E_STATE', '请求体不是合法 JSON。'));
+			return;
+		}
+		const requests = extractImportRequests(parsed);
+		if (requests === null) {
+			sendError(res, 400, apiError('E_STATE', '请求体缺少合规的 requests 数组。'));
+			return;
+		}
+		let outcome;
+		try {
+			outcome = await importCandidates(wiring.vault, requests);
+		} catch (error) {
+			if (error instanceof VaultInputError) {
+				sendError(res, 400, apiError('E_STATE', error.message));
+				return;
+			}
+			sendError(res, 500, apiError('E_CONVERT', '防线执行失败，详情见服务端审计日志（已脱敏）。'));
+			return;
+		}
+		// 入队成功即推进队列（与上传通路同一动作）；推进失败不阻断响应，
+		// 失败项已由状态机标 failed，快照可观测。
+		wiring.pump();
+		wiring.audit.record({
+			operation: 'vault.import',
+			outcome: 'success',
+			route: VAULT_IMPORT_PATH,
+			errorCode: null,
+			count: outcome.accepted.length + outcome.rejected.length,
+		});
+		sendJson(res, 200, { accepted: outcome.accepted, rejected: outcome.rejected });
+	})();
+}
+
+/** 从请求体取出 requests 数组（逐项只认 source/slug/type 三个键）。 */
+function extractImportRequests(parsed: unknown): readonly VaultImportRequest[] | null {
+	if (typeof parsed !== 'object' || parsed === null) {
+		return null;
+	}
+	const requests = (parsed as { requests?: unknown }).requests;
+	if (!Array.isArray(requests) || requests.length === 0) {
+		return null;
+	}
+	const items: VaultImportRequest[] = [];
+	for (const entry of requests) {
+		if (typeof entry !== 'object' || entry === null) {
+			return null;
+		}
+		const record = entry as { source?: unknown; slug?: unknown; type?: unknown };
+		if (typeof record.source !== 'string' || typeof record.slug !== 'string') {
+			return null;
+		}
+		items.push({
+			source: record.source,
+			slug: record.slug,
+			...(record.type === 'note' ||
+			record.type === 'case' ||
+			record.type === 'life' ||
+			record.type === 'resume'
+				? { type: record.type }
+				: {}),
+		});
+	}
+	return items;
+}
+
 /** 从预览请求体提取 draft；不合规返回 null。 */
 function extractPreviewDraft(parsed: unknown): ManifestDraftLike | null {
 	if (typeof parsed !== 'object' || parsed === null) {
@@ -1032,6 +1184,15 @@ export function handleRequest(
 				sendJson(res, 200, { state: wiring.queue.snapshot() });
 				return;
 			}
+			// —— B2：知识库导入两条路由（候选列表只读；入队走既有队列）——
+			if (pathname === VAULT_CANDIDATES_PATH && method === 'GET') {
+				handleVaultCandidatesRoute(res, wiring);
+				return;
+			}
+			if (pathname === VAULT_IMPORT_PATH && method === 'POST') {
+				handleVaultImportRoute(req, res, wiring);
+				return;
+			}
 			if (pathname === UPLOAD_PATH && method === 'POST') {
 				void handleUploadRoute(req, res, wiring);
 				return;
@@ -1120,6 +1281,26 @@ export interface AdminHandlerOptions extends Omit<AdminServerOptions, 'port' | '
 }
 
 /**
+ * 组装 vault 导入依赖（B2）；`ADMIN_VAULT_ROOT` 缺省返回 null。
+ *
+ * 与 guard/security/wiring 一样只在 createAdminHandler 里组装一份，
+ * 独立模式与 dev 挂载模式共用。env 可注入（测试与未来的多库场景），
+ * 缺省读 process.env——**路径本身不进任何日志**。
+ */
+function buildVaultDeps(
+	pipeline: PipelineDeps,
+	incomingDir: string,
+	queue: UploadQueue,
+	env: Readonly<Record<string, string | undefined>> = process.env,
+): VaultDeps | null {
+	const vaultRoot = resolveVaultRoot(env);
+	if (vaultRoot === null) {
+		return null;
+	}
+	return { ...pipeline, vaultRoot, incomingDir, queue };
+}
+
+/**
  * 组装一个**可挂载**的 admin 请求处理器（admin 融入主程序的挂载点）。
  *
  * 设计依据：docs/admin融入主程序与数据填充方案.md 方案 A1。
@@ -1168,6 +1349,10 @@ export function createAdminHandler(options: AdminHandlerOptions = {}): AdminHand
 		pipeline,
 		incomingDir,
 		pump: createQueuePump(queue),
+		// B2：vault 根来自环境变量 ADMIN_VAULT_ROOT（仅本机）。缺省时两条 vault
+		// 路由返回「功能未配置」——不猜路径，写死的「看起来像主库」的默认值会让
+		// 功能在错误的库上静默工作，那是私有内容意外泄露最可能的入口。
+		vault: buildVaultDeps(pipeline, incomingDir, queue),
 	};
 
 	const handle = (req: IncomingMessage, res: ServerResponse): void => {

@@ -81,6 +81,23 @@ admin 本地服务已启动（仅环回可达）
 
 ---
 
+## 1.5 从知识库导入（B2）
+
+日常新增不必再从 Obsidian 手工导出文件——admin 可以直接读知识库的公开候选：
+
+```bash
+# 启动前设置知识库根（仅本机；不设则「从知识库导入」不可用，admin 不会猜路径）
+export ADMIN_VAULT_ROOT="C:/Obsidian_知识库"    # git-bash
+npm run dev
+```
+
+- 队列页点「**从知识库导入**」→ 候选列表（只含放行判定的**元数据**：标题/来源/日期，列表阶段不读正文）
+- 哪些目录能出候选由 `scripts/publish/policy.py` 的目录默认值表决定（`2_Wiki/概念/个人成长/`、`10_Skill/` 为公开候选；其余默认私有，front matter 显式 `publish: false` 否决）——**私有目录的笔记不会出现在列表里**
+- 勾选 + 填 slug → 入队。入队时服务端**重跑一次放行判定**（不信任几分钟前拉的列表），随后走与上传完全相同的六态队列（validating → scanning → converting → ready → published）
+- 工作/项目内容（`SAP知识/`、`项目运维/`、`7_项目/`）要发，仍需在**源文件** front matter 显式 `publish: true` 逐篇人工放行
+
+---
+
 ## 2. 一次完整发布长什么样
 
 ```

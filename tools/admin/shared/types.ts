@@ -440,3 +440,48 @@ export function createEmptyManifestDraft(): ManifestDraft {
 		source: '',
 	};
 }
+
+// ============================================================================
+// 七、知识库候选（B2：vault → admin 的导入源）
+// ============================================================================
+
+/**
+ * 一个知识库公开候选（`GET /api/vault/candidates` 的一行）。
+ *
+ * **只含元数据，绝不含正文**——这不是「省略了些字段」，而是契约保证：
+ * 列表阶段不读 vault 正文（私有内容连内存都不进），因此本类型**没有**
+ * body / summary / text / markdown 之类的字段，服务端也无法通过「多返一个字段」
+ * 把正文送到前端（前端只认这四个键，见 web/src/VaultView.ts 的投影函数）。
+ *
+ * 标题取 front matter 的 `title` 元数据或文件名主干；正文 H1 → title 的归一
+ * 发生在**入队时**（彼时该篇已再次通过放行判定），与 B1 的 promote.py 同一套映射。
+ *
+ * 镜像关系：`source` 能否成为候选由 scripts/publish/policy.py 的目录默认值表
+ * 决定（唯一真相源，`DEFAULT_PUBLIC_PREFIXES`）；本类型不复制那张表。
+ */
+export interface VaultCandidate {
+	/** 知识库相对路径（POSIX 分隔），如 `10_Skill/示例笔记.md`；放行判定的依据。 */
+	readonly source: string;
+	/** 候选标题（元数据）：front matter `title` 或文件名主干。 */
+	readonly title: string;
+	/** 发布日期 `YYYY-MM-DD`（来自 front matter `created` 的日期部分）；取不到为空串。 */
+	readonly date: string;
+	/** 放行判定的可读原因（来自 policy.decide，不含正文）。 */
+	readonly reason: string;
+}
+
+/** `POST /api/vault/import` 的一个入队请求（勾选一行 + 填 slug）。 */
+export interface VaultImportRequest {
+	/** 候选的知识库相对路径；服务端会**再判一次**放行，不信任前端传来的列表。 */
+	readonly source: string;
+	/** 条目 slug：同时决定落盘文件名与路由末段，规则见 frontmatter.ts 的 SLUG_PATTERN。 */
+	readonly slug: string;
+	/** 内容类型；缺省 `note`（两个公开候选目录都是学习记录 → notes 集合）。 */
+	readonly type?: ContentType;
+}
+
+/** 一个被拒的入队请求。`error` 是脱敏 ApiError，绝不含正文。 */
+export interface VaultImportRejection {
+	readonly source: string;
+	readonly error: ApiError;
+}

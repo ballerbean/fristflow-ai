@@ -34,7 +34,7 @@
 import { el } from './dom.ts';
 import { isError, type ApiError } from './api-error.ts';
 import { logout } from './auth-client.ts';
-import { navigate, LOGIN_ROUTE } from './router.ts';
+import { navigate, LOGIN_ROUTE, VAULT_ROUTE } from './router.ts';
 import type { RouteContext } from './view.ts';
 import { createQueueClient, QUEUE_POLL_INTERVAL_MS, type QueueClient } from './queue-client.ts';
 import {
@@ -134,6 +134,14 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 		navigate(LOGIN_ROUTE);
 	});
 
+	// B2：去「从知识库导入」的入口。用链接而非按钮——它是导航，不是动作；
+	// 且 hash 路由下 <a href="#/vault"> 无需 JS 即可工作。
+	const vaultLink = el('a', {
+		class: 'admin-button',
+		attrs: { href: `#${VAULT_ROUTE}` },
+		text: '从知识库导入',
+	});
+
 	root.replaceChildren(
 		el('div', { class: 'queue' }, [
 			el('header', { class: 'queue-header' }, [
@@ -142,6 +150,7 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 					class: 'queue-header__lede',
 					text: '文件先进入本地临时区，经校验、敏感扫描与转换后才可发布。服务端是队列的唯一真相源，本页只展示快照。',
 				}),
+				el('nav', { class: 'queue-header__nav', attrs: { 'aria-label': '入口' } }, [vaultLink]),
 			]),
 			dropZone,
 			errorBox,

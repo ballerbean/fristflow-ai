@@ -171,11 +171,14 @@ describe('A09 复用边界（§6.1 铁律）', () => {
 		assert.match(source, /^import policy\b/m);
 		assert.match(source, /^import scanner\b/m);
 		assert.match(source, /^import sync\b/m);
-		// 没有第二份实现：不出现目录默认值表、不出现正则规则、不出现 wikilink 解析。
+		// 没有第二份实现：不出现目录默认值表的**定义**、不出现正则规则、不出现 wikilink 解析。
+		// 断言形态与上面 TS 侧孪生测试一致（`\s*[:=]` 只拦赋值定义）：
+		// 注释/docstring 里**提及** `policy.DEFAULT_PUBLIC_PREFIXES`（qualified 引用，
+		// 说明复用来源）不是第二份实现，允许出现；`DEFAULT_PUBLIC_PREFIXES = (...)` 才是。
 		assert.doesNotMatch(
 			source,
-			/DEFAULT_(PRIVATE|PUBLIC)_PREFIXES/,
-			'Python 适配层出现目录默认值表',
+			/DEFAULT_(PRIVATE|PUBLIC)_PREFIXES\s*[:=]/,
+			'Python 适配层出现目录默认值表的定义',
 		);
 		assert.doesNotMatch(source, /re\.compile/, 'Python 适配层自己编译正则（= 复制扫描逻辑）');
 		assert.doesNotMatch(source, /WIKILINK_PATTERN/, 'Python 适配层自己解析 wikilink');

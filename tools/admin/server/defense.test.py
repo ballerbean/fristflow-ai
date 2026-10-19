@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -308,10 +309,22 @@ class TestReuseBoundary:
             assert f"import {module}" in source, f"适配器应 import 既有模块 {module}"
 
     def test_不含目录默认值表(self) -> None:
-        """目录默认值表是 policy.py 的职责；出现在这里就是第二份实现。"""
+        """目录默认值表是 policy.py 的职责；出现在这里就是第二份实现。
+
+        判「定义」与「直接 import 名字」，放行 qualified 提及：
+        docstring 里写 `policy.DEFAULT_PUBLIC_PREFIXES`（说明复用来源）
+        不是第二份实现，`DEFAULT_PUBLIC_PREFIXES = (...)` 或
+        `from policy import DEFAULT_PUBLIC_PREFIXES` 才是。与 TS 侧
+        pipeline.test.ts 的孪生断言同一语义（只拦 `\\s*[:=]` 定义形态）。
+        """
         source = ADAPTER.read_text(encoding="utf-8")
-        assert "DEFAULT_PRIVATE_PREFIXES" not in source
-        assert "DEFAULT_PUBLIC_PREFIXES" not in source
+        for name in ("DEFAULT_PRIVATE_PREFIXES", "DEFAULT_PUBLIC_PREFIXES"):
+            # ① 定义形态：NAME = (...）或 NAME: ...（行首，容忍缩进）
+            assert not re.search(rf"^\s*{name}\s*[:=]", source, re.MULTILINE), f"适配器出现了 {name} 的定义"
+            # ② 直接 import 名字（qualified 的 policy.NAME 引用放行）
+            assert not re.search(rf"^\s*(from policy import|import)\s+.*\b{name}\b", source, re.MULTILINE), (
+                f"适配器直接 import 了 {name}"
+            )
 
     def test_不自己编译正则(self) -> None:
         """规则集是 rules.json + scanner.py 的职责。"""
@@ -328,6 +341,127 @@ class TestReuseBoundary:
         """front matter 解析必须复用 sync 的那一份，避免两处语义漂移。"""
         source = ADAPTER.read_text(encoding="utf-8")
         assert "sync._parse_front_matter" in source
+
+
+# ===========================================================================
+# 五·五、B2 新增步骤：candidates（只返元数据）与 normalize（字段映射）
+# ===========================================================================
+
+# B1 的合成 vault  fixture（tests/fixtures/promote/vault，全合成数据）。
+FIXTURE_VAULT = REPO_ROOT / "tests" / "fixtures" / "promote" / "vault"
+
+
+class TestCandidatesStep:
+    """candidates 步骤：扫公开候选目录，只返放行判定的元数据。"""
+
+    def test_只含放行候选的元数据(self) -> None:
+        code, payload, _stderr = run_adapter("candidates", {"vaultRoot": str(FIXTURE_VAULT)})
+        assert code == 0
+        assert payload is not None
+        candidates = payload.get("candidates")
+        assert isinstance(candidates, list)
+        sources = sorted(str(item.get("source")) for item in candidates)
+        # 两个公开候选目录下的三篇；私有目录与否决篇不出现。
+        assert sources == [
+            "10_Skill/示例学习笔记B.md",
+            "10_Skill/示例敏感笔记.md",
+            "2_Wiki/概念/个人成长/示例学习笔记A.md",
+        ]
+
+    def test_候选只有元数据没有正文(self) -> None:
+        code, payload, _stderr = run_adapter("candidates", {"vaultRoot": str(FIXTURE_VAULT)})
+        assert code == 0
+        assert payload is not None
+        for item in payload["candidates"]:
+            assert set(item.keys()) == {"source", "title", "date", "reason"}
+            # 契约里没有 body/summary/text 之类字段，服务端无法多返正文。
+            assert "body" not in item and "summary" not in item and "text" not in item
+
+    def test_缺_vault_root_报错(self) -> None:
+        code, _payload, stderr = run_adapter("candidates", {})
+        assert code == 1
+        assert "vaultRoot" in stderr
+
+    def test_vault_root_不存在_报错(self, tmp_path: Path) -> None:
+        code, _payload, stderr = run_adapter("candidates", {"vaultRoot": str(tmp_path / "无此目录")})
+        assert code == 1
+        assert "不存在" in stderr
+
+
+class TestNormalizeStep:
+    """normalize 步骤：入队前的正文归一（复用 promote 的字段映射表）。"""
+
+    def test_字段映射与_front_matter_渲染(self) -> None:
+        code, payload, _stderr = run_adapter(
+            "normalize",
+            {
+                "vaultRoot": str(FIXTURE_VAULT),
+                "source": "10_Skill/示例学习笔记B.md",
+                "route": "/notes/sample-b",
+                "type": "note",
+                "routeMap": {},
+            },
+        )
+        assert code == 0
+        assert payload is not None
+        assert payload["ok"] is True
+        # title 取正文 H1（与 promote 的 _extract_title 同一映射）；date 取
+        # created 的日期部分（2026-04-02T09:30:00 → 2026-04-02）。
+        assert payload["title"] == "合成存量笔记 B"
+        assert payload["date"] == "2026-04-02"
+        assert payload["slug"] == "sample-b"
+        assert payload["collection"] == "notes"
+        # markdown 是站点 schema 的 front matter + 转换后正文。
+        assert payload["markdown"].startswith("---\n")
+        assert 'title: "合成存量笔记 B"' in payload["markdown"]
+        assert "date: 2026-04-02" in payload["markdown"]
+
+    def test_缺_created_时按_kind_返回而不抛(self, tmp_path: Path) -> None:
+        # 自造一篇缺 created 的候选：promote._date_of 失败 → ok:false + kind=mapping
+        # （步骤级失败在 body 里，退出码仍为 0——「执行完毕」与「映射失败」分开）。
+        vault = tmp_path / "vault"
+        (vault / "10_Skill").mkdir(parents=True)
+        (vault / "10_Skill" / "无日期.md").write_text(
+            "---\ntags: [合成]\n---\n\n# 无日期合成笔记\n\n合成正文。\n", encoding="utf-8"
+        )
+        code, payload, _stderr = run_adapter(
+            "normalize",
+            {
+                "vaultRoot": str(vault),
+                "source": "10_Skill/无日期.md",
+                "route": "/notes/sample-x",
+                "type": "note",
+                "routeMap": {},
+            },
+        )
+        assert code == 0
+        assert payload is not None
+        assert payload["ok"] is False
+        assert payload["kind"] == "mapping"
+
+    def test_源文件不存在时报错且不泄露堆栈(self) -> None:
+        code, _payload, stderr = run_adapter(
+            "normalize",
+            {
+                "vaultRoot": str(FIXTURE_VAULT),
+                "source": "10_Skill/不存在.md",
+                "route": "/notes/sample-x",
+                "type": "note",
+                "routeMap": {},
+            },
+        )
+        assert code == 1
+        # 脱敏：只报步骤与异常类名，不回显路径细节与堆栈。
+        assert "执行失败" in stderr
+        assert "Traceback" not in stderr
+
+    def test_缺_source_报错(self) -> None:
+        code, _payload, stderr = run_adapter(
+            "normalize",
+            {"vaultRoot": str(FIXTURE_VAULT), "route": "/notes/x", "type": "note", "routeMap": {}},
+        )
+        assert code == 1
+        assert "source" in stderr
 
 
 # ===========================================================================

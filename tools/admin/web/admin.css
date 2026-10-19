@@ -910,3 +910,144 @@ body {
 		transition-duration: 0.01ms !important;
 	}
 }
+
+/* ==========================================================================
+   知识库导入视图（B2）
+   布局：单列。候选表格每行 = 勾选框 + 标题/来源/日期 + slug 输入框。
+   360px 下 slug 输入框换行到下一列（grid 自动降级），不全宽挤压标题。
+   ========================================================================== */
+
+.vault-view {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+}
+
+.vault-back {
+	align-self: flex-start;
+	font-size: 0.8125rem;
+	color: var(--color-text-muted);
+	text-decoration: none;
+}
+
+.vault-back:hover {
+	color: var(--color-accent);
+	text-decoration: underline;
+}
+
+.vault-hint {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: var(--leading-normal);
+	color: var(--color-text-muted);
+}
+
+.vault-status {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--color-text-muted);
+}
+
+.vault-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.vault-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) minmax(0, 12rem);
+	align-items: center;
+	gap: var(--space-sm);
+	padding: var(--space-sm);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background-color: var(--color-card);
+}
+
+.vault-row-check {
+	display: flex;
+	align-items: center;
+}
+
+.vault-row-main {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.vault-row-title {
+	font-weight: 600;
+}
+
+.vault-row-source,
+.vault-row-date {
+	font-size: 0.75rem;
+	color: var(--color-text-muted);
+	/* 长路径不撑破网格：省略号 + 最小宽度 0（grid 子项默认 min-width:auto） */
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vault-slug-input {
+	width: 100%;
+	padding: 0.375rem 0.5rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	background-color: var(--color-bg);
+	color: var(--color-text);
+	font: inherit;
+	font-size: 0.8125rem;
+}
+
+.vault-slug-input:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 1px;
+}
+
+/* 窄屏：slug 输入框独占第二行，标题区保留全宽 */
+@media (max-width: 30rem) {
+	.vault-row {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.vault-slug-input {
+		grid-column: 2;
+	}
+}
+
+.vault-result {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+}
+
+.vault-result-ok,
+.vault-result-error,
+.vault-result-rejected {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: var(--leading-normal);
+}
+
+.vault-result-ok a {
+	color: var(--color-accent);
+}
+
+.vault-result-error {
+	color: var(--color-danger);
+}
+
+.vault-result-rejected ul {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+	color: var(--color-text-muted);
+}
+
+.queue-header__nav {
+	display: flex;
+	gap: var(--space-xs);
+	margin-top: var(--space-sm);
+}

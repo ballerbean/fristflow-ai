@@ -77,6 +77,15 @@ const ADAPTER_RELATIVE = ['tools', 'admin', 'server', 'defense.py'] as const;
 const EXIT_OK = 0;
 const EXIT_FINDINGS = 2;
 
+/**
+ * defense.py 的步骤名。
+ *
+ * 前三道是 A09 的三层防线（policy / scan / convert）；后两道是 B2「从知识库导入」：
+ *   - `candidates`：扫公开候选目录，只返元数据（不读正文）；
+ *   - `normalize`：入队前的正文归一（复用 promote.py 的字段映射表）。
+ */
+export type DefenseStep = 'policy' | 'scan' | 'convert' | 'candidates' | 'normalize';
+
 /** 单道防线的子进程超时。本地单人工具，30s 足够跑完任何合法输入。 */
 export const PIPELINE_TIMEOUT_MS = 30_000;
 
@@ -141,7 +150,7 @@ interface RunResult {
  */
 async function runStep(
 	paths: PipelinePaths,
-	step: 'policy' | 'scan' | 'convert',
+	step: DefenseStep,
 	payload: unknown,
 ): Promise<unknown> {
 	const script = resolveAdapterPath(paths);
@@ -196,7 +205,7 @@ async function runStep(
 }
 
 /** 把子进程结果翻译为「值」或「抛脱敏错误」。 */
-function interpretResult(result: RunResult, step: 'policy' | 'scan' | 'convert'): unknown {
+function interpretResult(result: RunResult, step: DefenseStep): unknown {
 	// 正常路径：stdout 最后一行是 JSON。
 	const value = tryParseLastJsonLine(result.stdout);
 	if (value !== undefined) {
@@ -341,6 +350,27 @@ function asShape<T>(
 		}
 	}
 	return value as T;
+}
+
+// ============================================================================
+// 四·二、B2 知识库导入的通用步骤入口
+// ============================================================================
+
+/**
+ * 调用 defense.py 的非防线步骤（`candidates` / `normalize`）。
+ *
+ * 为什么不在这两个调用点各写一份 spawn：子进程桥（stdin 递参、UTF-8、超时、
+ * 输出上限、退出码翻译、脱敏出口）是**一套**实现，复制一份就会出现
+ * 「防线调用脱敏、导入调用不脱敏」的漂移。这里只把既有的 runStep 开一个窄口子，
+ * 返回的仍是未定型的 `unknown`——形状校验由调用方（server/vault.ts）按自己的
+ * 契约做，因为这两个步骤的输出不是 ApiError 一族。
+ */
+export async function runDefenseStep(
+	paths: PipelinePaths,
+	step: 'candidates' | 'normalize',
+	payload: unknown,
+): Promise<unknown> {
+	return runStep(paths, step, payload);
 }
 
 // ============================================================================
