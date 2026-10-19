@@ -54,3 +54,10 @@ database_name = "my-site-content"
 database_id = "REPLACE_ME_AFTER_wrangler_d1_create"
 # 迁移目录指向仓库根的 migrations/（M0 已落 0001_init.sql：五张表）。
 migrations_dir = "../../migrations"
+
+# ------------------------------------------------------------
+# service binding：防线 Python Worker（M1b 试验）
+# ------------------------------------------------------------
+[[services]]
+binding = "DEFENSE"
+service = "my-site-defense"

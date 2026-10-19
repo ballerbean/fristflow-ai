@@ -1,0 +1,48 @@
+# my-site 防线 Python Worker 配置（M1b）
+#
+# 定位：三层防线（policy / scanner / convert）与 EXIF 剥离的 **Workers 落点**——
+# Cloudflare Python Worker（Pyodide）同进程 import `scripts/publish/` 的既有源码，
+# 零重写零移植（设计依据 docs/后端重构-D1架构-v2.md §3.2、§6.1）。
+#
+# 调用方：admin Worker（workers/admin/wrangler.toml 的 [[services]] 绑定 DEFENSE）
+# 经 **service binding** 调本 Worker，不暴露公网路由、不过鉴权、不走外网。
+# 选型理由（为什么不选 fetch 内部路由）：
+#   - service binding 是 workerd 进程内调用：无公网攻击面、无 DNS/ TLS 开销、
+#     不需要给防线 Worker 配域名与令牌；本地 wrangler dev 同样可解析（Miniflare
+#     会连到本机另一个 dev 进程上的同名 Worker，已实测）。
+#   - fetch 内部路由要求防线 Worker 有可达 URL（生产 = 公网域名），等于把「判定
+#     私有内容能否发布」的能力挂到公网上，还要再补一层鉴权——攻击面与复杂度都上升。
+#
+# 本地零连真 CF：`wrangler dev --local` 全走本机 Miniflare + Pyodide。
+# Pyodide 首次冷启动约数秒（解释器与包加载），之后同 isolate 内请求为热路径。
+
+name = "my-site-defense"
+
+# Python Worker 入口。wrangler 见到 .py 主入口会自动：no_bundle = true、
+# 追加 PythonModule 规则（**/*.py）、并要求 python_workers 兼容旗（见 wrangler 源码）。
+main = "entry.py"
+
+compatibility_date = "2025-04-01"
+compatibility_flags = ["python_workers"]
+
+# ------------------------------------------------------------
+# 规则集随包（rules.json → Text 模块）
+# ------------------------------------------------------------
+# scanner.py 的默认规则路径是 `Path(__file__).with_name("rules.json")`；workerd 把
+# 以 Text 类型打包的文件镜像进 Pyodide 的 MEMFS，故该路径在运行期**真实可读**，
+# `scanner.load_rules()` 不带参数即可加载——规则集仍是 scripts/publish/rules.json
+# 一份（[build] 步骤逐字节复制进 publish/），Worker 侧不另存一份。
+rules = [{ type = "Text", globs = ["publish/rules.json"] }]
+
+# ------------------------------------------------------------
+# [build]：防线源码同步（scripts/publish/ → publish/）
+# ------------------------------------------------------------
+# 每次 dev / deploy 前跑，保证包内副本与源逐字节一致（防漂移的另一半在测试里：
+# tools/admin/server/defense.test.py 的 TestWorkerBundleParity）。
+[build]
+command = "node sync_sources.mjs"
+# 只监听防线源码目录：本目录（"."）**不能进 watch**——[build] 的同步步骤会往
+# ./publish/ 写副本，而 publish/ 就在本目录内，watcher 把每次构建的产物当成
+# 「文件变更」再触发一次构建 → 无限重建循环（M1b 实测烧掉整轮预算的元凶）。
+# 代价：改 entry.py / defense_worker.py 不再热重载，手动重启 dev 即可。
+watch_dir = ["../../scripts/publish"]

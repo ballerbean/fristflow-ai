@@ -64,3 +64,6 @@ desktop.ini
 
 # ---------- 日志 ----------
 *.log
+
+# 防线 Worker 的包内源码副本（[build] 步骤由 sync_sources.mjs 从 scripts/publish 逐字节再生）
+workers/defense/publish/
