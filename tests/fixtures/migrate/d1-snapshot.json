@@ -1,0 +1,87 @@
+{
+  "note": "合成 D1 快照：仅供 scripts/snapshot/test_export.py 使用，行与标签全为虚构，绝不对应任何真实内容。含 3 行公开（publish=1, draft=0）+ 1 行私有（publish=0）+ 1 行草稿（draft=1），用于断言导出只含公开行。公开三行的正文与 tests/fixtures/migrate/content/ 下的同名 md 一致，便于交叉核对；另两行只存在于本快照，用来验证过滤。",
+  "articles": [
+    {
+      "id": "synthetic-image-note",
+      "collection": "notes",
+      "title": "合成带图笔记：封面占位标题",
+      "date": "2026-01-15",
+      "type": "note",
+      "summary": "合成示例条目，验证 md → D1 行 → md 的映射与 image 字段到 cover_key 列的搬运。",
+      "body": "这是一篇**合成示例**带图笔记，正文用于验证迁移与快照的往返一致性。\n\n- 标题与摘要均为占位文本。\n- 不包含真实客户名、项目编号或内网地址。\n- `image` 是站点根相对路径，M0 原样搬移到 `cover_key` 列；M1 图片迁 R2 后同一列改存 R2 key。\n- 图片二进制不在迁移范围内（铁律 6 由发布管线负责），本文件不含任何真实图片数据。\n\n## 小节示例\n\n正文占位内容。真实笔记由发布脚本从 Obsidian 主库同步而来。",
+      "publish": 1,
+      "draft": 0,
+      "cover_key": "/img/synthetic-image-note/cover.png",
+      "source": null,
+      "created_at": "2026-10-01T00:00:00Z",
+      "updated_at": "2026-10-05T08:30:00Z"
+    },
+    {
+      "id": "synthetic-life",
+      "collection": "life",
+      "title": "合成生活记录：日常占位标题",
+      "date": "2026-03-10",
+      "type": "life",
+      "summary": "合成示例条目，仅用于验证 life 集合的迁移映射，不含任何真实内容。",
+      "body": "这是一篇**合成示例**生活记录，验证 `life` 集合目录名 → `articles.collection` 的映射。\n\n正文占位内容。真实生活记录来源目录尚未定稿（设计文档 5.1 节）。",
+      "publish": 1,
+      "draft": 0,
+      "cover_key": null,
+      "source": null,
+      "created_at": "2026-10-01T00:00:00Z",
+      "updated_at": "2026-10-02T07:45:00Z"
+    },
+    {
+      "id": "synthetic-resume",
+      "collection": "resume",
+      "title": "合成简历条目：占位标题",
+      "date": "2026-04-01",
+      "type": "resume",
+      "summary": "合成示例条目，仅用于验证 resume 集合的迁移映射，不含任何真实内容。",
+      "body": "这是一篇**合成示例**简历条目，验证 `resume` 集合目录名 → `articles.collection` 的映射。\n\n正文占位内容。联系方式是否公开由负责人逐项选择（设计文档 5.1 节）。",
+      "publish": 1,
+      "draft": 0,
+      "cover_key": null,
+      "source": null,
+      "created_at": "2026-10-01T00:00:00Z",
+      "updated_at": "2026-10-09T11:05:00Z"
+    },
+    {
+      "id": "synthetic-private-case",
+      "collection": "work",
+      "title": "合成项目案例：私有条目占位标题",
+      "date": "2026-02-01",
+      "type": "case",
+      "summary": "合成示例条目，publish=0，用于断言导出不含私有行。",
+      "body": "这是一篇 **`publish: 0`** 的合成示例条目。它必须被导出的 WHERE 子句挡在快照仓之外——私有内容一旦进 git 历史即不可撤回（铁律 1）。",
+      "publish": 0,
+      "draft": 0,
+      "cover_key": null,
+      "source": null,
+      "created_at": "2026-10-01T00:00:00Z",
+      "updated_at": "2026-10-08T22:15:00Z"
+    },
+    {
+      "id": "synthetic-draft-note",
+      "collection": "notes",
+      "title": "合成草稿条目：占位标题",
+      "date": "2026-05-06",
+      "type": "note",
+      "summary": "合成示例条目，draft=1，用于断言导出不含草稿行。",
+      "body": "这是一篇 **`draft: 1`** 的合成示例条目。草稿同样不进快照仓——与 getPublicEntries 的 isPublic 语义一一对应。",
+      "publish": 1,
+      "draft": 1,
+      "cover_key": null,
+      "source": null,
+      "created_at": "2026-10-01T00:00:00Z",
+      "updated_at": "2026-10-10T03:20:00Z"
+    }
+  ],
+  "article_tags": {
+    "synthetic-image-note": ["合成", "占位"],
+    "synthetic-life": ["合成", "占位"],
+    "synthetic-resume": ["合成", "占位"],
+    "synthetic-private-case": ["合成", "私有"],
+    "synthetic-draft-note": ["合成", "草稿"]
+  }
+}

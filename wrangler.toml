@@ -1,0 +1,38 @@
+# my-site Cloudflare 配置（M0 引入）
+#
+# 设计依据：docs/后端重构-D1架构-v2.md §2（D3 部署选 Cloudflare 全家桶）、
+#           §4（D1 binding 名 DB）、§6.5（M0 只落 schema 与配置，不动 CI）。
+#
+# 本文件刻意保持最小：只声明「M0 就必须填对」的三项（name / d1 binding / database_id），
+# 不预设 KV、R2、环境分组与 Cron——等 M1/M3 真的用到时再加，避免现在写一堆
+# 将来要改的占位配置。
+
+# 站点名：Pages 部署与 M1 的 Workers 共用同一个名字。
+name = "my-site"
+
+# Pages 构建产物目录，与 package.json 的 build 脚本产出一致（astro build → dist/）。
+pages_build_output_dir = "./dist"
+
+# 运行时兼容性日期。取当前月份（2026-10）的首日，不写 "latest"：
+# 兼容性日期是一次显式决策，写 latest 等于把「下次 wrangler 升级时的行为变更」
+# 变成不可预期的线上变更。升级方式 = 改这一行 + 一次部署。
+compatibility_date = "2026-10-01"
+
+# ------------------------------------------------------------
+# D1：内容库（M1 起是「已发布内容」的唯一真相源）
+# ------------------------------------------------------------
+[[d1_databases]]
+# binding 名：M1 的 Workers 代码用 env.DB 访问；wrangler d1 execute DB 也认这个名。
+binding = "DB"
+database_name = "my-site-content"
+
+# 占位符——**上线前必须回填**。
+# 回填步骤（站长本机执行，需 CF 登录）：
+#   npx wrangler d1 create my-site-content
+# 把命令输出的 database_id 粘到这里，再删掉本注释上方的「占位符」说明。
+#
+# 为什么是显式占位而不是留空或注释掉：留空时 wrangler 会在运行时才报「缺少
+# database_id」，且错误信息不指向本文件；注释掉则本段配置整体失效，DB binding
+# 直接消失。一个明显非 UUID 的字符串会让 wrangler 在**应用配置时**就失败，
+# 失效方向指向「部署被挡住」，而不是「悄悄连到别的库」。
+database_id = "REPLACE_ME_AFTER_wrangler_d1_create"
