@@ -133,10 +133,13 @@ function parseRejections(value: unknown): readonly VaultImportRejection[] {
 		// E_UNKNOWN 是前端归一化的兜底码（不在 ErrorCode 里），归到 state 类。
 		const normalized = toApiError(record.error);
 		const code = normalized.code;
+		// E_UNKNOWN 是前端兜底码、不在 shared ErrorCode 内； ApiError.code 必须是合法
+		// ErrorCode，故就近归到 E_STATE（与下一行 category 归 state 一致，deny-by-default）。
+		const safeCode = code === 'E_UNKNOWN' ? 'E_STATE' : code;
 		items.push({
 			source: record.source,
 			error: {
-				code,
+				code: safeCode,
 				category: code === 'E_UNKNOWN' ? 'state' : ERROR_CATEGORY_BY_CODE[code],
 				message: normalized.message,
 			},

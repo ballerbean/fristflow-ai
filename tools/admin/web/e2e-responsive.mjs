@@ -295,10 +295,24 @@ await new Promise((r) => setTimeout(r, 600));
 // 按钮（T1），输入框紧随其后，最多 5 次 Tab 内必达。
 await evaluate(`(() => { document.activeElement?.blur(); document.body.focus(); return true; })()`);
 for (let i = 0; i < 5; i += 1) {
-	const onInput = await evaluate(`document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains('login-field__input')`);
+	const onInput = await evaluate(
+		`document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains('login-field__input')`,
+	);
 	if (onInput === true) break;
-	await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
-	await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+	await send('Input.dispatchKeyEvent', {
+		type: 'rawKeyDown',
+		key: 'Tab',
+		code: 'Tab',
+		windowsVirtualKeyCode: 9,
+		nativeVirtualKeyCode: 9,
+	});
+	await send('Input.dispatchKeyEvent', {
+		type: 'keyUp',
+		key: 'Tab',
+		code: 'Tab',
+		windowsVirtualKeyCode: 9,
+		nativeVirtualKeyCode: 9,
+	});
 	await new Promise((r) => setTimeout(r, 80));
 }
 
@@ -344,7 +358,9 @@ check(
 );
 check(
 	'主按钮用 --color-accent 底色与 --radius-* 圆角',
-	loginWide !== null && loginWide.submitBg === 'rgb(26, 95, 180)' && loginWide.submitRadius === '8px',
+	loginWide !== null &&
+		loginWide.submitBg === 'rgb(26, 95, 180)' &&
+		loginWide.submitRadius === '8px',
 	`bg=${loginWide?.submitBg} radius=${loginWide?.submitRadius}`,
 );
 check(
@@ -363,7 +379,9 @@ check(
 );
 check(
 	'宽档视口下 --layout-pad 随站点基线升到 --space-lg（1.5rem）',
-	loginWide !== null && loginWide.layoutPad === loginWide.spaceLg && loginWide.layoutPad === '1.5rem',
+	loginWide !== null &&
+		loginWide.layoutPad === loginWide.spaceLg &&
+		loginWide.layoutPad === '1.5rem',
 	`--layout-pad=${loginWide?.layoutPad} --space-lg=${loginWide?.spaceLg}`,
 );
 
