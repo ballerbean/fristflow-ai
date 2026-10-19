@@ -1,0 +1,133 @@
+# my-site 部署工作流（M2）：D1 内容同步 → 构建 → Pages 部署
+#
+# 设计依据：
+#   - docs/后端重构-D1架构-v2.md §5.3（构建数据流）、§6.4（D1 依赖与 fallback）
+#   - docs/设计文档.md 第 12 节 CI/CD 与回滚
+#   - docs/后端重构-迁移与运维.md §6（快照仓与恢复）
+#
+# 安全要点（与 ci.yml 同口径）：
+#   1. permissions 最小集：contents: read；部署凭据全部走 secrets/vars，本文件
+#      不出现任何真实凭据。
+#   2. D1 只读 token 的 scope 仅「D1 读取」；快照仓 token 仅「读私有仓」。
+#   3. fallback 路径有新鲜度门槛（check_freshness.py）：D1 挂了可以发旧快照，
+#      但快照太旧必须红——「绿色但内容陈旧」比构建失败更糟。
+#
+# 必需的仓库配置（站长在 GitHub 设置，值不进源码）：
+#   secrets.CLOUDFLARE_API_TOKEN   —— D1 只读 + Pages 部署（或拆两个 token）
+#   secrets.CLOUDFLARE_ACCOUNT_ID  —— CF 账号
+#   secrets.SNAPSHOT_REPO_TOKEN    —— 读私有快照仓的 PAT（fallback 用）
+#   vars.D1_DATABASE_ID            —— D1 库 id（wrangler d1 create 后回填）
+#   vars.SNAPSHOT_REPO             —— 私有快照仓（owner/repo）
+#   vars.SITE_URL                  —— canonical 域名（ci.yml 已在用）
+#   vars.CF_PAGES_PROJECT          —— Pages 项目名（wrangler pages deploy 用）
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # 手动触发：D1 凭据未配好时先跑 workflow_dispatch 验证链路。
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: 同步 D1 → 构建 → 部署
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: 安装依赖（lockfile 严格一致）
+        run: npm ci
+
+      # ---------- 内容同步：D1 优先，失败走快照仓 ----------
+      - name: 从 D1 拉取内容快照
+        id: sync
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: npm run content:sync:remote
+
+      # ---------- fallback：D1 拉取失败 → 私有快照仓最近一次导出 ----------
+      - name: Fallback 到快照仓（D1 不可用时）
+        if: steps.sync.outcome == 'failure'
+        env:
+          SNAPSHOT_REPO_TOKEN: ${{ secrets.SNAPSHOT_REPO_TOKEN }}
+          SNAPSHOT_REPO: ${{ vars.SNAPSHOT_REPO }}
+        run: |
+          if [ -z "${SNAPSHOT_REPO}" ] || [ -z "${SNAPSHOT_REPO_TOKEN}" ]; then
+            echo "::error::D1 同步失败且未配置快照仓（SNAPSHOT_REPO/SNAPSHOT_REPO_TOKEN），无法 fallback"
+            exit 1
+          fi
+          echo "::warning::D1 同步失败，改用快照仓 ${SNAPSHOT_REPO} 的最近导出"
+          git clone --depth 1 "https://x-access-token:${SNAPSHOT_REPO_TOKEN}@github.com/${SNAPSHOT_REPO}.git" /tmp/snapshot-repo
+          mkdir -p data
+          cp /tmp/snapshot-repo/content-snapshot.json data/content-snapshot.json
+          # 凭据不进后续日志：立刻从 remote URL 抹掉（token 只在 clone 的参数里出现过）。
+          git -C /tmp/snapshot-repo remote set-url origin "https://github.com/${SNAPSHOT_REPO}.git"
+
+      # ---------- 新鲜度门槛：只用 fallback 且快照太旧 → 红 ----------
+      # 「D1 挂了发旧快照」是可接受的降级，「发三个月前的快照还显示绿色」不是。
+      - name: 快照新鲜度校验（fallback 后强制）
+        if: steps.sync.outcome == 'failure'
+        run: python scripts/build/check_freshness.py --max-age 7d /tmp/snapshot-repo/manifest.json
+
+      - name: 静态检查（lint / format / typecheck）
+        run: npm run check
+
+      - name: 单元测试（前端 + admin + 构建隐私闸）
+        run: |
+          npm run test:unit
+          npm run test:admin
+          python -m pytest scripts/build -q
+
+      - name: 生产构建（内容来自上一步的快照）
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      # ---------- 隐私闸：产物 canary 扫描（TM-014 的最后一道） ----------
+      - name: dist 私有 canary 扫描
+        run: python scripts/build/dist_canary.py
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+          if-no-files-found: error
+
+      # ---------- 部署到 Cloudflare Pages ----------
+      - name: 部署到 Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+        run: |
+          if [ -z "${CF_PAGES_PROJECT}" ]; then
+            echo "::error::未配置 CF_PAGES_PROJECT（vars），跳过部署"
+            exit 1
+          fi
+          npx wrangler pages deploy dist --project-name "${CF_PAGES_PROJECT}" --branch main
