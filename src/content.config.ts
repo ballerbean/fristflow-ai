@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { CONTENT_TYPES } from './lib/content-types';
+import { snapshotLoader } from './content/snapshot-loader';
 
 // ③ 校验层：字段缺失或非法时构建失败（需求文档 9.3 节）。
 // 主库 frontmatter 是 type/created/status/source，与站点模型不同源，
@@ -21,24 +22,31 @@ const contentSchema = z.object({
 	image: z.string().optional(),
 });
 
-const notes = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/notes' }),
-	schema: contentSchema,
-});
+// 内容来源开关（M2 回滚路径，docs/后端重构-D1架构-v2.md §6.5 M2 行）。
+//   缺省 / snapshot —— 读 data/content-snapshot.json（D1 导出的构建快照）
+//   glob            —— 读 src/content/<name>/*.md（M2 之前的形态）
+// 切回 glob 前必须先恢复被 M2 删除的文章：
+//   git checkout <M2 之前的提交> -- src/content/
+// 只设环境变量而不恢复文件，glob loader 会 warn「base directory does not exist」
+// 然后给出空站点——那不是回滚，是静默清空。
+const useSnapshotLoader = (process.env.CONTENT_SOURCE ?? 'snapshot') !== 'glob';
 
-const work = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/work' }),
-	schema: contentSchema,
-});
+/**
+ * 按集合造 loader。snapshot 模式下四个集合同吃一份快照（条目按 collection 字段
+ * 分流），故这里忽略 name；glob 模式下每个集合各读自己的目录。
+ */
+function loaderFor(name: 'notes' | 'work' | 'life' | 'resume') {
+	return useSnapshotLoader
+		? snapshotLoader()
+		: glob({ pattern: '**/*.md', base: `./src/content/${name}` });
+}
 
-const life = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/life' }),
-	schema: contentSchema,
-});
+const notes = defineCollection({ loader: loaderFor('notes'), schema: contentSchema });
 
-const resume = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/resume' }),
-	schema: contentSchema,
-});
+const work = defineCollection({ loader: loaderFor('work'), schema: contentSchema });
+
+const life = defineCollection({ loader: loaderFor('life'), schema: contentSchema });
+
+const resume = defineCollection({ loader: loaderFor('resume'), schema: contentSchema });
 
 export const collections = { notes, work, life, resume };

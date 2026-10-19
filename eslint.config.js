@@ -71,6 +71,16 @@ export default defineConfig(
 		},
 	},
 
+	// 构建期脚本（scripts/**\/*.mjs，如 content:sync 的 Python 启动器）：
+	// 同样在 Node 里跑，globals.node。根 glob 只覆盖仓库根的 *.mjs，
+	// 不加这份会让 process/console 变成 no-undef。
+	{
+		files: ['scripts/**/*.mjs', 'scripts/**/*.cjs'],
+		languageOptions: {
+			globals: globals.node,
+		},
+	},
+
 	// admin 本地工具的 Node 脚本（tools/admin/**\/*.mjs）。
 	// 与根 .mjs 规则同源，只是路径匹配不到根 glob（根规则只覆盖仓库根的
 	// *.mjs/*.cjs）。tools/admin 下的脚本同样在 Node 里跑：globals.node。

@@ -135,13 +135,13 @@ def run_export(
     # 「私有行」——那个 WHERE 会是第二份公开规则，两份必然漂移。
     counted = executor.execute("SELECT COUNT(*) AS n FROM articles")
     total = int(counted[0]["n"]) if counted else 0
-    tags_by_article = _tags_by_article(executor)
+    grouped_tags = tags_by_article(executor)
 
     written: set[Path] = set()
     articles: list[dict[str, str]] = []
     latest: str | None = None
     for row in rows:
-        article = content_row.article_from_row(row, tags_by_article.get(str(row["id"]), ()))
+        article = content_row.article_from_row(row, grouped_tags.get(str(row["id"]), ()))
         target = content_row.snapshot_path(out, article)
         target.parent.mkdir(parents=True, exist_ok=True)
         # newline="\n" 必须显式：Windows 上 write_text 默认把 \n 写成 \r\n，
@@ -176,11 +176,15 @@ def run_export(
     return report
 
 
-def _tags_by_article(executor: Executor) -> dict[str, tuple[str, ...]]:
+def tags_by_article(executor: Executor) -> dict[str, tuple[str, ...]]:
     """一次取出全部标签并按文章分组。
 
     为什么不是每篇一次查询：wrangler 出口每次 execute 都是一个子进程，
     N 篇文章就是 N 次进程启动；而一次查全量再分组只有一次。
+
+    为什么是公开的：scripts/build/content_sync.py（M2 构建快照）要读同一份
+    标签，而它必须与快照仓看到**同一批行**。复制这段分组逻辑就会出现两份
+    「谁有哪些标签」， drift 的方向是「站点上的标签与快照仓里的不一致」。
     """
     grouped: dict[str, list[str]] = {}
     for row in executor.execute(TAGS_SQL):
