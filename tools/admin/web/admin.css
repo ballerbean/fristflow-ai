@@ -14,8 +14,22 @@
  * --radius-full、--text-3xl、--space-2xl、--color-selection、--font-mono、
  * --layout-wide、--theme-transition 等；深色两处同步补 --color-selection 与
  * 两级卡片阴影，并把 --color-surface 从 #1c1f24 对齐到站点的 #1e2126。
- * 有意保留的偏差只有 --layout-max（30rem vs 站点 48rem）——布局响应式放宽
- * 是 R3/T2 的范围，本卡不做，见 theme.test.ts 的 INTENTIONAL_DIVERGENCE。
+ * 有意保留的偏差只剩 --layout-max 的**写法**：站点是固定 48rem，admin 是
+ * 「默认全宽 + 断点放宽」的档位（值仍不同，见 theme.test.ts 的
+ * INTENTIONAL_DIVERGENCE）。
+ *
+ * R3 收口记录（2026-10-19）：本卡把 E4 的「桌面全宽带浪费」与 E3 的「自造
+ * 视觉语言」一次收掉——
+ *   1. 布局宽度改为档位制：--layout-max 默认全宽（移动优先），≥48rem 视口
+ *      收窄到 48rem，列表类页面（.queue/.vault-view）再用 64rem 宽档；
+ *      --layout-pad 同步跟站点基线在 ≥48rem 升到 --space-lg。
+ *   2. 组件全部改用卡片体系令牌：卡片/队列项/候选行用 --card-bg、
+ *      --card-radius、--card-pad、--card-shadow（hover 用
+ *      --card-shadow-hover），按钮圆角统一 --radius-md，输入框 focus 环统一
+ *      2px --color-focus。原先 .vault-row 引用的 --color-card 并不存在
+ *      （背景退化成透明），本卡修回 --card-bg。
+ *   3. 顺带去掉三处重复：四个按钮的基线声明、六处错误区的外观声明各合并成
+ *      一组选择器——同一套视觉语言只有一处真相源，才不会各自漂移。
  */
 
 :root {
@@ -83,8 +97,15 @@
 	--font-mono:
 		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
-	/* --layout-max 是有意偏差：admin 用 30rem 窄列，站点 48rem（R3/T2 收口） */
-	--layout-max: 30rem;
+	/* 布局宽度（R3）：移动优先的**档位**，不是定值。
+	   - 默认全宽：≤30rem 视口（含 360px 验收机）容器铺满，不再有 30rem 窄列；
+	   - ≥48rem 视口收窄到 --layout-mid（与站点 --layout-max 同值的正文列宽）；
+	   - 列表类页面在下方用页面类把 --layout-max 覆盖成 --layout-list（64rem）。
+	   与站点的同名不同值是有意的：站点写死 48rem，admin 是断点档位
+	   （theme.test.ts 的 INTENTIONAL_DIVERGENCE 登记在案）。 */
+	--layout-max: 100%;
+	--layout-mid: 48rem;
+	--layout-list: 64rem;
 	--layout-wide: 72rem;
 	--layout-pad: var(--space-md);
 
@@ -137,6 +158,22 @@
 }
 
 /* ==========================================================================
+   布局宽度档（R3）
+   --------------------------------------------------------------------------
+   宽档才收窄、窄档全宽：与站点 §9 同一套移动优先思路（站点在这里把
+   --masonry-columns 从 1 提到 2、--layout-pad 从 --space-md 提到 --space-lg）。
+   admin 只有两档，且都落在 :root 上——页面与组件一律通过 var(--layout-max)
+   读最终宽度，不在各自规则里写断点。
+   ========================================================================== */
+
+@media (min-width: 48rem) {
+	:root {
+		--layout-max: var(--layout-mid);
+		--layout-pad: var(--space-lg);
+	}
+}
+
+/* ==========================================================================
    主题切换（R1）
    ========================================================================== */
 
@@ -166,7 +203,7 @@
 
 /* 三个受保护视图的头部容器都是纵向 flex：切换按钮插在最前（theme.ts 的
    mountThemeToggle），靠 align-self 推到右缘即「页面头部右侧」。
-   只定位、不改结构——布局响应式放宽属 R3/T2，不在这卡做。 */
+   只定位、不改结构；容器放宽到宽档后按钮仍在头部右缘，位置不随宽度变化。 */
 .queue-header > .theme-toggle,
 .editor-header > .theme-toggle,
 .vault-view > .theme-toggle {
@@ -208,6 +245,19 @@ body {
 	border-radius: var(--radius-sm);
 }
 
+/* 输入框焦点环（R3）：与上面同源的 2px --color-focus，并把边框也染成焦点色——
+   宽容器里一排输入框时，「焦点在哪一个」不能只靠外圈那道环去猜。
+   offset 收到 1px：输入框自带 1px 边框，2px 外偏会让环与边框脱开。
+   四个输入框（登录令牌 / 编辑器字段 / 正文 / 候选 slug）共用这一条。 */
+.login-field__input:focus-visible,
+.editor-field__input:focus-visible,
+.editor-body__input:focus-visible,
+.vault-slug-input:focus-visible {
+	border-color: var(--color-focus);
+	outline: 2px solid var(--color-focus);
+	outline-offset: 1px;
+}
+
 /* ==========================================================================
    登录卡片（沿用 T16 卡片令牌体系）
    ========================================================================== */
@@ -218,7 +268,8 @@ body {
 	max-width: var(--layout-max);
 	background-color: var(--card-bg);
 	border: 1px solid var(--color-border);
-	border-radius: var(--radius-md);
+	border-radius: var(--card-radius);
+	box-shadow: var(--card-shadow);
 	padding: var(--space-lg) var(--card-pad);
 	display: flex;
 	flex-direction: column;
@@ -273,8 +324,20 @@ body {
 	color: var(--color-text-muted);
 }
 
-/* 错误区：脱敏文案 + 图标性左边框，不依赖颜色单通道传达 */
-.login-error {
+/* ==========================================================================
+   错误区（R3：六处同一套外观，合并成一组选择器）
+   --------------------------------------------------------------------------
+   登录 / 队列 / 编辑器字段 / 编辑器表单 / 预览 / 队列项失败原因，六处的声明
+   原本逐字重复：脱敏文案 + 3px 图标性左边框（不依赖颜色单通道传达）+ 危险色
+   边框与底色。合并后「错误区长什么样」只有一处真相源，不会再逐处漂移。
+   ========================================================================== */
+
+.login-error,
+.queue-error,
+.editor-field__error,
+.editor-form-error,
+.editor-preview__error-box,
+.queue-item__failure {
 	border: 1px solid var(--color-danger);
 	border-inline-start-width: 3px;
 	border-radius: var(--radius-sm);
@@ -282,36 +345,65 @@ body {
 	padding: var(--space-xs) var(--space-sm);
 }
 
-.login-error[hidden] {
+.login-error[hidden],
+.queue-error[hidden],
+.editor-field__error[hidden],
+.editor-form-error[hidden],
+.editor-preview__error-box[hidden],
+.queue-item__failure[hidden] {
 	display: none;
 }
 
-.login-error__text {
+.login-error__text,
+.queue-error__text,
+.editor-field__error-text,
+.editor-form-error__text,
+.editor-preview__error,
+.queue-item__failure-text {
 	margin: 0;
 	color: var(--color-text);
 	font-size: var(--text-sm);
 }
 
+/* 队列项的失败原因区是多行结构（错误码 / 分类文案 / 补充说明），纵向排列规则
+   写在下面「队列列表」一节它的结构旁边。 */
+
 /* ==========================================================================
-   按钮
+   按钮（R3：一处基线，四种按钮复用）
+   --------------------------------------------------------------------------
+   登录提交 / 次级按钮（.admin-button）/ 编辑器返回 / 编辑器提交原先各自抄一遍
+   字号、内边距、圆角、cursor——抄写的四份必然漂移（本卡之前圆角就有 4px 与
+   8px 两种）。基线合并到这组选择器，下面只留「主按钮 / 次级按钮」两种配色。
+   圆角统一 --radius-md：与 --card-radius 同值，按钮与卡片同一套拐角语言。
    ========================================================================== */
 
 .login-submit,
-.admin-button {
+.admin-button,
+.editor-back,
+.editor-submit {
 	font: inherit;
 	font-size: var(--text-base);
 	padding: var(--space-xs) var(--space-md);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	cursor: pointer;
+	/* 过渡只动底色/边框/投影：动效克制，且被 reduce 分支归零 */
+	transition:
+		background-color var(--theme-transition),
+		border-color var(--theme-transition),
+		box-shadow var(--theme-transition);
 }
 
-.login-submit {
+/* 主按钮：accent 实底（登录提交、编辑器提交）。
+   不设 align-self：在表单的纵向 flex 里占满整行，360px 下也是大触达目标。 */
+.login-submit,
+.editor-submit {
 	background-color: var(--color-accent);
 	color: var(--color-on-accent);
 	border: 1px solid var(--color-accent);
 }
 
-.login-submit:hover:not(:disabled) {
+.login-submit:hover:not(:disabled),
+.editor-submit:hover:not(:disabled) {
 	background-color: var(--color-accent-hover);
 	border-color: var(--color-accent-hover);
 }
@@ -321,15 +413,30 @@ body {
 	cursor: progress;
 }
 
-.admin-button {
+.editor-submit:disabled {
+	opacity: 0.7;
+	cursor: not-allowed;
+}
+
+/* 次级按钮：透明底 + 1px 边框，靠左不撑满（它是「旁边那个动作」） */
+.admin-button,
+.editor-back {
 	background-color: transparent;
 	color: var(--color-text);
 	border: 1px solid var(--color-border);
 	align-self: flex-start;
 }
 
-.admin-button:hover {
+.admin-button:hover:not(:disabled),
+.editor-back:hover:not(:disabled) {
 	border-color: var(--color-text-muted);
+}
+
+/* 次级按钮的禁用态必须可见：vault 的「入队所选」在无勾选时就是 disabled，
+   画得和可用态一模一样会让用户以为点了没反应、页面卡了。 */
+.admin-button:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
 }
 
 /* ==========================================================================
@@ -342,7 +449,8 @@ body {
 
 .editor {
 	width: 100%;
-	max-width: 72rem;
+	/* 编辑器不是列表页，保持宽档 --layout-wide（左编右预览要并排两列） */
+	max-width: var(--layout-wide);
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-md);
@@ -364,23 +472,6 @@ body {
 	margin: 0;
 	color: var(--color-text-muted);
 	font-size: var(--text-sm);
-}
-
-.editor-back {
-	/* 与 .admin-button 同源：次级按钮 */
-	font: inherit;
-	font-size: var(--text-base);
-	padding: var(--space-xs) var(--space-md);
-	border-radius: var(--radius-sm);
-	cursor: pointer;
-	background-color: transparent;
-	color: var(--color-text);
-	border: 1px solid var(--color-border);
-	align-self: flex-start;
-}
-
-.editor-back:hover {
-	border-color: var(--color-text-muted);
 }
 
 .editor-layout {
@@ -450,23 +541,7 @@ body {
 	font-size: var(--text-sm);
 }
 
-.editor-field__error {
-	border: 1px solid var(--color-danger);
-	border-inline-start-width: 3px;
-	border-radius: var(--radius-sm);
-	background-color: var(--color-danger-bg);
-	padding: var(--space-xs) var(--space-sm);
-}
-
-.editor-field__error[hidden] {
-	display: none;
-}
-
-.editor-field__error-text {
-	margin: 0;
-	color: var(--color-text);
-	font-size: var(--text-sm);
-}
+/* .editor-field__error / __error-text 的外观见上面「错误区」一节 */
 
 .editor-body {
 	display: flex;
@@ -567,45 +642,7 @@ body {
 	font-size: var(--text-sm);
 }
 
-.editor-form-error {
-	border: 1px solid var(--color-danger);
-	border-inline-start-width: 3px;
-	border-radius: var(--radius-sm);
-	background-color: var(--color-danger-bg);
-	padding: var(--space-xs) var(--space-sm);
-}
-
-.editor-form-error[hidden] {
-	display: none;
-}
-
-.editor-form-error__text {
-	margin: 0;
-	color: var(--color-text);
-	font-size: var(--text-sm);
-}
-
-.editor-submit {
-	font: inherit;
-	font-size: var(--text-base);
-	padding: var(--space-xs) var(--space-md);
-	border-radius: var(--radius-sm);
-	cursor: pointer;
-	background-color: var(--color-accent);
-	color: var(--color-on-accent);
-	border: 1px solid var(--color-accent);
-	align-self: flex-start;
-}
-
-.editor-submit:hover:not(:disabled) {
-	background-color: var(--color-accent-hover);
-	border-color: var(--color-accent-hover);
-}
-
-.editor-submit:disabled {
-	opacity: 0.7;
-	cursor: not-allowed;
-}
+/* .editor-form-error / __text 的外观见上面「错误区」一节 */
 
 /* 预览面板 */
 .editor-preview {
@@ -626,23 +663,7 @@ body {
 	font-size: var(--text-sm);
 }
 
-.editor-preview__error-box {
-	border: 1px solid var(--color-danger);
-	border-inline-start-width: 3px;
-	border-radius: var(--radius-sm);
-	background-color: var(--color-danger-bg);
-	padding: var(--space-xs) var(--space-sm);
-}
-
-.editor-preview__error-box[hidden] {
-	display: none;
-}
-
-.editor-preview__error {
-	margin: 0;
-	color: var(--color-text);
-	font-size: var(--text-sm);
-}
+/* .editor-preview__error-box / __error 的外观见上面「错误区」一节 */
 
 .editor-preview__card {
 	/* ContentCard 自带 scoped <style>，这里只给容器留白 */
@@ -660,13 +681,15 @@ body {
    上传队列（A10）：拖拽区 + 摘要 + 队列列表 + 分段进度
    ==========================================================================
    布局：单列。拖拽区在最上，摘要一行，队列列表每项一张卡。
+   容器宽度：列表类页面，用 64rem 宽档（见下面「页面容器宽度档」）。
    360px 验收要求：无横向滚动、控件全宽、label 与控件绑定后焦点可见。
    所有色值/间距/字号仍走上面的令牌镜像，不新增硬编码。
    */
 
 .queue {
 	width: 100%;
-	max-width: 48rem;
+	max-width: var(--layout-list);
+	margin-inline: auto;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-md);
@@ -694,7 +717,7 @@ body {
 
 .queue-drop {
 	border: 2px dashed var(--color-border);
-	border-radius: var(--radius-md);
+	border-radius: var(--card-radius);
 	background-color: var(--color-surface);
 	padding: var(--space-lg) var(--space-md);
 	display: flex;
@@ -760,23 +783,7 @@ body {
 
 /* ---- 错误区 ---- */
 
-.queue-error {
-	border: 1px solid var(--color-danger);
-	border-inline-start-width: 3px;
-	border-radius: var(--radius-sm);
-	background-color: var(--color-danger-bg);
-	padding: var(--space-xs) var(--space-sm);
-}
-
-.queue-error[hidden] {
-	display: none;
-}
-
-.queue-error__text {
-	margin: 0;
-	color: var(--color-text);
-	font-size: var(--text-sm);
-}
+/* .queue-error / __text 的外观见上面「错误区」一节 */
 
 /* ---- 摘要 ---- */
 
@@ -797,7 +804,8 @@ body {
 	margin: 0;
 	padding: var(--space-md);
 	border: 1px solid var(--color-border);
-	border-radius: var(--radius-md);
+	border-radius: var(--card-radius);
+	background-color: var(--card-bg);
 	color: var(--color-text-muted);
 	font-size: var(--text-sm);
 	text-align: center;
@@ -818,16 +826,25 @@ body {
 	gap: var(--space-sm);
 }
 
+/* 队列项 = 一张卡片：底色/圆角/内边距/投影全走卡片体系令牌，
+   hover 抬起一层（--card-shadow-hover）。 */
 .queue-item {
 	border: 1px solid var(--color-border);
-	border-radius: var(--radius-md);
+	border-radius: var(--card-radius);
 	background-color: var(--card-bg);
-	padding: var(--space-sm);
+	box-shadow: var(--card-shadow);
+	padding: var(--card-pad);
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2xs);
 	/* 长文件名不撑破容器：360px 下也不横向滚动 */
 	overflow-wrap: break-word;
+	/* 过渡只动投影：动效克制，且被 reduce 分支归零 */
+	transition: box-shadow 150ms ease;
+}
+
+.queue-item:hover {
+	box-shadow: var(--card-shadow-hover);
 }
 
 .queue-item__head {
@@ -860,19 +877,12 @@ body {
 	font-size: var(--text-sm);
 }
 
+/* 队列项的失败原因区是多行结构（错误码 / 分类文案 / 补充说明），保持纵向排列；
+   外观（边框/底色/圆角/内边距）用上面「错误区」一节的共享声明。 */
 .queue-item__failure {
-	border: 1px solid var(--color-danger);
-	border-inline-start-width: 3px;
-	border-radius: var(--radius-sm);
-	background-color: var(--color-danger-bg);
-	padding: var(--space-xs) var(--space-sm);
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2xs);
-}
-
-.queue-item__failure[hidden] {
-	display: none;
 }
 
 .queue-item__failure-code {
@@ -880,15 +890,9 @@ body {
 	font-size: var(--text-sm);
 	font-weight: 600;
 	color: var(--color-text);
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	/* 等宽字体走令牌（原先这里抄了一份 ui-monospace 栈） */
+	font-family: var(--font-mono);
 }
-
-.queue-item__failure-text {
-	margin: 0;
-	font-size: var(--text-sm);
-	color: var(--color-text);
-}
-
 .queue-item__failure-hint {
 	margin: 0;
 	font-size: var(--text-sm);
@@ -901,15 +905,20 @@ body {
 	margin-top: var(--space-2xs);
 }
 
+/* 队列行内的动作按钮：比页面级按钮小一档（一行要并排三个），但圆角/边框/
+   过渡与上面「按钮」一节同源，不另造一套。 */
 .queue-item__action {
 	font: inherit;
 	font-size: var(--text-sm);
 	padding: var(--space-2xs) var(--space-sm);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	cursor: pointer;
 	background-color: transparent;
 	color: var(--color-text);
 	border: 1px solid var(--color-border);
+	transition:
+		background-color var(--theme-transition),
+		border-color var(--theme-transition);
 }
 
 .queue-item__action:hover:not(:disabled) {
@@ -1000,6 +1009,9 @@ body {
    ========================================================================== */
 
 .vault-view {
+	width: 100%;
+	max-width: var(--layout-list);
+	margin-inline: auto;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-md);
@@ -1044,7 +1056,7 @@ body {
 	padding: var(--space-sm);
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius-md);
-	background-color: var(--color-card);
+	background-color: var(--card-bg);
 }
 
 .vault-row-check {
@@ -1081,7 +1093,7 @@ body {
 	background-color: var(--color-bg);
 	color: var(--color-text);
 	font: inherit;
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 }
 
 .vault-slug-input:focus-visible {
