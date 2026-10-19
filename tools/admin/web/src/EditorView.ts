@@ -40,6 +40,7 @@ import {
 	type FieldError,
 } from '../../shared/frontmatter.ts';
 import { createPreviewPlaceholder, mountPreview, renderPreview } from './preview';
+import { mountThemeToggle } from './theme';
 
 /** 草稿自动保存到 sessionStorage 的键（刷新不丢编辑内容）。 */
 const DRAFT_KEY = 'admin.editor.draft.v1';
@@ -301,16 +302,21 @@ export function renderEditor(root: HTMLElement, context: RouteContext): void {
 		navigate(QUEUE_ROUTE);
 	});
 
+	const header = el('header', { class: 'editor-header' }, [
+		el('h1', { class: 'editor-header__title', text: 'frontmatter 编辑器' }),
+		el('p', {
+			class: 'editor-header__lede',
+			text: '生成合规 frontmatter，左编右预览。生成的 Markdown 会通过站点 schema 校验。',
+		}),
+		backButton,
+	]);
+
+	// R1：主题切换入口（头部右侧）。一行薄调用，不改本视图任何既有行为。
+	mountThemeToggle(header);
+
 	root.replaceChildren(
 		el('div', { class: 'editor' }, [
-			el('header', { class: 'editor-header' }, [
-				el('h1', { class: 'editor-header__title', text: 'frontmatter 编辑器' }),
-				el('p', {
-					class: 'editor-header__lede',
-					text: '生成合规 frontmatter，左编右预览。生成的 Markdown 会通过站点 schema 校验。',
-				}),
-				backButton,
-			]),
+			header,
 			el('div', { class: 'editor-layout' }, [
 				el('section', { class: 'editor-main' }, [
 					form,

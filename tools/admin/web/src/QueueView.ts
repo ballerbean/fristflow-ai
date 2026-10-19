@@ -44,6 +44,7 @@ import {
 	type QueueStateLike,
 } from './queue-view-model.ts';
 import { toProgressViewFromTask, type ProgressSegment } from './progress-view.ts';
+import { mountThemeToggle } from './theme.ts';
 import { readEditorDraft } from './EditorView.ts';
 import { UPLOAD_MAX_FILES } from '../../shared/protocol.ts';
 
@@ -142,16 +143,21 @@ export function renderQueue(root: HTMLElement, _context: RouteContext): void {
 		text: '从知识库导入',
 	});
 
+	const header = el('header', { class: 'queue-header' }, [
+		el('h1', { class: 'queue-header__title', text: '上传队列' }),
+		el('p', {
+			class: 'queue-header__lede',
+			text: '文件先进入本地临时区，经校验、敏感扫描与转换后才可发布。服务端是队列的唯一真相源，本页只展示快照。',
+		}),
+		el('nav', { class: 'queue-header__nav', attrs: { 'aria-label': '入口' } }, [vaultLink]),
+	]);
+
+	// R1：主题切换入口（头部右侧）。一行薄调用，不改本视图任何既有行为。
+	mountThemeToggle(header);
+
 	root.replaceChildren(
 		el('div', { class: 'queue' }, [
-			el('header', { class: 'queue-header' }, [
-				el('h1', { class: 'queue-header__title', text: '上传队列' }),
-				el('p', {
-					class: 'queue-header__lede',
-					text: '文件先进入本地临时区，经校验、敏感扫描与转换后才可发布。服务端是队列的唯一真相源，本页只展示快照。',
-				}),
-				el('nav', { class: 'queue-header__nav', attrs: { 'aria-label': '入口' } }, [vaultLink]),
-			]),
+			header,
 			dropZone,
 			errorBox,
 			summaryBox,

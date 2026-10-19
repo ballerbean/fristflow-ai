@@ -6,7 +6,16 @@
  *   - admin 是独立本地工具，src/ 的样式不参与它的加载；
  *   - 但视觉体系必须同源（A04：沿用 T16 已交付的卡片与令牌体系）。
  * 若将来 src/styles/global.css 的令牌变更，需同步本文件同名变量（单一来源的
- * 人工镜像，附校验脚本 tools/admin/web/check-tokens.mjs）。
+ * 人工镜像）。防漂移不再靠注释自觉：tools/admin/web/src/theme.test.ts 里有
+ * 「admin ⊇ 站点且同名同值」的断言，站点动令牌而 admin 没跟，测试立刻红。
+ *
+ * R2 补齐记录（2026-10-19）：本文件原先缺卡片体系（--card-radius/
+ * --card-title-size/--card-shadow/--card-shadow-hover/--card-thumb-*）、
+ * --radius-full、--text-3xl、--space-2xl、--color-selection、--font-mono、
+ * --layout-wide、--theme-transition 等；深色两处同步补 --color-selection 与
+ * 两级卡片阴影，并把 --color-surface 从 #1c1f24 对齐到站点的 #1e2126。
+ * 有意保留的偏差只有 --layout-max（30rem vs 站点 48rem）——布局响应式放宽
+ * 是 R3/T2 的范围，本卡不做，见 theme.test.ts 的 INTENTIONAL_DIVERGENCE。
  */
 
 :root {
@@ -19,6 +28,7 @@
 	--color-accent: #1a5fb4;
 	--color-accent-hover: #164e93;
 	--color-focus: #1a5fb4;
+	--color-selection: #cfe0fb;
 	--color-danger: #b3261e;
 	--color-danger-bg: #fdf2f1;
 	--color-on-accent: #ffffff;
@@ -29,29 +39,57 @@
 	--space-md: 1rem;
 	--space-lg: 1.5rem;
 	--space-xl: 2.5rem;
+	--space-2xl: 4rem;
 
 	--text-sm: 0.875rem;
 	--text-base: 1rem;
 	--text-lg: 1.125rem;
 	--text-xl: 1.375rem;
 	--text-2xl: 1.75rem;
+	--text-3xl: 2rem;
 
 	--leading-tight: 1.25;
 	--leading-normal: 1.7;
 
 	--radius-sm: 4px;
 	--radius-md: 8px;
+	--radius-full: 999px;
 
 	--card-bg: var(--color-bg);
+	--card-radius: var(--radius-md);
 	--card-pad: var(--space-md);
 	--card-gap-inner: var(--space-xs);
+	--card-title-size: var(--text-lg);
+	--card-shadow: none;
+	/* 卡片 hover 投影（U2）：本规范唯一允许的 rgba 裸值，深色两处同步覆盖 */
+	--card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.08);
+	--card-thumb-ratio: 16 / 9;
+	--card-thumb-compact: 4.5rem;
+	--card-thumb-minimal: 4rem;
+
+	/* 瀑布流与网格间距 */
+	--card-grid-gap: var(--space-md);
+	--masonry-columns: 1;
+	--masonry-gap: var(--space-md);
+
+	/* 标签云三档字号（按条目数分权重） */
+	--tag-size-sm: var(--text-sm);
+	--tag-size-md: var(--text-base);
+	--tag-size-lg: var(--text-xl);
 
 	--font-sans:
 		system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
 		'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+	--font-mono:
+		ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
+	/* --layout-max 是有意偏差：admin 用 30rem 窄列，站点 48rem（R3/T2 收口） */
 	--layout-max: 30rem;
+	--layout-wide: 72rem;
 	--layout-pad: var(--space-md);
+
+	/* 主题切换的过渡（被 prefers-reduced-motion 关闭） */
+	--theme-transition: 120ms ease;
 
 	color-scheme: light;
 }
@@ -59,36 +97,80 @@
 /* 深色主题镜像：与 global.css 的 [data-theme='dark'] 与系统偏好两处保持同值。 */
 :root[data-theme='dark'] {
 	--color-bg: #14161a;
-	--color-surface: #1c1f24;
+	--color-surface: #1e2126;
 	--color-text: #e8e8ea;
 	--color-text-muted: #a3a7b0;
 	--color-border: #2c3037;
 	--color-accent: #6ea8fe;
 	--color-accent-hover: #94bcff;
 	--color-focus: #6ea8fe;
+	--color-selection: #2a3a55;
 	--color-danger: #ffb4ab;
 	--color-danger-bg: #2a1a19;
 	--color-on-accent: #14161a;
+	/* 卡片：深色下用比背景略亮的 surface 作卡面，配深阴影拉开层次 */
 	--card-bg: var(--color-surface);
+	--card-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+	--card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.55);
 	color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		--color-bg: #14161a;
-		--color-surface: #1c1f24;
+		--color-surface: #1e2126;
 		--color-text: #e8e8ea;
 		--color-text-muted: #a3a7b0;
 		--color-border: #2c3037;
 		--color-accent: #6ea8fe;
 		--color-accent-hover: #94bcff;
 		--color-focus: #6ea8fe;
+		--color-selection: #2a3a55;
 		--color-danger: #ffb4ab;
 		--color-danger-bg: #2a1a19;
 		--color-on-accent: #14161a;
 		--card-bg: var(--color-surface);
+		--card-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+		--card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.55);
 		color-scheme: dark;
 	}
+}
+
+/* ==========================================================================
+   主题切换（R1）
+   ========================================================================== */
+
+/* 与站点 .theme-toggle 同源：透明底 + 1px 边框 + 全圆角胶囊。
+   色值/圆角/间距全走令牌，不落裸值（--radius-full 即本次对齐补进来的）。 */
+.theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2xs);
+	min-width: 2.25rem;
+	min-height: 2.25rem;
+	padding: var(--space-2xs) var(--space-xs);
+	background-color: transparent;
+	color: var(--color-text-muted);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-full);
+	font: inherit;
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.theme-toggle:hover {
+	color: var(--color-text);
+	border-color: var(--color-text-muted);
+}
+
+/* 三个受保护视图的头部容器都是纵向 flex：切换按钮插在最前（theme.ts 的
+   mountThemeToggle），靠 align-self 推到右缘即「页面头部右侧」。
+   只定位、不改结构——布局响应式放宽属 R3/T2，不在这卡做。 */
+.queue-header > .theme-toggle,
+.editor-header > .theme-toggle,
+.vault-view > .theme-toggle {
+	align-self: flex-end;
 }
 
 /* ==========================================================================

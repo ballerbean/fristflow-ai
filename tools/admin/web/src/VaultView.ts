@@ -26,6 +26,7 @@ import { isError, type ApiError } from './api-error.ts';
 import { QUEUE_ROUTE } from './router.ts';
 import type { RouteContext } from './view.ts';
 import { createVaultClient, type VaultImportItem } from './vault-client.ts';
+import { mountThemeToggle } from './theme.ts';
 import type { VaultCandidate, VaultImportRejection } from '../../shared/types.ts';
 
 /** 空候选列表的提示。 */
@@ -211,17 +212,21 @@ export function renderVault(root: HTMLElement, _context: RouteContext): void {
 		resultBox.replaceChildren(...children);
 	}
 
-	root.replaceChildren(
-		el('section', { class: 'vault-view' }, [
-			backLink,
-			heading,
-			hint,
-			statusBox,
-			listBox,
-			importButton,
-			resultBox,
-		]),
-	);
+	const view = el('section', { class: 'vault-view' }, [
+		backLink,
+		heading,
+		hint,
+		statusBox,
+		listBox,
+		importButton,
+		resultBox,
+	]);
+
+	// R1：主题切换入口（页面头部右侧）。本页没有 <header> 元素，「头部」就是
+	// section 顶部那一块（返回链接 + 标题 + 说明），按钮插在最前即右上方。
+	mountThemeToggle(view);
+
+	root.replaceChildren(view);
 
 	void (async () => {
 		try {
