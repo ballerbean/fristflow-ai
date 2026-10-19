@@ -14,6 +14,7 @@ import globals from 'globals';
 
 export default defineConfig(
 	// 构建产物与依赖不检查；.astro/ 为 Astro 生成的类型目录。
+	// .wrangler/ 为 wrangler dev/deploy 生成的捆绑产物（与 dist/ 同类，gitignore 已覆盖）。
 	globalIgnores([
 		'dist/**',
 		'node_modules/**',
@@ -23,6 +24,7 @@ export default defineConfig(
 		'staging/**',
 		'.staging/**',
 		'dist-staging/**',
+		'.wrangler/**',
 	]),
 
 	// 基线：JS 推荐规则 + 本仓库的通用约束。
