@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
@@ -343,3 +345,185 @@ def test_reviewed_article_can_be_published_after_batch_review(client: Client):
     article.refresh_from_db()
     assert article.reviewed is True
     assert article.status == Article.Status.PUBLISHED
+
+
+# ===== I02 批量导入 v2 =====
+def png_upload(name: str) -> SimpleUploadedFile:
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (2, 2), (200, 30, 30)).save(buffer, format="PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+
+def markdown_upload(name: str, text: str) -> SimpleUploadedFile:
+    return SimpleUploadedFile(name, text.encode("utf-8"), content_type="text/markdown")
+
+
+def test_upload_preview_recognizes_three_title_sources_without_writing(client: Client):
+    login(client)
+    files = [
+        markdown_upload("fm.md", "---\ntitle: 前置标题\ncategory: work\n---\n\n正文"),
+        markdown_upload("h1.md", "# 一级标题\n\n![[a.png]]\n"),
+        markdown_upload("plain.md", "只有正文"),
+        png_upload("a.png"),
+    ]
+
+    before = Article.objects.count()
+    response = client.post("/api/v1/admin/articles/upload-preview", {"files": files})
+
+    assert response.status_code == 200
+    data = response.json()
+    items = {item["name"]: item for item in data["items"]}
+    assert items["fm.md"]["title"] == "前置标题"
+    assert items["fm.md"]["category"] == "work"
+    assert items["h1.md"]["title"] == "一级标题"
+    assert items["plain.md"]["title"] == "plain"
+    assert items["h1.md"]["images"]["matched"] == ["a.png"]
+    assert data["images"] == [{"name": "a.png", "ok": True, "error": None}]
+    assert Article.objects.count() == before
+
+
+def test_upload_preview_flags_duplicate_without_writing(client: Client):
+    login(client)
+    make_article(title="重复标题")
+
+    response = client.post(
+        "/api/v1/admin/articles/upload-preview",
+        {"files": [markdown_upload("dup.md", "# 重复标题\n")]},
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["duplicate"] is True
+    assert item["duplicate_of"] == "重复标题"
+
+
+def test_upload_preview_reports_invalid_category_but_keeps_title(client: Client):
+    login(client)
+
+    response = client.post(
+        "/api/v1/admin/articles/upload-preview",
+        {"files": [markdown_upload("bad.md", "---\ntitle: 保留标题\ncategory: 无此分类\n---\n")]},
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["title"] == "保留标题"
+    assert item["error"] == "front matter 中的 category 不合法"
+
+
+def test_bulk_upload_applies_category_override_and_skips_duplicates(client: Client):
+    login(client)
+    existing = make_article(title="已存在", content_md="旧正文")
+    before = Article.objects.count()
+    files = [
+        markdown_upload("a.md", "---\ntitle: 新文章\ncategory: notes\n---\n\n正文"),
+        markdown_upload("b.md", "# 已存在\n\n不应覆盖"),
+    ]
+
+    response = client.post(
+        "/api/v1/admin/articles/upload_bulk",
+        {"files": files, "categories": json.dumps({"a.md": "project"})},
+    )
+
+    assert response.status_code == 200
+    results = {item["name"]: item for item in response.json()["results"]}
+    assert results["a.md"]["ok"] is True
+    assert results["a.md"]["action"] == "created"
+    assert results["b.md"]["action"] == "skipped"
+    assert Article.objects.count() == before + 1
+    assert Article.objects.get(title="新文章").category == Article.Category.PROJECT
+    existing.refresh_from_db()
+    assert existing.content_md == "旧正文"
+
+
+def test_bulk_upload_overwrite_resets_state_and_keeps_old_content(client: Client):
+    login(client)
+    article = make_article(
+        title="覆盖目标", content_md="旧正文", status=Article.Status.PUBLISHED
+    )
+    before = Article.objects.count()
+
+    response = client.post(
+        "/api/v1/admin/articles/upload_bulk",
+        {
+            "files": [markdown_upload("x.md", "# 覆盖目标\n\n新正文")],
+            "overwrite": "true",
+        },
+    )
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["action"] == "overwritten"
+    assert result["article_id"] == str(article.pk)
+    article.refresh_from_db()
+    assert "新正文" in article.content_md
+    assert article.status == Article.Status.DRAFT
+    assert article.reviewed is False
+    assert list(article.revisions.values_list("content_md", flat=True)) == ["旧正文"]
+    assert Article.objects.count() == before
+
+
+def test_bulk_upload_rewrites_images_and_links_article_image(client: Client):
+    login(client)
+    files = [
+        markdown_upload("doc.md", "# 图文档\n\n![[a.png]]\n\n![](attachments/b.png)\n"),
+        png_upload("a.png"),
+        png_upload("b.png"),
+    ]
+
+    response = client.post("/api/v1/admin/articles/upload_bulk", {"files": files})
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert result["action"] == "created"
+    article = Article.objects.get(title="图文档")
+    assert "![[a.png]]" not in article.content_md
+    assert "attachments/b.png" not in article.content_md
+    assert article.content_md.count("/media/") == 2
+
+    paths = list(article.images.values_list("file_path", flat=True))
+    assert len(paths) == 2
+    for path in paths:
+        assert path.startswith("media/")
+        assert f"/media/{path.removeprefix('media/')}" in article.content_md
+
+
+# ===== 标题覆盖（预览页可改标题）=====
+
+
+def test_bulk_import_applies_title_override(client: Client):
+    login(client)
+    upload = SimpleUploadedFile(
+        "a.md", "# 原标题\n\n正文".encode(), content_type="text/markdown"
+    )
+    titles = json.dumps({"a.md": "人工改过的标题"}, ensure_ascii=False)
+
+    response = client.post(
+        "/api/v1/admin/articles/upload_bulk",
+        {"files": [upload], "titles": titles},
+    )
+
+    assert response.status_code == 200
+    item = response.json()["results"][0]
+    assert item["action"] == "created"
+    assert item["title"] == "人工改过的标题"
+    assert Article.objects.filter(title="人工改过的标题").exists()
+    assert not Article.objects.filter(title="原标题").exists()
+
+
+def test_bulk_import_title_override_blank_falls_back(client: Client):
+    login(client)
+    upload = SimpleUploadedFile("b.md", "# 原标题二\n\n正文".encode(), content_type="text/markdown")
+
+    response = client.post(
+        "/api/v1/admin/articles/upload_bulk",
+        {"files": [upload], "titles": json.dumps({"b.md": "   "})},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["results"][0]["title"] == "原标题二"
