@@ -1,6 +1,7 @@
 import React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
+import remarkGfm from "remark-gfm";
 import { nextHeadingId } from "@/lib/content";
 
 function nodeText(children: React.ReactNode): string {
@@ -16,6 +17,27 @@ function nodeText(children: React.ReactNode): string {
   return "";
 }
 
+function ProseImage({ src, alt, title }: React.ComponentProps<"img">) {
+  // rehype-sanitize 已拦截 javascript: 等协议；这里再兜一层，只放行站内媒体与 http(s) 外链。
+  const source = typeof src === "string" ? src : "";
+  const isMedia = source.startsWith("/media/");
+  const isExternal = /^https?:\/\//i.test(source);
+  if (!isMedia && !isExternal) return null;
+
+  return (
+    // 媒体走动态的 /media 私有路由，不接 next/image 优化器。
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={source}
+      alt={alt ?? ""}
+      title={title}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy={isExternal ? "no-referrer" : undefined}
+    />
+  );
+}
+
 export default function Prose({ content }: { content: string }) {
   const headingCounts = new Map<string, number>();
   const components: Components = {
@@ -25,11 +47,16 @@ export default function Prose({ content }: { content: string }) {
     h3: ({ children }) => (
       <h3 id={nextHeadingId(nodeText(children), headingCounts)}>{children}</h3>
     ),
+    img: ProseImage,
   };
 
   return (
     <div className="prose">
-      <ReactMarkdown components={components} rehypePlugins={[rehypeSanitize]}>
+      <ReactMarkdown
+        components={components}
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeSanitize]}
+      >
         {content}
       </ReactMarkdown>
     </div>

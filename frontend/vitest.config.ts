@@ -5,6 +5,6 @@ export default defineConfig({
   plugins: [react()],  resolve: { alias: { "@": __dirname } },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
   },
 });
