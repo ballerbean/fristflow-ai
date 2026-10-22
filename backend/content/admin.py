@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.http import HttpRequest, HttpResponseRedirect
+from django.shortcuts import render
+from django.urls import path
 
+from .api import MAX_BULK_FILES, ApiError, _import_markdown_file
 from .models import Article, ArticleImage, ArticleTag, AuditLog, Revision, SiteSetting, Tag
 from .services import ContentStateError, create_article, publish_article, update_article
 
@@ -15,6 +20,65 @@ class ArticleAdmin(admin.ModelAdmin):
     readonly_fields = ("slug", "published_at", "created_at", "updated_at", "deleted_at")
     filter_horizontal = ()
     actions = ("publish_selected",)
+
+    def get_urls(self):
+        custom_urls = [
+            path(
+                "bulk-import/",
+                self.admin_site.admin_view(self.bulk_import_view),
+                name="content_article_bulkimport",
+            ),
+        ]
+        return custom_urls + super().get_urls()
+
+    def bulk_import_view(self, request: HttpRequest):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "批量导入 Markdown",
+            "opts": self.model._meta,
+            "max_files": MAX_BULK_FILES,
+        }
+
+        if request.method != "POST":
+            return render(request, "admin/content/bulk_import.html", context)
+
+        files = request.FILES.getlist("files")
+        if not files:
+            self.message_user(request, "请选择至少一个 Markdown 文件。", level=messages.ERROR)
+            return render(request, "admin/content/bulk_import.html", context)
+        if len(files) > MAX_BULK_FILES:
+            self.message_user(
+                request,
+                f"单次最多导入 {MAX_BULK_FILES} 个文件。",
+                level=messages.ERROR,
+            )
+            return render(request, "admin/content/bulk_import.html", context)
+
+        imported: list[str] = []
+        failures: list[str] = []
+        for file in files:
+            try:
+                article = _import_markdown_file(request, file)
+            except (ApiError, ContentStateError) as exc:
+                reason = exc.message if isinstance(exc, ApiError) else str(exc)
+                failures.append(f"{file.name or '未命名文件'}：{reason}")
+            else:
+                imported.append(article["title"])
+
+        summary = f"导入 {len(imported)} 篇，失败 {len(failures)} 篇。"
+        if failures:
+            summary += "失败原因：" + "；".join(failures)
+        if not failures:
+            level = messages.SUCCESS
+        elif imported:
+            level = messages.WARNING
+        else:
+            level = messages.ERROR
+        self.message_user(request, summary, level=level)
+        return HttpResponseRedirect(request.path)
 
     def get_readonly_fields(self, request, obj=None):
         return ("status", "deleted", "sensitive_scan_passed", *self.readonly_fields)
