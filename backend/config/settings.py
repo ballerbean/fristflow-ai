@@ -145,3 +145,7 @@ SIMPLEUI_HOME_QUICK = False     # 不显示快捷操作
 SIMPLEUI_HOME_ACTION = False    # 不显示最近操作
 SIMPLEUI_ANALYSIS = False       # 关闭统计分析上报
 SIMPLEUI_STATIC_OFFLINE = True  # 静态资源本地化，内网/离线也能正常加载图标
+
+# 后台左上角小房子按钮跳转到公开前台（生产用 SITE_URL 环境变量覆盖）。
+SITE_URL = os.getenv("SITE_URL", "http://localhost:3000")
+SIMPLEUI_INDEX = SITE_URL

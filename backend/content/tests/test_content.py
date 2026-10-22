@@ -265,3 +265,81 @@ def test_bulk_upload_imports_titles_and_reports_failures(client: Client):
     assert results["invalid-category.md"]["error"]
     assert Article.objects.count() == 2
     assert set(Article.objects.values_list("title", flat=True)) == {"合成标题甲", "合成标题乙"}
+
+
+# ===== 人工复核修复回归 =====
+
+
+def test_batch_review_action_marks_articles(client: Client):
+    login(client)
+    a1 = make_article(title="待复核甲")
+    a2 = make_article(title="待复核乙")
+    assert not a1.reviewed and not a2.reviewed
+
+    response = client.post(
+        "/admin/content/article/",
+        {"action": "mark_reviewed", "_selected_action": [str(a1.pk), str(a2.pk)]},
+    )
+
+    assert response.status_code == 302
+    a1.refresh_from_db()
+    a2.refresh_from_db()
+    assert a1.reviewed and a2.reviewed
+
+
+def test_batch_unreview_action_clears_flag(client: Client):
+    login(client)
+    article = make_article()
+    article.reviewed = True
+    article.save(update_fields={"reviewed"})
+
+    client.post(
+        "/admin/content/article/",
+        {"action": "unmark_reviewed", "_selected_action": [str(article.pk)]},
+    )
+
+    article.refresh_from_db()
+    assert article.reviewed is False
+
+
+def test_admin_form_toggle_reviewed_keeps_flag(client: Client):
+    """只勾复核、不改内容时，复核状态必须保留（旧实现被全量字段回传重置为 False）。"""
+    login(client)
+    article = make_article()
+
+    response = client.post(
+        f"/admin/content/article/{article.pk}/change/",
+        {
+            "title": article.title,
+            "category": article.category,
+            "summary": article.summary,
+            "content_md": article.content_md,
+            "cover_image": article.cover_image,
+            "reviewed": "on",
+            "_save": "保存",
+        },
+    )
+
+    assert response.status_code == 302
+    article.refresh_from_db()
+    assert article.reviewed is True
+    assert article.status == Article.Status.DRAFT
+
+
+def test_reviewed_article_can_be_published_after_batch_review(client: Client):
+    """完整链路：批量复核 → 批量发布。"""
+    login(client)
+    article = make_article(title="可发布链路")
+
+    client.post(
+        "/admin/content/article/",
+        {"action": "mark_reviewed", "_selected_action": [str(article.pk)]},
+    )
+    client.post(
+        "/admin/content/article/",
+        {"action": "publish_selected", "_selected_action": [str(article.pk)]},
+    )
+
+    article.refresh_from_db()
+    assert article.reviewed is True
+    assert article.status == Article.Status.PUBLISHED

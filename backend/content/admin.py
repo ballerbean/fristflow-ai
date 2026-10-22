@@ -9,7 +9,13 @@ from django.urls import path
 
 from .api import MAX_BULK_FILES, ApiError, _import_markdown_file
 from .models import Article, ArticleImage, ArticleTag, AuditLog, Revision, SiteSetting, Tag
-from .services import ContentStateError, create_article, publish_article, update_article
+from .services import (
+    ContentStateError,
+    create_article,
+    publish_article,
+    review_article,
+    update_article,
+)
 
 
 @admin.register(Article)
@@ -19,7 +25,7 @@ class ArticleAdmin(admin.ModelAdmin):
     search_fields = ("title", "slug", "content_md")
     readonly_fields = ("slug", "published_at", "created_at", "updated_at", "deleted_at")
     filter_horizontal = ()
-    actions = ("publish_selected",)
+    actions = ("mark_reviewed", "unmark_reviewed", "publish_selected")
 
     def get_urls(self):
         custom_urls = [
@@ -86,12 +92,56 @@ class ArticleAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         try:
             if change:
-                data = {field: getattr(obj, field) for field in form.cleaned_data}
-                update_article(obj, request.user, **data)
+                # 只提交真正改动过的字段：全量回传会让 update_article 误判"内容变更"，
+                # 从而把人工复核重置为 False（表现为勾了复核保存后仍是 ❌）。
+                previous = Article.objects.get(pk=obj.pk)
+                model_fields = {field.name for field in Article._meta.concrete_fields}
+                changed = {
+                    name: value
+                    for name, value in form.cleaned_data.items()
+                    if name in model_fields and getattr(previous, name) != value
+                }
+                update_article(obj, request.user, **changed)
+                if {"title", "summary", "content_md"} & set(changed) and form.cleaned_data.get(
+                    "reviewed"
+                ):
+                    self.message_user(
+                        request,
+                        "正文/标题已修改，人工复核已重置，请重新复核后再发布。",
+                        level=messages.WARNING,
+                    )
             else:
                 create_article(obj, request.user)
         except ContentStateError as exc:
             self.message_user(request, str(exc), level=messages.ERROR)
+
+    @admin.action(description="标记为已人工复核")
+    def mark_reviewed(self, request, queryset):
+        self._set_reviewed(request, queryset, True)
+
+    @admin.action(description="取消人工复核")
+    def unmark_reviewed(self, request, queryset):
+        self._set_reviewed(request, queryset, False)
+
+    def _set_reviewed(self, request, queryset, reviewed: bool):
+        changed = 0
+        failures: list[str] = []
+
+        for article in queryset:
+            if article.deleted:
+                failures.append(f"{article.title}：已删除文章不能复核。")
+                continue
+            try:
+                review_article(article, request.user, reviewed=reviewed)
+                changed += 1
+            except ContentStateError as exc:
+                failures.append(f"{article.title}：{exc}")
+
+        if changed:
+            label = "已标记人工复核" if reviewed else "已取消人工复核"
+            self.message_user(request, f"{label} {changed} 篇文章。", level=messages.SUCCESS)
+        for failure in failures:
+            self.message_user(request, failure, level=messages.ERROR)
 
     @admin.action(description="发布所选文章")
     def publish_selected(self, request, queryset):
