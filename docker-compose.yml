@@ -1,0 +1,77 @@
+# Fristflow v3.0 本地/自托管部署基座
+# 依据：docs/需求文档.md、docs/设计文档.md v3.0（Next.js SSR + Django + PostgreSQL 单一真相源）
+# 说明：
+#   - PostgreSQL 16 为运行时唯一内容真相源（articles.content_md）。
+#   - 宿主 5432/5433 已被本机 PG18 占用，映射到 5434。
+#   - 不包含任何真实密钥；.env 由 .gitignore 忽略，密钥只进 .env / 生产密钥库。
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"   # 宿主 5434 -> 容器 5432；生产/CI 内部网络可直连 db:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d portal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - internal
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?请在 .env 中设置 DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DATABASE_URL: postgresql://portal:${POSTGRES_PASSWORD}@db:5432/portal
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:3000}
+    volumes:
+      - media:/app/media
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/public/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - internal
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DJANGO_API_BASE_URL: http://backend:8000
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/search?q=health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - internal
+
+volumes:
+  pgdata:
+  media:
+
+networks:
+  internal:
+    driver: bridge

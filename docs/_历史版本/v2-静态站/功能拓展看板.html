@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<title>my-site 功能拓展看板</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: #0f1114;
+				color: #e8eaed;
+				font-family:
+					'Inter',
+					'Segoe UI',
+					-apple-system,
+					'PingFang SC',
+					'Microsoft YaHei',
+					sans-serif;
+				font-size: 13px;
+				line-height: 1.6;
+				padding: 22px 26px 36px;
+			}
+			h1 {
+				font-size: 19px;
+				margin: 0 0 3px;
+				font-weight: 650;
+			}
+			.sub {
+				color: #9aa3ad;
+				font-size: 12px;
+				margin-bottom: 16px;
+			}
+			.sub b {
+				color: #e8eaed;
+			}
+			.pg {
+				max-width: 660px;
+				margin-bottom: 18px;
+			}
+			.pgt {
+				display: flex;
+				justify-content: space-between;
+				font-size: 11px;
+				color: #9aa3ad;
+				margin-bottom: 5px;
+			}
+			.pgb {
+				height: 7px;
+				background: #1b1f25;
+				border-radius: 4px;
+				overflow: hidden;
+			}
+			.pgb > i {
+				display: block;
+				height: 100%;
+				width: 56%;
+				background: #7ee787;
+				border-radius: 4px;
+			}
+			.now {
+				background: #16191e;
+				border: 1px solid #f0b72f;
+				border-left: 4px solid #f0b72f;
+				border-radius: 8px;
+				padding: 12px 15px;
+				margin-bottom: 20px;
+			}
+			.now-h {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 14px;
+				margin-bottom: 6px;
+			}
+			.now-t {
+				color: #9aa3ad;
+				font-weight: 400;
+				font-size: 12.5px;
+			}
+			.now-b {
+				font-size: 12px;
+				color: #c3c9d1;
+			}
+			.dim {
+				color: #6b747e;
+			}
+			.dot {
+				width: 9px;
+				height: 9px;
+				border-radius: 50%;
+				background: #f0b72f;
+				display: inline-block;
+				animation: pl 1.6s infinite;
+			}
+			@keyframes pl {
+				0%,
+				100% {
+					opacity: 1;
+				}
+				50% {
+					opacity: 0.25;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.dot {
+					animation: none;
+				}
+			}
+			h2 {
+				font-size: 12px;
+				text-transform: uppercase;
+				letter-spacing: 0.12em;
+				color: #6b747e;
+				margin: 22px 0 9px;
+				font-weight: 600;
+			}
+			.lane {
+				display: flex;
+				gap: 12px;
+				align-items: flex-start;
+				flex-wrap: wrap;
+			}
+			.col {
+				flex: 1;
+				min-width: 250px;
+			}
+			.ch {
+				font-size: 11.5px;
+				color: #9aa3ad;
+				margin-bottom: 7px;
+				display: flex;
+				justify-content: space-between;
+				border-bottom: 1px solid #262b32;
+				padding-bottom: 4px;
+			}
+			.ch .n {
+				color: #6b747e;
+			}
+			.card {
+				background: #16191e;
+				border: 1px solid #262b32;
+				border-left: 3px solid #6b747e;
+				border-radius: 6px;
+				padding: 7px 10px;
+				margin-bottom: 7px;
+			}
+			.card.p0 {
+				border-left-color: #ff7b72;
+			}
+			.card.p1 {
+				border-left-color: #f0b72f;
+			}
+			.card.p2 {
+				border-left-color: #7ee787;
+			}
+			.card.p3 {
+				border-left-color: #a371f7;
+			}
+			.card.c-running {
+				border-color: #f0b72f;
+				background: #1c1a14;
+			}
+			.card.c-done {
+				opacity: 0.5;
+			}
+			.r1 {
+				display: flex;
+				align-items: center;
+				gap: 7px;
+				margin-bottom: 2px;
+			}
+			.cid {
+				font-weight: 700;
+				font-size: 12px;
+			}
+			.pri {
+				font-size: 9.5px;
+				padding: 1px 5px;
+				border-radius: 3px;
+				font-weight: 700;
+			}
+			.p0 .pri {
+				background: rgba(255, 123, 114, 0.16);
+				color: #ff7b72;
+			}
+			.p1 .pri {
+				background: rgba(240, 183, 47, 0.16);
+				color: #f0b72f;
+			}
+			.p2 .pri {
+				background: rgba(126, 231, 135, 0.16);
+				color: #7ee787;
+			}
+			.p3 .pri {
+				background: rgba(163, 113, 247, 0.16);
+				color: #a371f7;
+			}
+			.lbl {
+				font-size: 9.5px;
+				padding: 1px 6px;
+				border-radius: 3px;
+				font-weight: 700;
+			}
+			.c-running .lbl {
+				background: rgba(240, 183, 47, 0.2);
+				color: #f0b72f;
+			}
+			.c-ready .lbl {
+				background: #1b1f25;
+				color: #9aa3ad;
+			}
+			.c-todo .lbl {
+				background: #1b1f25;
+				color: #6b747e;
+			}
+			.c-done .lbl {
+				background: rgba(126, 231, 135, 0.14);
+				color: #7ee787;
+			}
+			.est {
+				margin-left: auto;
+				font-size: 9.5px;
+				color: #6b747e;
+			}
+			.tt {
+				font-size: 12.5px;
+			}
+			.r2 {
+				margin-top: 3px;
+				font-size: 9.5px;
+				color: #6b747e;
+				display: flex;
+				gap: 5px;
+				flex-wrap: wrap;
+			}
+			.src {
+				background: #1b1f25;
+				padding: 1px 5px;
+				border-radius: 3px;
+			}
+			.dep {
+				color: #6ea8fe;
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				background: #16191e;
+				border: 1px solid #262b32;
+				border-radius: 8px;
+				overflow: hidden;
+			}
+			th {
+				font-size: 9.5px;
+				text-transform: uppercase;
+				letter-spacing: 0.1em;
+				color: #6b747e;
+				text-align: left;
+				padding: 7px 10px;
+				border-bottom: 1px solid #262b32;
+				font-weight: 600;
+			}
+			td {
+				padding: 8px 10px;
+				border-bottom: 1px solid #262b32;
+				vertical-align: top;
+				font-size: 12px;
+			}
+			tr:last-child td {
+				border-bottom: 0;
+			}
+			.wn {
+				font-weight: 700;
+				color: #6ea8fe;
+				width: 40px;
+				white-space: nowrap;
+			}
+			.wv {
+				width: 50%;
+				font-size: 11.5px;
+			}
+			.wl {
+				font-size: 9px;
+				padding: 1px 5px;
+				border-radius: 3px;
+				background: #1b1f25;
+				color: #9aa3ad;
+				margin-left: 3px;
+			}
+			.w-done {
+				opacity: 0.55;
+			}
+			.w-running {
+				background: rgba(240, 183, 47, 0.08);
+			}
+			.nt {
+				margin-top: 20px;
+				padding: 11px 14px;
+				background: #16191e;
+				border: 1px solid #262b32;
+				border-left: 3px solid #6ea8fe;
+				border-radius: 6px;
+				color: #9aa3ad;
+				font-size: 11.5px;
+			}
+			.nt b {
+				color: #e8eaed;
+			}
+			.nt ul {
+				margin: 5px 0 0;
+				padding-left: 17px;
+			}
+			.nt li {
+				margin: 2px 0;
+			}
+			code {
+				background: #1b1f25;
+				padding: 1px 4px;
+				border-radius: 3px;
+				font-size: 10.5px;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>my-site 功能拓展看板</h1>
+		<div class="sub">
+			总纲 <b>docs/功能拓展与任务拆分.md</b> · 执行体 <b>Claude Code</b> · 25 项任务 / 13 波次 /
+			强制 2 并发
+		</div>
+		<div class="pg">
+			<div class="pgt"><span>总体进度</span><span>14/25 · 56%</span></div>
+			<div class="pgb"><i></i></div>
+		</div>
+		<h2>正在执行</h2>
+		<div class="now">
+			<div class="now-h">
+				<span class="dot"></span><b>E13</b> 正在执行 &nbsp;<span class="now-t"
+					>Python 同步图片管线 + EXIF GPS 剥离</span
+				>
+			</div>
+			<div class="now-b">
+				优先级 P1 · 预估 3h · 启动 18:37 · 已运行约 32 分钟 · 进程存活（CPU 时间持续增长）<br />
+				内容：移植 admin 的 TS EXIF 剥离为纯标准库 Python（JPEG APP1 / PNG eXIf+CRC 重算 /
+				WEBP），改 sync.py 两阶段图片收集，pytest 夹具与上线清单 §4 回写。<br />
+				<span class="dim"
+					>日志 .kanban/logs/E13.claude.log（claude -p 结束才输出，中途为空正常）·
+					看板注释已标注执行中</span
+				>
+			</div>
+		</div>
+		<h2>任务总览</h2>
+		<div class="lane">
+			<div class="col">
+				<div class="ch"><span>待派（可立即放行）</span><span class="n">8</span></div>
+				<div class="card c-ready pP1">
+					<div class="r1">
+						<span class="cid">E15</span><span class="pri">P1</span><span class="lbl">待派</span
+						><span class="est">1.5h</span>
+					</div>
+					<div class="tt">UI 批次二：占位首字 / 详情页排版 / 首页 masthead</div>
+					<div class="r2"><span class="src">U3+U5b+U4</span><span class="dep">依赖E12</span></div>
+				</div>
+				<div class="card c-ready pP1">
+					<div class="r1">
+						<span class="cid">E16</span><span class="pri">P1</span><span class="lbl">待派</span
+						><span class="est">1.5h</span>
+					</div>
+					<div class="tt">UI 批次三：Tab 选中态 / Pagefind 适配 / 暗色层次</div>
+					<div class="r2"><span class="src">U5+U6+U8</span></div>
+				</div>
+				<div class="card c-ready pP2">
+					<div class="r1">
+						<span class="cid">E17</span><span class="pri">P2</span><span class="lbl">待派</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">代码块复制与外链安全属性</div>
+					<div class="r2"><span class="src">新增</span></div>
+				</div>
+				<div class="card c-ready pP2">
+					<div class="r1">
+						<span class="cid">E18</span><span class="pri">P2</span><span class="lbl">待派</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">打印样式（简历 + 正文）</div>
+					<div class="r2"><span class="src">新增</span></div>
+				</div>
+				<div class="card c-ready pP2">
+					<div class="r1">
+						<span class="cid">E19</span><span class="pri">P2</span><span class="lbl">待派</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">移动端导航容量治理（360px）</div>
+					<div class="r2"><span class="src">新增</span><span class="dep">依赖E09</span></div>
+				</div>
+				<div class="card c-ready pP2">
+					<div class="r1">
+						<span class="cid">E20</span><span class="pri">P2</span><span class="lbl">待派</span
+						><span class="est">45m</span>
+					</div>
+					<div class="tt">404 页增强（最近文章 + 搜索入口）</div>
+					<div class="r2"><span class="src">新增</span></div>
+				</div>
+				<div class="card c-ready pP2">
+					<div class="r1">
+						<span class="cid">E23</span><span class="pri">P2</span><span class="lbl">待派</span
+						><span class="est">45m</span>
+					</div>
+					<div class="tt">托管安全头骨架 + 预览 noindex 说明（清单§5）</div>
+					<div class="r2"><span class="src">新增</span></div>
+				</div>
+				<div class="card c-ready pP3">
+					<div class="r1">
+						<span class="cid">E24</span><span class="pri">P3</span><span class="lbl">待派</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">Now / Uses 页面</div>
+					<div class="r2"><span class="src">F15</span></div>
+				</div>
+			</div>
+			<div class="col">
+				<div class="ch"><span>等依赖</span><span class="n">2</span></div>
+				<div class="card c-todo pP2">
+					<div class="r1">
+						<span class="cid">E21</span><span class="pri">P2</span><span class="lbl">等依赖</span
+						><span class="est">1.5h</span>
+					</div>
+					<div class="tt">Lighthouse CI 门禁（性能/无障碍/SEO ≥90）</div>
+					<div class="r2">
+						<span class="src">F16</span><span class="dep">依赖E05</span>
+						<span class="dep">依赖E14</span> <span class="dep">依赖E15</span>
+						<span class="dep">依赖E16</span>
+					</div>
+				</div>
+				<div class="card c-todo pP3">
+					<div class="r1">
+						<span class="cid">E25</span><span class="pri">P3</span><span class="lbl">等依赖</span
+						><span class="est">1.5h</span>
+					</div>
+					<div class="tt">CSP 安全基线与落地</div>
+					<div class="r2"><span class="src">新增</span><span class="dep">依赖E17</span></div>
+				</div>
+				<div class="ch" style="margin-top: 12px"><span>已完成</span><span class="n">14</span></div>
+				<div class="card c-done pP0">
+					<div class="r1">
+						<span class="cid">E01</span><span class="pri">P0</span><span class="lbl">已完成</span
+						><span class="est">45m</span>
+					</div>
+					<div class="tt">前端单测基线（node --test，零依赖）</div>
+					<div class="r2"><span class="src">新增·修F7/F11</span></div>
+				</div>
+				<div class="card c-done pP0">
+					<div class="r1">
+						<span class="cid">E02</span><span class="pri">P0</span><span class="lbl">已完成</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">OG / Twitter Cards 分享元信息</div>
+					<div class="r2"><span class="src">F1</span></div>
+				</div>
+				<div class="card c-done pP0">
+					<div class="r1">
+						<span class="cid">E03</span><span class="pri">P0</span><span class="lbl">已完成</span
+						><span class="est">30m</span>
+					</div>
+					<div class="tt">robots.txt 端点（构建期拼域名）</div>
+					<div class="r2"><span class="src">F2</span></div>
+				</div>
+				<div class="card c-done pP0">
+					<div class="r1">
+						<span class="cid">E04</span><span class="pri">P0</span><span class="lbl">已完成</span
+						><span class="est">20m</span>
+					</div>
+					<div class="tt">favicon 复核（亮暗可辨 + ico 多尺寸）</div>
+					<div class="r2"><span class="src">F3</span></div>
+				</div>
+				<div class="card c-done pP0">
+					<div class="r1">
+						<span class="cid">E05</span><span class="pri">P0</span><span class="lbl">已完成</span
+						><span class="est">45m</span>
+					</div>
+					<div class="tt">JSON-LD 结构化数据（Article/WebSite/Person）</div>
+					<div class="r2"><span class="src">F4</span><span class="dep">依赖E02</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E06</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">45m</span>
+					</div>
+					<div class="tt">阅读时长估算与单测</div>
+					<div class="r2"><span class="src">F7</span><span class="dep">依赖E01</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E07</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">详情页上一篇/下一篇 + 路由映射收敛</div>
+					<div class="r2"><span class="src">F5</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E08</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">1.5h</span>
+					</div>
+					<div class="tt">文章目录 TOC（折叠式）</div>
+					<div class="r2"><span class="src">F6</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E09</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">2h</span>
+					</div>
+					<div class="tt">归档页 /archives + sitemap lastmod 评估</div>
+					<div class="r2"><span class="src">F8+增</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E10</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">30m</span>
+					</div>
+					<div class="tt">搜索快捷键 Ctrl/Cmd+K</div>
+					<div class="r2"><span class="src">F10</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E11</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">1.5h</span>
+					</div>
+					<div class="tt">相关文章推荐（纯函数 + 单测）</div>
+					<div class="r2"><span class="src">F11改</span><span class="dep">依赖E01</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E12</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">内容图片：schema 字段 + 卡片真实缩略图</div>
+					<div class="r2"><span class="src">F9①</span></div>
+				</div>
+				<div class="card c-done pP1">
+					<div class="r1">
+						<span class="cid">E14</span><span class="pri">P1</span><span class="lbl">已完成</span
+						><span class="est">1h</span>
+					</div>
+					<div class="tt">UI 批次一：导航当前页 / 卡片 hover / 页脚层次</div>
+					<div class="r2"><span class="src">U1+U2+U7</span></div>
+				</div>
+				<div class="card c-done pP2">
+					<div class="r1">
+						<span class="cid">E22</span><span class="pri">P2</span><span class="lbl">已完成</span
+						><span class="est">15m</span>
+					</div>
+					<div class="tt">Astro prefetch 站内预取</div>
+					<div class="r2"><span class="src">F17</span></div>
+				</div>
+			</div>
+		</div>
+		<h2>波次与并发</h2>
+		<table>
+			<tr>
+				<th>波次</th>
+				<th>轨道 A</th>
+				<th>轨道 B</th>
+			</tr>
+			<tr>
+				<td class="wn">W1</td>
+				<td class="wv w-done">
+					<b>E01</b> <span class="wl">已完成</span><br /><span class="dim"
+						>前端单测基线（node --test，零依赖）</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E02</b> <span class="wl">已完成</span><br /><span class="dim"
+						>OG / Twitter Cards 分享元信息</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W2</td>
+				<td class="wv w-done">
+					<b>E05</b> <span class="wl">已完成</span><br /><span class="dim"
+						>JSON-LD 结构化数据（Article/WebSite/</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E03</b> <span class="wl">已完成</span><br /><span class="dim"
+						>robots.txt 端点（构建期拼域名）</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W3</td>
+				<td class="wv w-done">
+					<b>E04</b> <span class="wl">已完成</span><br /><span class="dim"
+						>favicon 复核（亮暗可辨 + ico 多尺寸）</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E07</b> <span class="wl">已完成</span><br /><span class="dim"
+						>详情页上一篇/下一篇 + 路由映射收敛</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W4</td>
+				<td class="wv w-done">
+					<b>E08</b> <span class="wl">已完成</span><br /><span class="dim"
+						>文章目录 TOC（折叠式）</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E09</b> <span class="wl">已完成</span><br /><span class="dim"
+						>归档页 /archives + sitemap lastmo</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W5</td>
+				<td class="wv w-done">
+					<b>E06</b> <span class="wl">已完成</span><br /><span class="dim">阅读时长估算与单测</span>
+				</td>
+				<td class="wv w-done">
+					<b>E10</b> <span class="wl">已完成</span><br /><span class="dim"
+						>搜索快捷键 Ctrl/Cmd+K</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W6</td>
+				<td class="wv w-done">
+					<b>E11</b> <span class="wl">已完成</span><br /><span class="dim"
+						>相关文章推荐（纯函数 + 单测）</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E12</b> <span class="wl">已完成</span><br /><span class="dim"
+						>内容图片：schema 字段 + 卡片真实缩略图</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W7</td>
+				<td class="wv w-running">
+					<b>E13</b> <span class="wl">执行中</span><br /><span class="dim"
+						>Python 同步图片管线 + EXIF GPS 剥离（清单</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E14</b> <span class="wl">已完成</span><br /><span class="dim"
+						>UI 批次一：导航当前页 / 卡片 hover / 页脚层次</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W8</td>
+				<td class="wv w-ready">
+					<b>E15</b> <span class="wl">待派</span><br /><span class="dim"
+						>UI 批次二：占位首字 / 详情页排版 / 首页 masth</span
+					>
+				</td>
+				<td class="wv w-ready">
+					<b>E16</b> <span class="wl">待派</span><br /><span class="dim"
+						>UI 批次三：Tab 选中态 / Pagefind 适配 /</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W9</td>
+				<td class="wv w-ready">
+					<b>E17</b> <span class="wl">待派</span><br /><span class="dim"
+						>代码块复制与外链安全属性</span
+					>
+				</td>
+				<td class="wv w-ready">
+					<b>E18</b> <span class="wl">待派</span><br /><span class="dim"
+						>打印样式（简历 + 正文）</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W10</td>
+				<td class="wv w-ready">
+					<b>E19</b> <span class="wl">待派</span><br /><span class="dim"
+						>移动端导航容量治理（360px）</span
+					>
+				</td>
+				<td class="wv w-ready">
+					<b>E20</b> <span class="wl">待派</span><br /><span class="dim"
+						>404 页增强（最近文章 + 搜索入口）</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W11</td>
+				<td class="wv w-todo">
+					<b>E21</b> <span class="wl">等依赖</span><br /><span class="dim"
+						>Lighthouse CI 门禁（性能/无障碍/SEO ≥9</span
+					>
+				</td>
+				<td class="wv w-done">
+					<b>E22</b> <span class="wl">已完成</span><br /><span class="dim"
+						>Astro prefetch 站内预取</span
+					>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W12</td>
+				<td class="wv w-ready">
+					<b>E23</b> <span class="wl">待派</span><br /><span class="dim"
+						>托管安全头骨架 + 预览 noindex 说明（清单§5）</span
+					>
+				</td>
+				<td class="wv w-ready">
+					<b>E24</b> <span class="wl">待派</span><br /><span class="dim">Now / Uses 页面</span>
+				</td>
+			</tr>
+			<tr>
+				<td class="wn">W13</td>
+				<td class="wv w-todo">
+					<b>E25</b> <span class="wl">等依赖</span><br /><span class="dim">CSP 安全基线与落地</span>
+				</td>
+				<td class="wv"><span class="dim">收尾：文档同步 + 全量回归</span></td>
+			</tr>
+		</table>
+		<div class="nt">
+			<b>为什么看板 CLI 显示的是 ready 而不是"运行中"</b>
+			<ul>
+				<li>
+					E13 由主会话手动派给 Claude Code，不走看板 dispatcher，因此看板状态保持
+					<code>ready</code>；真实执行状态以本页与看板注释为准（已在 E13 卡下留言标注）。
+				</li>
+				<li>当前仅 <b>E13</b> 在跑（2 并发槽位另一个已空出，待 E13 完成后放行 W8：E15 + E16）。</li>
+				<li>已完成 14 项均经回归验证并核销；commit 见 <code>git log</code>。</li>
+			</ul>
+		</div>
+	</body>
+</html>

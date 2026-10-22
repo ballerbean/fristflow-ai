@@ -1,0 +1,201 @@
+from __future__ import annotations
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from .models import Article, AuditLog, Revision, Tag
+from .sensitive_rules import scan_sensitive
+
+
+class ContentStateError(Exception):
+    pass
+
+
+PUBLIC_CONTENT_FIELDS = {"title", "summary", "content_md"}
+
+
+def actor_name(user: object) -> str:
+    if isinstance(user, str):
+        return (user or "system")[:100]
+    if user is None or not getattr(user, "is_authenticated", False):
+        return "system"
+    get_username = getattr(user, "get_username", None)
+    return (get_username() if callable(get_username) else "system")[:100] or "system"
+
+
+def _scan_and_mark(article: Article) -> bool:
+    article.sensitive_scan_passed = not scan_sensitive(
+        article.title, article.summary, article.content_md
+    )
+    return article.sensitive_scan_passed
+
+
+def _write_audit(actor: object, action: str, article: Article, detail: dict) -> None:
+    AuditLog.objects.create(
+        actor=actor_name(actor),
+        action=action,
+        article=article,
+        detail=detail,
+    )
+
+
+def set_article_tags(article: Article, names: list[str]) -> list[Tag]:
+    tags: list[Tag] = []
+    seen: set[str] = set()
+    for raw_name in names:
+        name = raw_name.strip()[:50]
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        tag, _ = Tag.objects.get_or_create(name=name)
+        tags.append(tag)
+    article.tags.set(tags)
+    return tags
+
+
+def create_article(article: Article, actor: object, tag_names: list[str] | None = None) -> Article:
+    if article.status != Article.Status.DRAFT:
+        raise ContentStateError("新建文章必须保存为草稿。")
+    article.deleted = False
+    article.deleted_at = None
+    _scan_and_mark(article)
+    with transaction.atomic():
+        try:
+            article.save()
+        except ValidationError as exc:
+            raise ContentStateError("；".join(exc.messages)) from exc
+        if tag_names is not None:
+            set_article_tags(article, tag_names)
+        _write_audit(
+            actor,
+            "create",
+            article,
+            {
+                "title": article.title,
+                "category": article.category,
+                "sensitive_scan_passed": article.sensitive_scan_passed,
+            },
+        )
+    return article
+
+
+def update_article(
+    article: Article, actor: object, tag_names: list[str] | None = None, **changes
+) -> Article:
+    protected = {"status", "deleted", "deleted_at", "published_at", "sensitive_scan_passed"} & set(
+        changes
+    )
+    if protected:
+        raise ContentStateError("请使用专用接口修改发布状态、扫描状态或删除状态。")
+
+    previous = Article.objects.get(pk=article.pk)
+    content_changed = bool(PUBLIC_CONTENT_FIELDS & set(changes))
+    for field, value in changes.items():
+        setattr(article, field, value)
+    if content_changed:
+        article.status = Article.Status.DRAFT
+        article.reviewed = False
+        _scan_and_mark(article)
+    elif {"reviewed"} & set(changes):
+        _scan_and_mark(article)
+
+    with transaction.atomic():
+        try:
+            article.save()
+        except ValidationError as exc:
+            raise ContentStateError("；".join(exc.messages)) from exc
+        if "content_md" in changes and previous.content_md != article.content_md:
+            Revision.objects.create(article=article, content_md=previous.content_md)
+        if tag_names is not None:
+            set_article_tags(article, tag_names)
+        detail = {
+            "fields": sorted(changes),
+            "status_from": previous.status,
+            "status_to": article.status,
+            "reviewed_reset": content_changed,
+        }
+        _write_audit(actor, "update", article, detail)
+    return article
+
+
+def publish_article(article: Article, actor: object) -> Article:
+    if article.deleted:
+        raise ContentStateError("已删除文章不能发布。")
+    if not article.reviewed:
+        raise ContentStateError("发布前必须完成人工复核。")
+    previous_status = article.status
+    hits = scan_sensitive(article.title, article.summary, article.content_md)
+    if hits:
+        labels = "、".join(sorted({hit.label for hit in hits}))
+        article.sensitive_scan_passed = False
+        article.save(update_fields={"sensitive_scan_passed", "updated_at"})
+        raise ContentStateError(f"敏感信息扫描未通过（{labels}）。")
+    with transaction.atomic():
+        article.sensitive_scan_passed = True
+        article.status = Article.Status.PUBLISHED
+        if article.published_at is None:
+            article.published_at = timezone.now()
+        try:
+            article.save()
+        except ValidationError as exc:
+            raise ContentStateError("；".join(exc.messages)) from exc
+        _write_audit(
+            actor,
+            "publish",
+            article,
+            {"status_from": previous_status, "status_to": Article.Status.PUBLISHED},
+        )
+    return article
+
+
+def archive_article(article: Article, actor: object) -> Article:
+    if article.deleted:
+        raise ContentStateError("已删除文章不能归档。")
+    if article.status == Article.Status.ARCHIVED:
+        raise ContentStateError("文章已经归档。")
+    previous_status = article.status
+    with transaction.atomic():
+        article.status = Article.Status.ARCHIVED
+        article.save()
+        _write_audit(
+            actor,
+            "archive",
+            article,
+            {"status_from": previous_status, "status_to": Article.Status.ARCHIVED},
+        )
+    return article
+
+
+def soft_delete_article(article: Article, actor: object) -> Article:
+    if article.deleted:
+        raise ContentStateError("文章已在回收站。")
+    previous_status = article.status
+    with transaction.atomic():
+        article.status = Article.Status.DRAFT
+        article.reviewed = False
+        article.sensitive_scan_passed = False
+        article.deleted = True
+        article.save()
+        _write_audit(
+            actor,
+            "delete",
+            article,
+            {"status_from": previous_status, "deleted": True},
+        )
+    return article
+
+
+def restore_article(article: Article, actor: object) -> Article:
+    if not article.deleted:
+        raise ContentStateError("文章未被删除。")
+    with transaction.atomic():
+        article.status = Article.Status.DRAFT
+        article.reviewed = False
+        article.sensitive_scan_passed = False
+        article.deleted = False
+        article.deleted_at = None
+        article.published_at = None
+        article.save()
+        _write_audit(actor, "restore", article, {"status_to": Article.Status.DRAFT})
+    return article

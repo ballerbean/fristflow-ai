@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+
+from content.models import Article
+from content.services import ContentStateError, create_article, publish_article, update_article
+
+pytestmark = pytest.mark.django_db
+
+
+def make_article(**kwargs) -> Article:
+    status = kwargs.pop("status", None)
+    data = {
+        "title": "测试笔记",
+        "category": Article.Category.NOTES,
+        "content_md": "正文内容",
+    }
+    data.update(kwargs)
+    article = create_article(Article(**data), "tester")
+    if status is not None and status != Article.Status.DRAFT:
+        article.reviewed = True
+        article.sensitive_scan_passed = True
+        article.status = status
+        article.save()
+        article.refresh_from_db()
+    return article
+
+
+def login(client: Client):
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    user = User.objects.create_superuser("admin", "admin@example.com", "admin-password-123")
+    client.force_login(user)
+    return user
+
+
+def test_public_filters_unpublished_and_private():
+    make_article(title="草稿")
+    archived = make_article(title="归档")
+    archived.status = Article.Status.ARCHIVED
+    archived.save()
+    unreviewed = make_article(title="未复核", status=Article.Status.PUBLISHED)
+    publish_article(unreviewed, "tester")
+    Article.objects.filter(pk=unreviewed.pk).update(reviewed=False)
+    unreviewed.refresh_from_db()
+    public = make_article(title="公开", status=Article.Status.PUBLISHED)
+    publish_article(public, "tester")
+    assert set(Article.published.values_list("title", flat=True)) == {"公开"}
+
+
+def test_empty_slug_is_generated():
+    article = make_article(title="自动 Slug")
+    assert article.slug
+
+
+def test_publish_requires_review_and_scan():
+    article = make_article()
+    with pytest.raises(ContentStateError):
+        publish_article(article, "tester")
+
+
+def test_content_update_resets_to_draft_and_creates_revision():
+    article = make_article(status=Article.Status.PUBLISHED)
+    publish_article(article, "tester")
+    before = article.content_md
+    updated = update_article(article, "tester", content_md="新的正文")
+    assert updated.status == Article.Status.DRAFT
+    assert not updated.reviewed
+    assert list(article.revisions.values_list("content_md", flat=True)) == [before]
+
+
+def test_soft_delete_and_restore():
+    article = make_article()
+    from content.services import restore_article, soft_delete_article
+
+    soft_delete_article(article, "tester")
+    assert article.deleted
+    assert article.status == Article.Status.DRAFT
+    restore_article(article, "tester")
+    assert not article.deleted
+
+
+def test_admin_requires_login(client: Client):
+    response = client.get("/api/v1/admin/articles")
+    assert response.status_code == 401
+
+
+def test_admin_publish_action_uses_publish_state_machine(client: Client):
+    login(client)
+    article = make_article()
+    article.reviewed = True
+    article.save(update_fields={"reviewed"})
+
+    response = client.post(
+        "/admin/content/article/",
+        {
+            "action": "publish_selected",
+            "_selected_action": [str(article.pk)],
+        },
+    )
+
+    assert response.status_code == 302
+    article.refresh_from_db()
+    assert article.status == Article.Status.PUBLISHED
+    assert article.published_at is not None
+
+
+def test_private_media_not_public(client: Client):
+    login(client)
+    article = make_article()
+    image = SimpleUploadedFile("avatar.png", b"fake", content_type="image/png")
+    response = client.post(
+        "/api/v1/admin/articles/upload",
+        {"file": image, "article_id": str(article.pk)},
+    )
+    assert response.status_code == 400
+
+
+def test_upload_path_traversal_rejected(client: Client, settings):
+    login(client)
+    from content.media import MEDIA_DIR
+
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    before = {p.name for p in MEDIA_DIR.iterdir()}
+    response = client.post(
+        "/api/v1/admin/articles/upload",
+        {"file": SimpleUploadedFile("../evil.md", b"# x", content_type="text/markdown")},
+    )
+    assert response.status_code == 200
+    after = {p.name for p in MEDIA_DIR.iterdir()}
+    assert "evil.md" not in after - before
+    assert all(name for name in after - before)
+
+
+def test_front_matter_parsing():
+    from content.api import parse_front_matter
+
+    text = """---
+title: 导入标题
+category: work
+tags: [python, django]
+---
+
+正文
+"""
+    data, content = parse_front_matter(text)
+    assert data["title"] == "导入标题"
+    assert content.strip() == "正文"

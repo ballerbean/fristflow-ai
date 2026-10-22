@@ -1,16 +1,7 @@
-# my-site CI 工作流
+# Fristflow_ai v3 CI 工作流
 #
-# 设计依据：
-#   - docs/设计文档.md 第 12 节 CI/CD 与回滚（PR 检查 → main 部署）
-#   - docs/设计文档.md 第 9.3 节（workflow 权限最小集，对应 TM-009）
-#   - docs/需求文档.md NFR-09（构建失败可感知）
-#
-# 安全要点（详见 docs/CI说明.md）：
-#   1. 顶层 permissions 只给 contents: read —— GITHUB_TOKEN 在本工作流中仅用于
-#      读取仓库，不具备写权限，PR 即使被注入代码也无法借此推送或改产物。
-#   2. 只监听 pull_request 与 push(main)，不使用任何会在「目标分支上下文」
-#      中执行 PR 代码并注入仓库 secret 的触发器。
-#   3. 本文件不引用任何真实 secret/token；部署相关凭据引用一律为注释示例。
+# v3 架构：Next.js 前端 (frontend/) + Django 后端 (backend/) + PostgreSQL
+# 安全：permissions 只给 contents: read，不引用任何真实 secret。
 
 name: CI
 
@@ -19,109 +10,98 @@ on:
   push:
     branches: [main]
 
-# 最小权限集：GITHUB_TOKEN 只读仓库内容，不授予写权限（TM-009）。
 permissions:
   contents: read
 
-# 同一分支的新推送取消旧运行，省 CI 额度（NFR-08 成本）。
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # ---------- Node 侧：静态质量门 + 生产构建 ----------
-  web:
-    name: Web 质量门与构建
+  backend:
+    name: Django 后端质量门
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
 
-      - name: 安装 Node
-        uses: actions/setup-node@v4
-        with:
-          # 版本以仓库根 .nvmrc 为唯一来源（当前为 22 LTS），避免两处硬编码漂移。
-          node-version-file: .nvmrc
-          cache: npm
-
-      # 供应链：必须用 npm ci + lockfile，禁止无锁安装（设计文档 4.3，TM-004）。
-      - name: 安装依赖（lockfile 严格一致）
-        run: npm ci
-
-      # lint + 格式检查 + 类型检查（astro check），由 T06 提供的聚合脚本执行。
-      - name: 静态检查（lint / format / typecheck）
-        run: npm run check
-
-      # 站点纯函数单元测试（E01）：tests/web/**/*.test.ts，node --test + 类型剥离，
-      # 零新增依赖。失败即红——把 src/lib/ 纯函数的回归挡在构建之前。
-      - name: 前端单元测试
-        run: npm run test:unit
-
-      # admin 本地工具的 Node 原生测试（A02–A13）：node --test + 类型剥离，
-      # 零新增 npm 依赖。与站点生产构建相互独立。
-      - name: admin 单元测试
-        run: npm run test:admin
-
-      # 生产构建：astro build + pagefind 索引（package.json 的 build 脚本）。
-      - name: 生产构建
-        run: npm run build
+    services:
+      postgres:
+        image: postgres:16-alpine
         env:
-          # canonical 站点 URL 由仓库 Variables 注入，不进源码（docs/配置说明.md）。
-          # 未配置时为占位值，仅影响 canonical/RSS 绝对链接，不影响构建成功与否。
-          SITE_URL: ${{ vars.SITE_URL }}
+          POSTGRES_USER: portal
+          POSTGRES_PASSWORD: REDACTED_CI_VALUE
+          POSTGRES_DB: portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
-      - name: 上传构建产物
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist
-          retention-days: 7
-          # 构建未产出 dist 即视为异常，直接失败而非静默上传空包。
-          if-no-files-found: error
+    env:
+      DJANGO_DEBUG: 'true'
+      DJANGO_SECRET_KEY: REDACTED_CI_VALUE
+      DATABASE_URL: postgresql://portal:REDACTED_CI_VALUE@localhost:5432/portal
 
-  # ---------- Python 侧：发布流水线测试（三层防线回归） ----------
-  publish-tests:
-    name: 发布流水线测试
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: 安装 Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: requirements-dev.txt
+          cache-dependency-path: backend/requirements.txt
 
-      # 发布同步层本身零第三方依赖（requirements.txt 为空，仅标准库）；
-      # 此处只装测试工具链，版本在 requirements-dev.txt 中锁定。
-      - name: 安装测试依赖
-        run: pip install -r requirements-dev.txt
+      - name: 安装依赖
+        run: pip install -r requirements.txt -r requirements-dev.txt
 
-      # 覆盖三层防线集成测试（T11）：私有内容不落 staging、敏感词中止、
-      # 报告记录全部条目判定。fixture 全为合成数据，不含真实工作内容。
-      # 同时覆盖 admin 适配层（A09）：defense.py 把入参正确递交给既有防线。
-      - name: 运行发布流水线测试
-        run: python -m pytest scripts/publish/ tools/admin/server/defense.test.py -v
+      - name: Ruff lint
+        run: python -m ruff check .
 
-  # ---------- 部署（占位，暂未启用） ----------
-  # 部署步骤待托管平台确认后启用，当前不连接任何凭据。
-  # 平台选型为待确认项（设计文档 18.2 开放问题 3：Cloudflare Pages / Vercel）。
-  # 启用时凭据一律取自仓库/平台密钥库，示例（仅注释，勿取消注释直用）：
-  #   env:
-  #     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}   # 最小 scope + 定期轮换
-  #     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  deploy:
-    name: 生产部署（占位，未启用）
+      - name: Django check
+        run: python manage.py check
+
+      - name: 迁移校验（无未生成迁移）
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: pytest
+        run: python -m pytest content/tests -q
+
+  frontend:
+    name: Next.js 前端质量门
     runs-on: ubuntu-latest
-    needs: [web, publish-tests]
-    # 仅 main 分支通过全部门禁后才进入；PR 分支永不触发（TM-009）。
-    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
     steps:
-      - name: 部署占位说明
-        run: |
-          echo "部署步骤待托管平台确认后启用，当前不连接任何凭据。"
-          echo "启用前请先完成 docs/上线检查清单.md 中的「上线前必须」项。"
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Vitest
+        run: npm run test
+
+      - name: 生产构建
+        run: npm run build
+        env:
+          DJANGO_API_BASE_URL: http://localhost:8000

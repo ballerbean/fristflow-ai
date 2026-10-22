@@ -1,0 +1,391 @@
+from __future__ import annotations
+
+import json
+import uuid
+from pathlib import Path
+
+import yaml
+from django.http import HttpRequest, HttpResponse
+from ninja import NinjaAPI, Router, Schema
+from ninja.errors import HttpError
+from ninja.files import UploadedFile
+from ninja.security import django_auth
+from PIL import Image
+
+from .context import audit_actor
+from .media import MEDIA_DIR
+from .models import Article, ArticleImage, AuditLog, SiteSetting, Tag
+from .services import (
+    ContentStateError,
+    archive_article,
+    create_article,
+    publish_article,
+    restore_article,
+    soft_delete_article,
+    update_article,
+)
+
+api = NinjaAPI(title="Fristflow API", version="1.0")
+public = Router()
+admin = Router()
+
+MARKDOWN_EXTENSIONS = {".md", ".markdown"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str) -> None:
+        self.status = status
+        self.code = code
+        self.message = message
+        super().__init__(message)
+
+
+@api.exception_handler(ApiError)
+def api_error_handler(request: HttpRequest, exc: ApiError) -> HttpResponse:
+    return _json_response(exc.status, {"code": exc.code, "message": exc.message})
+
+
+@api.exception_handler(HttpError)
+def http_error_handler(request: HttpRequest, exc: HttpError) -> HttpResponse:
+    return _json_response(exc.status_code, {"code": "error", "message": str(exc)})
+
+
+@api.exception_handler(ContentStateError)
+def state_error_handler(request: HttpRequest, exc: ContentStateError) -> HttpResponse:
+    return _json_response(409, {"code": "state_conflict", "message": str(exc)})
+
+
+def _json_response(status: int, payload: dict) -> HttpResponse:
+    return HttpResponse(json.dumps(payload), status=status, content_type="application/json")
+
+
+def require_staff(request: HttpRequest) -> None:
+    if not request.user.is_authenticated:
+        raise ApiError(401, "unauthorized", "请先登录。")
+    if not request.user.is_staff:
+        raise ApiError(403, "forbidden", "仅管理员可用。")
+
+
+def paginate(rows: list[dict], page: int, page_size: int) -> dict:
+    page = max(1, page)
+    page_size = max(1, min(page_size, 50))
+    start = (page - 1) * page_size
+    return {
+        "items": rows[start : start + page_size],
+        "total": len(rows),
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+def article_dict(article: Article) -> dict:
+    return {
+        "id": str(article.pk),
+        "title": article.title,
+        "slug": article.slug,
+        "category": article.category,
+        "summary": article.summary,
+        "content_md": article.content_md,
+        "cover_image": article.cover_image,
+        "status": article.status,
+        "reviewed": article.reviewed,
+        "sensitive_scan_passed": article.sensitive_scan_passed,
+        "deleted": article.deleted,
+        "published_at": article.published_at.isoformat() if article.published_at else None,
+        "updated_at": article.updated_at.isoformat(),
+        "reading_minutes": article.reading_minutes,
+        "is_featured": article.is_featured,
+        "tags": [{"name": tag.name, "slug": tag.slug} for tag in article.tags.all()],
+    }
+
+
+class ArticleIn(Schema):
+    title: str
+    category: str
+    summary: str = ""
+    content_md: str
+    cover_image: str = ""
+    is_featured: bool = False
+    tags: list[str] = []
+
+
+class ArticleUpdateIn(ArticleIn):
+    reviewed: bool | None = None
+
+
+def parse_front_matter(text: str) -> tuple[dict, str]:
+    if not text.startswith("---"):
+        return {}, text
+    parts = text.split("---", 2)
+    if len(parts) != 3:
+        return {}, text
+    try:
+        data = yaml.safe_load(parts[1]) or {}
+    except yaml.YAMLError as exc:
+        raise ApiError(400, "invalid_front_matter", f"front matter 解析失败：{exc}") from exc
+    if not isinstance(data, dict):
+        raise ApiError(400, "invalid_front_matter", "front matter 必须是键值结构。")
+    return data, parts[2].lstrip("\n")
+
+
+@public.get("/health")
+def health(request: HttpRequest) -> dict:
+    return {"status": "ok"}
+
+
+@public.get("/articles")
+def public_articles(
+    request: HttpRequest,
+    section: str | None = None,
+    tag: str | None = None,
+    page: int = 1,
+    page_size: int = 10,
+) -> dict:
+    rows = Article.published.select_related().order_by("-published_at")
+    if section:
+        rows = rows.filter(category=section)
+    if tag:
+        rows = rows.filter(tags__slug=tag)
+    return paginate([article_dict(item) for item in rows], page, page_size)
+
+
+@public.get("/articles/{slug}")
+def public_article(request: HttpRequest, slug: str) -> dict:
+    article = Article.published.filter(slug=slug).first()
+    if not article:
+        raise ApiError(404, "not_found", "文章不存在。")
+    return article_dict(article)
+
+
+@public.get("/tags")
+def public_tags(request: HttpRequest) -> list[dict]:
+    tags = Tag.objects.filter(articles__in=Article.published.all()).distinct().order_by("name")
+    return [{"name": tag.name, "slug": tag.slug} for tag in tags]
+
+
+@public.get("/search")
+def public_search(request: HttpRequest, q: str = "") -> dict:
+    keyword = q.strip()
+    if not keyword:
+        return paginate([], 1, 10)
+    rows = Article.published.filter(
+        title__icontains=keyword
+    ) | Article.published.filter(content_md__icontains=keyword)
+    return paginate([article_dict(item) for item in rows.distinct()], 1, 10)
+
+
+@public.get("/home")
+def public_home(request: HttpRequest) -> dict:
+    articles = list(Article.published.order_by("-published_at"))
+    return {
+        "featured": [article_dict(item) for item in articles if item.is_featured][:3],
+        "counts": {
+            category: len([item for item in articles if item.category == category])
+            for category in Article.Category.values
+        },
+        "latest": [article_dict(item) for item in articles[:8]],
+    }
+
+
+@public.get("/resume")
+def public_resume(request: HttpRequest) -> dict:
+    article = (
+        Article.published.filter(category=Article.Category.RESUME).order_by("-published_at").first()
+    )
+    if not article:
+        raise ApiError(404, "not_found", "简历尚未发布。")
+    return article_dict(article)
+
+
+@public.get("/pages/about")
+def public_about(request: HttpRequest) -> dict:
+    setting = SiteSetting.objects.filter(key="about").first()
+    if not setting:
+        raise ApiError(404, "not_found", "关于页尚未发布。")
+    return setting.value
+
+
+@admin.get("/articles", auth=django_auth)
+def admin_articles(request: HttpRequest, page: int = 1, page_size: int = 20) -> dict:
+    require_staff(request)
+    rows = (
+        Article.objects.filter(deleted=False)
+        .select_related()
+        .prefetch_related("tags")
+        .order_by("-updated_at")
+    )
+    return paginate([article_dict(item) for item in rows], page, page_size)
+
+
+@admin.post("/articles/upload", auth=django_auth)
+def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
+    require_staff(request)
+    if file.size > MAX_UPLOAD_SIZE:
+        raise ApiError(400, "file_too_large", "上传文件不能超过 10MB。")
+    suffix = Path(file.name or "").suffix.lower()
+    if suffix in IMAGE_EXTENSIONS:
+        return _save_image(request, file, suffix)
+    if suffix not in MARKDOWN_EXTENSIONS:
+        raise ApiError(400, "unsupported_file", "仅支持 Markdown 或图片文件。")
+    if Path(file.name or "").name != file.name:
+        raise ApiError(400, "path_traversal", "文件名不得包含路径分隔符。")
+    try:
+        text = file.read().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ApiError(400, "invalid_file", "Markdown 必须是 UTF-8 编码。") from exc
+    front_matter, content = parse_front_matter(text)
+    title = str(front_matter.get("title") or Path(file.name).stem)[:255]
+    category = str(front_matter.get("category") or "notes")
+    if category not in Article.Category.values:
+        raise ApiError(400, "invalid_category", "front matter 中的 category 不合法。")
+    summary = str(front_matter.get("summary") or "")[:2000]
+    tag_names = [str(item) for item in (front_matter.get("tags") or [])]
+    with audit_actor(request.user.get_username()):
+        article = create_article(
+            Article(title=title, category=category, summary=summary, content_md=content),
+            request.user,
+            tag_names,
+        )
+    return article_dict(article)
+
+
+def _save_image(request: HttpRequest, file: UploadedFile, suffix: str) -> dict:
+    try:
+        image = Image.open(file)
+        image.load()
+    except Exception as exc:
+        raise ApiError(400, "invalid_image", "图片格式不合法。") from exc
+    image_without_exif = Image.new(image.mode, image.size)
+    image_without_exif.putdata(list(image.getdata()))
+    filename = f"{uuid.uuid4().hex}{suffix}"
+    relative_path = f"media/{filename}"
+    target = MEDIA_DIR / filename
+    if image_without_exif.mode in {"RGBA", "P"}:
+        image_without_exif.save(target)
+    else:
+        image_without_exif.save(target, quality=90)
+    article_id = request.POST.get("article_id")
+    article = Article.objects.filter(pk=article_id).first() if article_id else None
+    ArticleImage.objects.create(
+        article=article,
+        file_path=relative_path,
+        content_type=f"image/{suffix.lstrip('.')}",
+    )
+    return {"url": f"/media/{relative_path}"}
+
+
+@admin.get("/articles/{article_id}", auth=django_auth)
+def admin_article(request: HttpRequest, article_id: str) -> dict:
+    require_staff(request)
+    article = Article.objects.filter(pk=article_id).first()
+    if not article:
+        raise ApiError(404, "not_found", "文章不存在。")
+    return article_dict(article)
+
+
+@admin.post("/articles", auth=django_auth)
+def admin_create_article(request: HttpRequest, payload: ArticleIn) -> dict:
+    require_staff(request)
+    with audit_actor(request.user.get_username()):
+        article = create_article(
+            Article(
+                title=payload.title[:255],
+                category=payload.category,
+                summary=payload.summary,
+                content_md=payload.content_md,
+                cover_image=payload.cover_image,
+                is_featured=payload.is_featured,
+            ),
+            request.user,
+            payload.tags,
+        )
+    return article_dict(article)
+
+
+@admin.put("/articles/{article_id}", auth=django_auth)
+def admin_update_article(request: HttpRequest, article_id: str, payload: ArticleUpdateIn) -> dict:
+    require_staff(request)
+    article = Article.objects.filter(pk=article_id).first()
+    if not article:
+        raise ApiError(404, "not_found", "文章不存在。")
+    changes = {
+        "title": payload.title[:255],
+        "category": payload.category,
+        "summary": payload.summary,
+        "content_md": payload.content_md,
+        "cover_image": payload.cover_image,
+        "is_featured": payload.is_featured,
+    }
+    if payload.reviewed is not None:
+        changes["reviewed"] = payload.reviewed
+    with audit_actor(request.user.get_username()):
+        update_article(article, request.user, payload.tags, **changes)
+    return article_dict(article)
+
+
+@admin.delete("/articles/{article_id}", auth=django_auth)
+def admin_delete_article(request: HttpRequest, article_id: str) -> dict:
+    require_staff(request)
+    article = Article.objects.filter(pk=article_id).first()
+    if not article:
+        raise ApiError(404, "not_found", "文章不存在。")
+    with audit_actor(request.user.get_username()):
+        soft_delete_article(article, request.user)
+    return {"status": "deleted"}
+
+
+@admin.post("/articles/{article_id}/publish", auth=django_auth)
+def admin_publish_article(request: HttpRequest, article_id: str) -> dict:
+    require_staff(request)
+    article = Article.objects.filter(pk=article_id).first()
+    if not article:
+        raise ApiError(404, "not_found", "文章不存在。")
+    with audit_actor(request.user.get_username()):
+        publish_article(article, request.user)
+    return article_dict(article)
+
+
+@admin.post("/articles/{article_id}/archive", auth=django_auth)
+def admin_archive_article(request: HttpRequest, article_id: str) -> dict:
+    require_staff(request)
+    article = Article.objects.filter(pk=article_id).first()
+    if not article:
+        raise ApiError(404, "not_found", "文章不存在。")
+    with audit_actor(request.user.get_username()):
+        archive_article(article, request.user)
+    return article_dict(article)
+
+
+@admin.post("/articles/{article_id}/restore", auth=django_auth)
+def admin_restore_article(request: HttpRequest, article_id: str) -> dict:
+    require_staff(request)
+    article = Article.objects.filter(pk=article_id, deleted=True).first()
+    if not article:
+        raise ApiError(404, "not_found", "回收站中不存在该文章。")
+    with audit_actor(request.user.get_username()):
+        restore_article(article, request.user)
+    return article_dict(article)
+
+
+@admin.get("/audit-log", auth=django_auth)
+def admin_audit_log(request: HttpRequest, page: int = 1, page_size: int = 20) -> dict:
+    require_staff(request)
+    rows = AuditLog.objects.select_related("article").all()
+    items = [
+        {
+            "id": str(item.pk),
+            "actor": item.actor,
+            "action": item.action,
+            "article_id": str(item.article_id) if item.article_id else None,
+            "detail": item.detail,
+            "created_at": item.created_at.isoformat(),
+        }
+        for item in rows
+    ]
+    return paginate(items, page, page_size)
+
+
+api.add_router("/public", public)
+api.add_router("/admin", admin)
