@@ -5,7 +5,7 @@ import SectionEntry from "@/components/SectionEntry";
 import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
 
 const SECTIONS: {
-  key: "notes" | "work" | "life" | "resume";
+  key: "notes" | "work" | "life" | "resume" | "project";
   label: string;
   description: string;
   href: string;
@@ -15,6 +15,12 @@ const SECTIONS: {
     label: "工作项目",
     description: "项目实践、技术复盘与工作方法记录。",
     href: "/work",
+  },
+  {
+    key: "project",
+    label: "项目",
+    description: "独立项目的设计、实现与迭代记录。",
+    href: "/project",
   },
   {
     key: "notes",
@@ -87,19 +93,13 @@ export default async function Page() {
           <h1 className="home-hero__title">{hero.title}</h1>
           <p className="home-hero__description">{hero.description}</p>
           <div className="home-hero__links">
-            {hero.buttons.map((button, index) => (
+            {hero.buttons.map((button) => (
               <Link
-                className={index === 0 ? "button button--primary" : "button button--secondary"}
+                className="button button--secondary"
                 href={button.href}
-                key={`${index}-${button.href}`}
+                key={`${button.href}-${button.label}`}
               >
                 {button.label}
-                {index === 0 ? (
-                  <>
-                    {" "}
-                    <span aria-hidden="true">↗</span>
-                  </>
-                ) : null}
               </Link>
             ))}
           </div>
