@@ -28,6 +28,7 @@ class Article(models.Model):
         WORK = "work", "工作"
         NOTES = "notes", "笔记"
         LIFE = "life", "生活"
+        PROJECT = "project", "项目"
 
     class Status(models.TextChoices):
         DRAFT = "draft", "草稿"

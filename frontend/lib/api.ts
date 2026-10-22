@@ -17,7 +17,7 @@ export interface Article {
   id: string;
   title: string;
   slug: string;
-  category: "notes" | "work" | "life" | "resume";
+  category: "notes" | "work" | "life" | "resume" | "project";
   summary: string;
   content_md: string;
   cover_image: string | null;
@@ -46,6 +46,6 @@ export interface Tag {
 
 export interface HomeData {
   featured: Article[];
-  counts: { notes: number; work: number; life: number; resume: number };
+  counts: { notes: number; work: number; life: number; resume: number; project: number };
   latest: Article[];
 }

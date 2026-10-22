@@ -21,6 +21,11 @@ export const CATEGORY_META = {
     short: "简",
     description: "个人经历与能力概览。",
   },
+  project: {
+    label: "项目",
+    short: "项",
+    description: "独立项目的设计、实现与迭代记录。",
+  },
 } as const satisfies Record<
   Article["category"],
   { label: string; short: string; description: string }
