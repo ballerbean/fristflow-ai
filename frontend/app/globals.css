@@ -1841,3 +1841,24 @@ a {
 }
 
 
+/* ===== F04 表格与图片 ===== */
+.prose table {
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--color-line);
+}
+
+.prose thead th {
+  background: var(--color-surface);
+}
+
+.prose img {
+  height: auto;
+  object-fit: contain;
+}
