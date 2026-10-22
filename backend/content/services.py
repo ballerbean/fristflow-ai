@@ -149,6 +149,29 @@ def publish_article(article: Article, actor: object) -> Article:
     return article
 
 
+def review_article(article: Article, actor: object, reviewed: bool = True) -> Article:
+    """标记/取消人工复核。只改复核位与敏感扫描结果，不动发布状态。"""
+    if article.deleted:
+        raise ContentStateError("已删除文章不能复核。")
+    previous = article.reviewed
+    if reviewed:
+        _scan_and_mark(article)
+    with transaction.atomic():
+        article.reviewed = reviewed
+        article.save()
+        _write_audit(
+            actor,
+            "review" if reviewed else "unreview",
+            article,
+            {
+                "reviewed_from": previous,
+                "reviewed_to": reviewed,
+                "sensitive_scan_passed": article.sensitive_scan_passed,
+            },
+        )
+    return article
+
+
 def archive_article(article: Article, actor: object) -> Article:
     if article.deleted:
         raise ContentStateError("已删除文章不能归档。")
