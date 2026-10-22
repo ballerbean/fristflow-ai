@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n admin_urls %}
+{% load i18n admin_urls static %}
 
 {% block breadcrumbs %}
     <div class="breadcrumbs">
@@ -10,28 +10,194 @@
     </div>
 {% endblock %}
 
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .bulk-import { max-width: 1180px; }
+    .bulk-import .bi-step { margin: 0 0 28px; }
+    .bulk-import .bi-step-title { margin: 0 0 8px; font-size: 15px; }
+    .bulk-import .bi-help { margin: 0 0 12px; opacity: .75; }
+
+    .bulk-import .bi-dropzone {
+        border: 2px dashed rgba(128, 128, 128, .45);
+        border-radius: 10px;
+        padding: 34px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease;
+    }
+    .bulk-import .bi-dropzone:hover,
+    .bulk-import .bi-dropzone.bi-dropzone-active {
+        border-color: #2271b1;
+        background: rgba(34, 113, 177, .07);
+    }
+    .bulk-import .bi-dropzone-title { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+    .bulk-import .bi-dropzone-hint { margin: 0 0 14px; font-size: 12px; opacity: .7; }
+    .bulk-import .bi-file-input { display: block; margin: 0 auto; max-width: 100%; }
+
+    .bulk-import .bi-selection { margin: 12px 0 0; font-weight: 600; }
+    .bulk-import .bi-actions { margin-top: 14px; }
+
+    .bulk-import .bi-alert-error {
+        border-left: 4px solid #d63638;
+        background: rgba(214, 54, 56, .08);
+        padding: 10px 12px;
+        margin: 0 0 18px;
+        white-space: pre-wrap;
+    }
+    .bulk-import .bi-hints {
+        border-left: 4px solid #dba617;
+        background: rgba(219, 166, 23, .09);
+        padding: 8px 12px;
+        margin: 0 0 14px;
+    }
+    .bulk-import .bi-hint { margin: 4px 0; }
+    .bulk-import .bi-hint-warn { font-weight: 600; }
+
+    .bulk-import .bi-table-wrap { overflow-x: auto; }
+    .bulk-import .bi-table { width: 100%; border-collapse: collapse; }
+    .bulk-import .bi-table th,
+    .bulk-import .bi-table td {
+        padding: 7px 10px;
+        border-bottom: 1px solid rgba(128, 128, 128, .35);
+        text-align: left;
+        vertical-align: middle;
+    }
+    .bulk-import .bi-table th { font-weight: 600; white-space: nowrap; }
+    .bulk-import .bi-name {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        word-break: break-all;
+    }
+    .bulk-import .bi-title-input { width: 100%; min-width: 220px; box-sizing: border-box; }
+    .bulk-import .bi-category-select { min-width: 88px; }
+
+    .bulk-import .bi-preview-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+        margin-top: 14px;
+    }
+    .bulk-import .bi-field,
+    .bulk-import .bi-check { display: inline-flex; align-items: center; gap: 6px; }
+    .bulk-import .bi-preview-actions button { margin-left: auto; }
+
+    .bulk-import .bi-status-new { color: #2e9b45; font-weight: 600; }
+    .bulk-import .bi-status-dup { color: #b7791f; }
+    .bulk-import .bi-status-overwrite {
+        color: #d63638;
+        font-weight: 700;
+        background: rgba(214, 54, 56, .12);
+    }
+    .bulk-import .bi-status-error { color: #d63638; font-weight: 600; }
+
+    .bulk-import .bi-result-summary { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+    .bulk-import .bi-action { font-weight: 600; white-space: nowrap; }
+    .bulk-import .bi-action-created,
+    .bulk-import .bi-action-overwritten { color: #2e9b45; }
+    .bulk-import .bi-action-skipped { opacity: .7; }
+    .bulk-import .bi-action-failed { color: #d63638; }
+    .bulk-import .bi-cell-error { color: #d63638; }
+</style>
+{% endblock %}
+
 {% block content %}
-    <div id="content-main">
-        <p>
-            支持 .md / .markdown 文件，单次最多 {{ max_files }} 个。
-            标题按 front matter title → 正文第一个 # 标题 → 文件名依次识别。
-            导入后一律为草稿，需人工复核后才能发布。
-        </p>
+    <div id="content-main"
+         class="bulk-import"
+         data-preview-url="/api/v1/admin/articles/upload-preview"
+         data-import-url="/api/v1/admin/articles/upload_bulk"
+         data-changelist-url="{% url opts|admin_urlname:'changelist' %}">
+        {% csrf_token %}
 
-        <form method="post" enctype="multipart/form-data" novalidate>
-            {% csrf_token %}
-            <div class="module aligned">
-                <h2>选择 Markdown 文件</h2>
-                <div class="form-row">
-                    <label for="id_files">文件：</label>
-                    <input type="file" name="files" id="id_files" multiple accept=".md,.markdown,text/markdown" required>
-                </div>
-            </div>
+        <div id="bi-error" class="bi-alert-error" role="alert" hidden></div>
 
-            <div class="submit-row">
-                <input type="submit" value="开始导入" class="default">
-                <a href="{% url opts|admin_urlname:'changelist' %}" class="closelink">取消</a>
+        {# ① 上传区 #}
+        <section id="bi-step-upload" class="bi-step">
+            <h2 class="bi-step-title">① 选择文件</h2>
+            <p class="bi-help">
+                把 .md 和图片一起拖到这里（整页都可拖入），或点击选择。
+                单批最多 {{ max_files|default:20 }} 篇 Markdown 文档，图片可与文档一起拖入；
+                导入后一律为草稿，发布需人工复核。
+            </p>
+            <div id="bi-dropzone" class="bi-dropzone" tabindex="0" role="button"
+                 aria-label="点击选择文件，或把文件拖到这里">
+                <p class="bi-dropzone-title">把 .md 和图片一起拖到这里，或点击选择</p>
+                <p class="bi-dropzone-hint">支持 .md / .markdown / png / jpg / jpeg / webp</p>
+                <input type="file" id="bi-file-input" class="bi-file-input" multiple
+                       accept=".md,.markdown,.png,.jpg,.jpeg,.webp">
             </div>
-        </form>
+            <p id="bi-selection" class="bi-selection" hidden></p>
+            <div class="bi-actions">
+                <button type="button" id="bi-preview-btn" class="button default" hidden>解析预览</button>
+            </div>
+        </section>
+
+        {# ② 预览区 #}
+        <section id="bi-step-preview" class="bi-step" hidden>
+            <h2 class="bi-step-title">② 校对后导入</h2>
+            <div id="bi-hints" class="bi-hints" hidden>
+                <p id="bi-hint-images" class="bi-hint" hidden></p>
+                <p id="bi-hint-duplicates" class="bi-hint" hidden></p>
+            </div>
+            <div class="bi-table-wrap">
+                <table class="bi-table">
+                    <thead>
+                        <tr>
+                            <th>文件名</th>
+                            <th>识别标题</th>
+                            <th>分类</th>
+                            <th>字数</th>
+                            <th>图片</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bi-preview-body"></tbody>
+                </table>
+            </div>
+            <div class="bi-preview-actions">
+                <label class="bi-field" for="bi-bulk-category">
+                    统一分类
+                    <select id="bi-bulk-category">
+                        <option value="">不指定</option>
+                        <option value="notes">笔记</option>
+                        <option value="project">项目</option>
+                        <option value="work">工作</option>
+                        <option value="life">生活</option>
+                        <option value="resume">简历</option>
+                    </select>
+                </label>
+                <label class="bi-check" for="bi-overwrite">
+                    <input type="checkbox" id="bi-overwrite"> 覆盖同名文章
+                </label>
+                <label class="bi-check" for="bi-mark-reviewed">
+                    <input type="checkbox" id="bi-mark-reviewed"> 导入后标记人工复核
+                </label>
+                <button type="button" id="bi-import-btn" class="button default">开始导入</button>
+            </div>
+        </section>
+
+        {# ③ 结果区 #}
+        <section id="bi-step-result" class="bi-step" hidden>
+            <h2 class="bi-step-title">③ 导入结果</h2>
+            <p id="bi-result-summary" class="bi-result-summary"></p>
+            <div class="bi-table-wrap">
+                <table class="bi-table">
+                    <thead>
+                        <tr>
+                            <th>文件名</th>
+                            <th>动作</th>
+                            <th>标题</th>
+                            <th>失败原因</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bi-result-body"></tbody>
+                </table>
+            </div>
+            <div class="bi-actions">
+                <button type="button" id="bi-restart-btn" class="button">再导入一批</button>
+            </div>
+        </section>
     </div>
+    <script src="{% static 'content/bulk_import.js' %}" defer></script>
 {% endblock %}
