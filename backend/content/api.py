@@ -139,13 +139,18 @@ def health(request: HttpRequest) -> dict:
 def public_articles(
     request: HttpRequest,
     section: str | None = None,
+    category: str | None = None,
     tag: str | None = None,
     page: int = 1,
     page_size: int = 10,
 ) -> dict:
     rows = Article.published.select_related().order_by("-published_at")
-    if section:
-        rows = rows.filter(category=section)
+    # 前台按 category 传参，旧调用按 section；两者都在时 category 优先。
+    wanted = category or section
+    if wanted:
+        if wanted not in Article.Category.values:
+            return paginate([], page, page_size)
+        rows = rows.filter(category=wanted)
     if tag:
         rows = rows.filter(tags__slug=tag)
     return paginate([article_dict(item) for item in rows], page, page_size)
