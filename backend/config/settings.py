@@ -4,8 +4,6 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from django.urls import reverse_lazy
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
@@ -47,7 +45,7 @@ def database_config() -> dict[str, object]:
 
 
 INSTALLED_APPS = [
-    "unfold",
+    "simpleui",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -140,60 +138,10 @@ AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 
-# django-unfold 后台主题：unfold 0.110 只需置于 django.contrib.admin 之前，
-# 由 unfold.apps.DefaultAppConfig.ready() 接管 admin.site，无需额外 context processor。
-UNFOLD = {
-    "SITE_HEADER": "Fristflow 内容后台",
-    "SITE_TITLE": "Fristflow 内容后台",
-    "SITE_URL": "/",
-    "THEME": "auto",
-    "ENVIRONMENT": ("本地", "info") if DEBUG else ("生产", "danger"),
-    "SIDEBAR": {
-        "show_search": True,
-        "show_all_applications": True,
-        "navigation": [
-            {
-                "title": "内容管理",
-                "separator": True,
-                "items": [
-                    {
-                        "title": "文章",
-                        "icon": "article",
-                        "link": reverse_lazy("admin:content_article_changelist"),
-                    },
-                    {
-                        "title": "标签",
-                        "icon": "sell",
-                        "link": reverse_lazy("admin:content_tag_changelist"),
-                    },
-                    {
-                        "title": "图片",
-                        "icon": "image",
-                        "link": reverse_lazy("admin:content_articleimage_changelist"),
-                    },
-                    {
-                        "title": "版本",
-                        "icon": "history",
-                        "link": reverse_lazy("admin:content_revision_changelist"),
-                    },
-                ],
-            },
-            {
-                "title": "系统",
-                "separator": True,
-                "items": [
-                    {
-                        "title": "站点设置",
-                        "icon": "settings",
-                        "link": reverse_lazy("admin:content_sitesetting_changelist"),
-                    },
-                    {
-                        "title": "审计日志",
-                        "icon": "receipt_long",
-                        "link": reverse_lazy("admin:content_auditlog_changelist"),
-                    },
-                ],
-            },
-        ],
-    },
-}
+# django-simpleui 后台主题（Element UI 风格，中文原生，需置于 django.contrib.admin 之前）
+SIMPLEUI_HOME_TITLE = "Fristflow 内容后台"
+SIMPLEUI_HOME_INFO = False      # 首页不显示版本信息卡
+SIMPLEUI_HOME_QUICK = False     # 不显示快捷操作
+SIMPLEUI_HOME_ACTION = False    # 不显示最近操作
+SIMPLEUI_ANALYSIS = False       # 关闭统计分析上报
+SIMPLEUI_STATIC_OFFLINE = True  # 静态资源本地化，内网/离线也能正常加载图标
