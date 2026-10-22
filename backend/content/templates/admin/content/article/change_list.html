@@ -2,6 +2,8 @@
 
 {% block object-tools-items %}
     {{ block.super }}
-    <a href="{% url 'admin:content_article_bulkimport' %}"
-       class="border border-base-200 flex items-center h-[38px] justify-center px-3 rounded-default hover:bg-base-100 dark:border-base-700 dark:hover:bg-base-800">批量导入</a>
+    {# simpleui 会隐藏 .object-tools，并把其中的 li>a 收集成操作栏按钮（change_list.html 内联脚本）。 #}
+    <li>
+        <a href="{% url 'admin:content_article_bulkimport' %}">批量导入</a>
+    </li>
 {% endblock %}

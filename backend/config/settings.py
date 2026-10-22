@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+from django.urls import reverse_lazy
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
@@ -149,3 +151,74 @@ SIMPLEUI_STATIC_OFFLINE = True  # 静态资源本地化，内网/离线也能正
 # 后台左上角小房子按钮跳转到公开前台（生产用 SITE_URL 环境变量覆盖）。
 SITE_URL = os.getenv("SITE_URL", "http://localhost:3000")
 SIMPLEUI_INDEX = SITE_URL
+
+# 侧边栏自定义菜单。当前安装的 simpleui（2026.01.13）读取的是 SIMPLEUI_CONFIG，
+# 不是网上旧文档里的 SIMPLEUI_MENU（simpletags.py 的 menus() 只认 SIMPLEUI_CONFIG）。
+# 未设置 system_keep 时，这里会整体替换默认菜单，因此必须把现有入口全部列出，
+# 否则文章/标签/图片/版本/站点设置/审计日志以及用户/组都会从侧边栏消失。
+SIMPLEUI_CONFIG = {
+    "menus": [
+        {
+            "name": "内容管理",
+            "icon": "fas fa-folder",
+            "models": [
+                {
+                    "name": "文章",
+                    "url": reverse_lazy("admin:content_article_changelist"),
+                    "icon": "fas fa-file-alt",
+                },
+                {
+                    "name": "批量导入",
+                    "url": reverse_lazy("admin:content_article_bulkimport"),
+                    "icon": "fas fa-upload",
+                },
+                {
+                    "name": "标签",
+                    "url": reverse_lazy("admin:content_tag_changelist"),
+                    "icon": "fas fa-tags",
+                },
+                {
+                    "name": "文章标签关联",
+                    "url": reverse_lazy("admin:content_articletag_changelist"),
+                    "icon": "fas fa-link",
+                },
+                {
+                    "name": "文章图片",
+                    "url": reverse_lazy("admin:content_articleimage_changelist"),
+                    "icon": "fas fa-image",
+                },
+                {
+                    "name": "版本记录",
+                    "url": reverse_lazy("admin:content_revision_changelist"),
+                    "icon": "fas fa-history",
+                },
+                {
+                    "name": "站点设置",
+                    "url": reverse_lazy("admin:content_sitesetting_changelist"),
+                    "icon": "fas fa-cog",
+                },
+                {
+                    "name": "审计日志",
+                    "url": reverse_lazy("admin:content_auditlog_changelist"),
+                    "icon": "fas fa-clipboard-list",
+                },
+            ],
+        },
+        {
+            "name": "用户与权限",
+            "icon": "fas fa-user-shield",
+            "models": [
+                {
+                    "name": "用户",
+                    "url": reverse_lazy("admin:auth_user_changelist"),
+                    "icon": "far fa-user",
+                },
+                {
+                    "name": "组",
+                    "url": reverse_lazy("admin:auth_group_changelist"),
+                    "icon": "fas fa-users-cog",
+                },
+            ],
+        },
+    ],
+}
