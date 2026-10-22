@@ -3,17 +3,27 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from collections import Counter
 from pathlib import Path
 
 import yaml
 from django.http import HttpRequest, HttpResponse
-from ninja import NinjaAPI, Router, Schema
+from ninja import Form, NinjaAPI, Router, Schema
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja.security import django_auth
 from PIL import Image
 
 from .context import audit_actor
+from .importing import (
+    CATEGORIES,
+    ParsedDoc,
+    match_images,
+    parse_document,
+    resolve_category,
+    rewrite_image_refs,
+    slug_for_title,
+)
 from .media import MEDIA_DIR
 from .models import Article, ArticleImage, AuditLog, SiteSetting, Tag
 from .services import (
@@ -22,6 +32,7 @@ from .services import (
     create_article,
     publish_article,
     restore_article,
+    review_article,
     soft_delete_article,
     update_article,
 )
@@ -34,6 +45,7 @@ MARKDOWN_EXTENSIONS = {".md", ".markdown"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 MAX_BULK_FILES = 20
+MAX_BULK_TOTAL_FILES = 40
 _H1_PATTERN = re.compile(r"^#\s+(.*?)\s*#*\s*$")
 
 
@@ -295,8 +307,8 @@ def admin_articles(request: HttpRequest, page: int = 1, page_size: int = 20) -> 
     return paginate([article_dict(item) for item in rows], page, page_size)
 
 
-def _import_markdown_file(request: HttpRequest, file: UploadedFile) -> dict:
-    """校验并导入单个 Markdown 文件，返回创建后的文章。"""
+def _read_markdown_upload(file: UploadedFile) -> str:
+    """校验 Markdown 上传并返回 UTF-8 文本（不落库）。"""
     if file.size > MAX_UPLOAD_SIZE:
         raise ApiError(400, "file_too_large", "上传文件不能超过 10MB。")
     suffix = Path(file.name or "").suffix.lower()
@@ -305,9 +317,146 @@ def _import_markdown_file(request: HttpRequest, file: UploadedFile) -> dict:
     if Path(file.name or "").name != file.name:
         raise ApiError(400, "path_traversal", "文件名不得包含路径分隔符。")
     try:
-        text = file.read().decode("utf-8")
+        return file.read().decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ApiError(400, "invalid_file", "Markdown 必须是 UTF-8 编码。") from exc
+
+
+def _open_image(file: UploadedFile) -> Image.Image:
+    """按单文件上传的规则校验图片并返回已加载的 PIL 图像。"""
+    if file.size > MAX_UPLOAD_SIZE:
+        raise ApiError(400, "file_too_large", "上传文件不能超过 10MB。")
+    try:
+        image = Image.open(file)
+        image.load()
+    except Exception as exc:
+        raise ApiError(400, "invalid_image", "图片格式不合法。") from exc
+    return image
+
+
+def _store_image_file(file: UploadedFile, suffix: str) -> tuple[str, str]:
+    """落盘图片（EXIF 剥离），返回 (文件名, content_type)。不建 ArticleImage。"""
+    image = _open_image(file)
+    image_without_exif = Image.new(image.mode, image.size)
+    image_without_exif.putdata(list(image.getdata()))
+    filename = f"{uuid.uuid4().hex}{suffix}"
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    target = MEDIA_DIR / filename
+    if image_without_exif.mode in {"RGBA", "P"}:
+        image_without_exif.save(target)
+    else:
+        image_without_exif.save(target, quality=90)
+    return filename, f"image/{suffix.lstrip('.')}"
+
+
+def _split_uploads(
+    files: list[UploadedFile],
+) -> tuple[list[UploadedFile], list[UploadedFile], list[UploadedFile]]:
+    markdown_files: list[UploadedFile] = []
+    image_files: list[UploadedFile] = []
+    unsupported: list[UploadedFile] = []
+    for file in files:
+        suffix = Path(file.name or "").suffix.lower()
+        if suffix in MARKDOWN_EXTENSIONS:
+            markdown_files.append(file)
+        elif suffix in IMAGE_EXTENSIONS:
+            image_files.append(file)
+        else:
+            unsupported.append(file)
+    return markdown_files, image_files, unsupported
+
+
+def _check_bulk_limits(files: list[UploadedFile], markdown_files: list[UploadedFile]) -> None:
+    if len(markdown_files) > MAX_BULK_FILES:
+        raise ApiError(
+            400, "too_many_files", f"单次最多上传 {MAX_BULK_FILES} 个 Markdown 文件。"
+        )
+    if len(files) > MAX_BULK_TOTAL_FILES:
+        raise ApiError(400, "too_many_files", f"单次最多上传 {MAX_BULK_TOTAL_FILES} 个文件。")
+
+
+def _front_matter_category_error(front_matter: dict) -> str | None:
+    value = front_matter.get("category")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return "front matter 中的 category 不合法"
+    if value.strip() and value.strip() not in CATEGORIES:
+        return "front matter 中的 category 不合法"
+    return None
+
+
+def _front_matter_tags(front_matter: dict) -> list[str]:
+    return [str(item) for item in (front_matter.get("tags") or [])]
+
+
+def _parse_overrides(raw: str, field: str) -> dict[str, str]:
+    if not raw.strip():
+        return {}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ApiError(400, f"invalid_{field}", f"{field} 必须是 JSON 对象。") from exc
+    if not isinstance(data, dict):
+        raise ApiError(400, f"invalid_{field}", f"{field} 必须是 JSON 对象。")
+    return {str(key): str(value) for key, value in data.items()}
+
+
+def _parse_category_overrides(raw: str) -> dict[str, str]:
+    return _parse_overrides(raw, "categories")
+
+
+def _resolve_title(override: str | None, fallback: str) -> str:
+    """预览页允许人工改标题：非空覆盖值优先，否则用识别结果。"""
+    if isinstance(override, str):
+        cleaned = override.strip()[:255]
+        if cleaned:
+            return cleaned
+    return fallback
+
+
+def _store_bulk_images(
+    image_files: list[UploadedFile],
+) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """保存本批图片；同名多张无法确定引用目标，按 ambiguous 跳过不改写。"""
+    image_names = [Path(file.name or "").name for file in image_files]
+    counts = Counter(name.lower() for name in image_names)
+    stored: dict[str, tuple[str, str]] = {}
+    for file in image_files:
+        name = Path(file.name or "").name
+        key = name.lower()
+        if counts[key] > 1:
+            continue
+        suffix = Path(name).suffix.lower()
+        try:
+            filename, content_type = _store_image_file(file, suffix)
+        except ApiError:
+            continue
+        stored[key] = (filename, content_type)
+    return stored, image_names
+
+
+def _attach_images(
+    article: Article,
+    doc: ParsedDoc,
+    image_names: list[str],
+    stored: dict[str, tuple[str, str]],
+) -> None:
+    matched = match_images(doc.images, image_names)
+    for name in matched["matched"]:
+        entry = stored.get(name.lower())
+        if entry is None:
+            continue
+        filename, content_type = entry
+        ArticleImage.objects.get_or_create(
+            file_path=f"media/{filename}",
+            defaults={"article": article, "content_type": content_type},
+        )
+
+
+def _import_markdown_file(request: HttpRequest, file: UploadedFile) -> dict:
+    """校验并导入单个 Markdown 文件，返回创建后的文章。"""
+    text = _read_markdown_upload(file)
     front_matter, content = parse_front_matter(text)
     title = str(front_matter.get("title") or _first_h1(content) or Path(file.name).stem)[:255]
     category = str(front_matter.get("category") or "notes")
@@ -335,51 +484,188 @@ def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
     return _import_markdown_file(request, file)
 
 
-@admin.post("/articles/upload_bulk", auth=django_auth)
-def admin_upload_bulk(request: HttpRequest, files: list[UploadedFile]) -> dict:
+@admin.post("/articles/upload-preview", auth=django_auth)
+def admin_upload_preview(request: HttpRequest, files: list[UploadedFile]) -> dict:
+    """预解析 md 与图片，不创建任何 Article / ArticleImage。"""
     require_staff(request)
     if not files:
         raise ApiError(400, "no_files", "请选择至少一个文件。")
-    if len(files) > MAX_BULK_FILES:
-        raise ApiError(400, "too_many_files", f"单次最多上传 {MAX_BULK_FILES} 个文件。")
+    markdown_files, image_files, _ = _split_uploads(files)
+    _check_bulk_limits(files, markdown_files)
+
+    image_names = [Path(file.name or "").name for file in image_files]
+    images = []
+    for file in image_files:
+        name = file.name or ""
+        suffix = Path(name).suffix.lower()
+        try:
+            if Path(name).name != name:
+                raise ApiError(400, "path_traversal", "文件名不得包含路径分隔符。")
+            if suffix not in IMAGE_EXTENSIONS:
+                raise ApiError(400, "unsupported_file", "不支持的图片格式。")
+            _open_image(file)
+        except ApiError as exc:
+            images.append({"name": name, "ok": False, "error": exc.message})
+        else:
+            images.append({"name": name, "ok": True, "error": None})
+
+    existing = {
+        article.slug: article.title for article in Article.objects.filter(deleted=False)
+    }
+
+    items = []
+    for file in files:
+        name = file.name or ""
+        suffix = Path(name).suffix.lower()
+        if suffix in IMAGE_EXTENSIONS:
+            continue
+        item = {
+            "name": name,
+            "title": None,
+            "category": None,
+            "word_count": 0,
+            "duplicate": False,
+            "duplicate_of": None,
+            "images": {"matched": [], "missing": [], "ambiguous": []},
+            "error": None,
+        }
+        if suffix not in MARKDOWN_EXTENSIONS:
+            item["error"] = "仅支持 Markdown 或图片文件。"
+            items.append(item)
+            continue
+        try:
+            text = _read_markdown_upload(file)
+            doc = parse_document(text, name)
+        except ApiError as exc:
+            item["error"] = exc.message
+            items.append(item)
+            continue
+        item["title"] = doc.title
+        item["category"] = doc.category
+        item["word_count"] = doc.word_count
+        item["images"] = match_images(doc.images, image_names)
+        duplicate_of = existing.get(slug_for_title(doc.title))
+        if duplicate_of is not None:
+            item["duplicate"] = True
+            item["duplicate_of"] = duplicate_of
+        item["error"] = _front_matter_category_error(doc.front_matter)
+        items.append(item)
+    return {"items": items, "images": images}
+
+
+@admin.post("/articles/upload_bulk", auth=django_auth)
+def admin_upload_bulk(
+    request: HttpRequest,
+    files: list[UploadedFile],
+    overwrite: bool = Form(False),
+    mark_reviewed: bool = Form(False),
+    categories: str = Form(""),
+    titles: str = Form(""),
+) -> dict:
+    require_staff(request)
+    if not files:
+        raise ApiError(400, "no_files", "请选择至少一个文件。")
+    markdown_files, image_files, _ = _split_uploads(files)
+    _check_bulk_limits(files, markdown_files)
+
+    overrides = _parse_category_overrides(categories)
+    title_overrides = _parse_overrides(titles, "titles")
+    stored, image_names = _store_bulk_images(image_files)
+    mapping = {name: f"/media/{filename}" for name, (filename, _) in stored.items()}
+    existing = {
+        article.slug: article for article in Article.objects.filter(deleted=False)
+    }
+
     results = []
     for file in files:
         name = file.name or ""
-        result = {"name": name, "ok": False, "title": None, "error": None}
+        suffix = Path(name).suffix.lower()
+        if suffix in IMAGE_EXTENSIONS:
+            continue
+        result = {
+            "name": name,
+            "ok": False,
+            "action": "failed",
+            "title": None,
+            "article_id": None,
+            "error": None,
+        }
+        if suffix not in MARKDOWN_EXTENSIONS:
+            result["error"] = "仅支持 Markdown 或图片文件。"
+            results.append(result)
+            continue
         try:
-            article = _import_markdown_file(request, file)
+            text = _read_markdown_upload(file)
+            doc = parse_document(text, name)
+            title = _resolve_title(title_overrides.get(name), doc.title)
+            override = overrides.get(name) or None
+            if override is None:
+                category_error = _front_matter_category_error(doc.front_matter)
+                if category_error:
+                    raise ApiError(400, "invalid_category", category_error)
+            category = resolve_category(doc.front_matter, override)
+            duplicate = existing.get(slug_for_title(title))
+            if duplicate is not None and not overwrite:
+                result.update({"ok": True, "action": "skipped", "title": title})
+                results.append(result)
+                continue
+
+            content = rewrite_image_refs(doc.content, mapping)
+            summary = str(doc.front_matter.get("summary") or "")[:2000]
+            with audit_actor(request.user.get_username()):
+                if duplicate is not None:
+                    article = duplicate
+                    update_article(
+                        article,
+                        request.user,
+                        title=title,
+                        category=category,
+                        summary=summary,
+                        content_md=content,
+                    )
+                    action = "overwritten"
+                else:
+                    article = create_article(
+                        Article(
+                            title=title,
+                            category=category,
+                            summary=summary,
+                            content_md=content,
+                        ),
+                        request.user,
+                        _front_matter_tags(doc.front_matter),
+                    )
+                    existing[article.slug] = article
+                    action = "created"
+                if mark_reviewed:
+                    review_article(article, request.user)
+            _attach_images(article, doc, image_names, stored)
         except ApiError as exc:
             result["error"] = exc.message
         except ContentStateError as exc:
             result["error"] = str(exc)
         else:
-            result["ok"] = True
-            result["title"] = article["title"]
+            result.update(
+                {
+                    "ok": True,
+                    "action": action,
+                    "title": article.title,
+                    "article_id": str(article.pk),
+                }
+            )
         results.append(result)
     return {"results": results}
 
 
 def _save_image(request: HttpRequest, file: UploadedFile, suffix: str) -> dict:
-    try:
-        image = Image.open(file)
-        image.load()
-    except Exception as exc:
-        raise ApiError(400, "invalid_image", "图片格式不合法。") from exc
-    image_without_exif = Image.new(image.mode, image.size)
-    image_without_exif.putdata(list(image.getdata()))
-    filename = f"{uuid.uuid4().hex}{suffix}"
+    filename, content_type = _store_image_file(file, suffix)
     relative_path = f"media/{filename}"
-    target = MEDIA_DIR / filename
-    if image_without_exif.mode in {"RGBA", "P"}:
-        image_without_exif.save(target)
-    else:
-        image_without_exif.save(target, quality=90)
     article_id = request.POST.get("article_id")
     article = Article.objects.filter(pk=article_id).first() if article_id else None
     ArticleImage.objects.create(
         article=article,
         file_path=relative_path,
-        content_type=f"image/{suffix.lstrip('.')}",
+        content_type=content_type,
     )
     return {"url": f"/media/{relative_path}"}
 
