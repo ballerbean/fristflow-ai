@@ -175,16 +175,19 @@ def test_public_home_returns_default_hero(client: Client):
 
 
 def test_public_home_reads_custom_hero(client: Client):
-    SiteSetting.objects.create(
+    # 0003 迁移已预置 home_hero 行，这里用 update_or_create 覆盖而不是 create。
+    SiteSetting.objects.update_or_create(
         key="home_hero",
-        value={
-            "eyebrow": "CUSTOM INDEX",
-            "title": "自定义标题",
-            "description": "自定义简介",
-            "buttons": [
-                {"label": "去工作", "href": "/work"},
-                {"label": "外部链接", "href": "https://example.com"},
-            ],
+        defaults={
+            "value": {
+                "eyebrow": "CUSTOM INDEX",
+                "title": "自定义标题",
+                "description": "自定义简介",
+                "buttons": [
+                    {"label": "去工作", "href": "/work"},
+                    {"label": "外部链接", "href": "https://example.com"},
+                ],
+            }
         },
     )
 
