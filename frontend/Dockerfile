@@ -1,8 +1,17 @@
 # Next.js 前端镜像（多阶段构建）
 FROM node:22-slim AS deps
+ARG NPM_REGISTRY=https://registry.npmjs.org
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm ci
+# 构建期网络韧性：npm ci 并发拉取时偶发 ECONNRESET 会整层失败（2026-10-22 实测三次）。
+# 缓存挂载让失败重试能续传已下载的 tarball；限并发 + 重试降低被重置概率。不影响运行时。
+RUN --mount=type=cache,target=/root/.npm \
+    npm config set registry "$NPM_REGISTRY" \
+ && npm config set maxsockets 4 \
+ && npm config set fetch-retries 6 \
+ && npm config set fetch-retry-mintimeout 15000 \
+ && npm config set fetch-retry-maxtimeout 120000 \
+ && npm ci
 
 FROM node:22-slim AS build
 WORKDIR /app
