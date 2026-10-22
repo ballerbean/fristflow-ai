@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from pathlib import Path
 
@@ -32,6 +33,8 @@ admin = Router()
 MARKDOWN_EXTENSIONS = {".md", ".markdown"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+MAX_BULK_FILES = 20
+_H1_PATTERN = re.compile(r"^#\s+(.*?)\s*#*\s*$")
 
 
 class ApiError(Exception):
@@ -128,6 +131,21 @@ def parse_front_matter(text: str) -> tuple[dict, str]:
     if not isinstance(data, dict):
         raise ApiError(400, "invalid_front_matter", "front matter 必须是键值结构。")
     return data, parts[2].lstrip("\n")
+
+
+def _first_h1(text: str) -> str | None:
+    """取正文第一个一级标题，跳过代码围栏内的 # 行。"""
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = _H1_PATTERN.match(line)
+        if match and match.group(1).strip():
+            return match.group(1).strip()
+    return None
 
 
 @public.get("/health")
@@ -277,14 +295,11 @@ def admin_articles(request: HttpRequest, page: int = 1, page_size: int = 20) -> 
     return paginate([article_dict(item) for item in rows], page, page_size)
 
 
-@admin.post("/articles/upload", auth=django_auth)
-def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
-    require_staff(request)
+def _import_markdown_file(request: HttpRequest, file: UploadedFile) -> dict:
+    """校验并导入单个 Markdown 文件，返回创建后的文章。"""
     if file.size > MAX_UPLOAD_SIZE:
         raise ApiError(400, "file_too_large", "上传文件不能超过 10MB。")
     suffix = Path(file.name or "").suffix.lower()
-    if suffix in IMAGE_EXTENSIONS:
-        return _save_image(request, file, suffix)
     if suffix not in MARKDOWN_EXTENSIONS:
         raise ApiError(400, "unsupported_file", "仅支持 Markdown 或图片文件。")
     if Path(file.name or "").name != file.name:
@@ -294,7 +309,7 @@ def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
     except UnicodeDecodeError as exc:
         raise ApiError(400, "invalid_file", "Markdown 必须是 UTF-8 编码。") from exc
     front_matter, content = parse_front_matter(text)
-    title = str(front_matter.get("title") or Path(file.name).stem)[:255]
+    title = str(front_matter.get("title") or _first_h1(content) or Path(file.name).stem)[:255]
     category = str(front_matter.get("category") or "notes")
     if category not in Article.Category.values:
         raise ApiError(400, "invalid_category", "front matter 中的 category 不合法。")
@@ -307,6 +322,41 @@ def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
             tag_names,
         )
     return article_dict(article)
+
+
+@admin.post("/articles/upload", auth=django_auth)
+def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
+    require_staff(request)
+    if file.size > MAX_UPLOAD_SIZE:
+        raise ApiError(400, "file_too_large", "上传文件不能超过 10MB。")
+    suffix = Path(file.name or "").suffix.lower()
+    if suffix in IMAGE_EXTENSIONS:
+        return _save_image(request, file, suffix)
+    return _import_markdown_file(request, file)
+
+
+@admin.post("/articles/upload_bulk", auth=django_auth)
+def admin_upload_bulk(request: HttpRequest, files: list[UploadedFile]) -> dict:
+    require_staff(request)
+    if not files:
+        raise ApiError(400, "no_files", "请选择至少一个文件。")
+    if len(files) > MAX_BULK_FILES:
+        raise ApiError(400, "too_many_files", f"单次最多上传 {MAX_BULK_FILES} 个文件。")
+    results = []
+    for file in files:
+        name = file.name or ""
+        result = {"name": name, "ok": False, "title": None, "error": None}
+        try:
+            article = _import_markdown_file(request, file)
+        except ApiError as exc:
+            result["error"] = exc.message
+        except ContentStateError as exc:
+            result["error"] = str(exc)
+        else:
+            result["ok"] = True
+            result["title"] = article["title"]
+        results.append(result)
+    return {"results": results}
 
 
 def _save_image(request: HttpRequest, file: UploadedFile, suffix: str) -> dict:

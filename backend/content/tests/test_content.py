@@ -214,3 +214,51 @@ tags: [python, django]
     data, content = parse_front_matter(text)
     assert data["title"] == "导入标题"
     assert content.strip() == "正文"
+
+
+# ===== F06 批量导入 =====
+def test_bulk_upload_imports_titles_and_reports_failures(client: Client):
+    login(client)
+    files = [
+        SimpleUploadedFile(
+            "front-matter.md",
+            (
+                "---\n"
+                "title: 合成标题甲\n"
+                "category: notes\n"
+                "---\n\n"
+                "# 正文标题不应覆盖 front matter\n\n"
+                "合成正文"
+            ).encode(),
+            content_type="text/markdown",
+        ),
+        SimpleUploadedFile(
+            "h1-only.md",
+            "```\n# 围栏内的标题\n```\n\n# 合成标题乙\n\n合成正文".encode(),
+            content_type="text/markdown",
+        ),
+        SimpleUploadedFile(
+            "invalid-category.md",
+            (
+                "---\n"
+                "title: 不应落库\n"
+                "category: not-a-category\n"
+                "---\n\n"
+                "# 不应落库"
+            ).encode(),
+            content_type="text/markdown",
+        ),
+    ]
+
+    response = client.post("/api/v1/admin/articles/upload_bulk", {"files": files})
+
+    assert response.status_code == 200
+    results = {item["name"]: item for item in response.json()["results"]}
+    assert results["front-matter.md"]["ok"] is True
+    assert results["front-matter.md"]["title"] == "合成标题甲"
+    assert results["h1-only.md"]["ok"] is True
+    assert results["h1-only.md"]["title"] == "合成标题乙"
+    assert results["invalid-category.md"]["ok"] is False
+    assert results["invalid-category.md"]["error"]
+    assert Article.objects.count() == 2
+    assert set(Article.objects.values_list("title", flat=True)) == {"合成标题甲", "合成标题乙"}
