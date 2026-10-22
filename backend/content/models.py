@@ -60,6 +60,8 @@ class Article(models.Model):
 
     class Meta:
         db_table = "articles"
+        verbose_name = "文章"
+        verbose_name_plural = "文章"
         ordering = ("-published_at", "-created_at")
         indexes = [
             models.Index(
@@ -137,6 +139,8 @@ class Tag(models.Model):
 
     class Meta:
         db_table = "tags"
+        verbose_name = "标签"
+        verbose_name_plural = "标签"
         ordering = ("name",)
 
     def __str__(self) -> str:
@@ -165,6 +169,8 @@ class ArticleTag(models.Model):
 
     class Meta:
         db_table = "article_tags"
+        verbose_name = "文章标签关联"
+        verbose_name_plural = "文章标签关联"
         constraints = [
             models.UniqueConstraint(fields=("article", "tag"), name="uniq_article_tag")
         ]
@@ -182,6 +188,8 @@ class ArticleImage(models.Model):
 
     class Meta:
         db_table = "article_images"
+        verbose_name = "文章图片"
+        verbose_name_plural = "文章图片"
         ordering = ("-created_at",)
 
     def __str__(self) -> str:
@@ -196,6 +204,8 @@ class Revision(models.Model):
 
     class Meta:
         db_table = "revisions"
+        verbose_name = "版本记录"
+        verbose_name_plural = "版本记录"
         ordering = ("-saved_at",)
 
     def __str__(self) -> str:
@@ -214,6 +224,8 @@ class AuditLog(models.Model):
 
     class Meta:
         db_table = "audit_log"
+        verbose_name = "审计日志"
+        verbose_name_plural = "审计日志"
         ordering = ("-created_at",)
         indexes = [models.Index(fields=("-created_at",), name="idx_audit_log_created_at")]
 
