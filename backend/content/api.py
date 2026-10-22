@@ -181,10 +181,63 @@ def public_search(request: HttpRequest, q: str = "") -> dict:
     return paginate([article_dict(item) for item in rows.distinct()], 1, 10)
 
 
+DEFAULT_HOME_HERO = {
+    "eyebrow": "PERSONAL INDEX",
+    "title": "你好，我是 Bean。",
+    "description": "后端工程师，在这里记录工作、学习与生活，也把值得留下的经验整理成一扇对外的窗。",
+    "buttons": [
+        {"label": "查看简历", "href": "/resume"},
+        {"label": "关于我", "href": "/about"},
+    ],
+}
+
+
+def is_site_path(value: object) -> bool:
+    """按钮链接只放行站内路径，拒绝 // 协议相对地址与外部 URL。"""
+    return isinstance(value, str) and value.startswith("/") and not value.startswith("//")
+
+
+def home_hero() -> dict:
+    """读取 home_hero 设置；缺字段或值不合法时逐项回退内置默认文案。"""
+    setting = SiteSetting.objects.filter(key="home_hero").first()
+    stored = setting.value if setting and isinstance(setting.value, dict) else {}
+
+    def text(name: str) -> str:
+        value = stored.get(name)
+        if isinstance(value, str) and value.strip():
+            return value
+        return DEFAULT_HOME_HERO[name]
+
+    stored_buttons = stored.get("buttons")
+    if not isinstance(stored_buttons, list):
+        stored_buttons = []
+    buttons = []
+    for index, fallback in enumerate(DEFAULT_HOME_HERO["buttons"]):
+        item = stored_buttons[index] if index < len(stored_buttons) else {}
+        if not isinstance(item, dict):
+            item = {}
+        label = item.get("label")
+        href = item.get("href")
+        buttons.append(
+            {
+                "label": label if isinstance(label, str) and label.strip() else fallback["label"],
+                "href": href if is_site_path(href) else fallback["href"],
+            }
+        )
+
+    return {
+        "eyebrow": text("eyebrow"),
+        "title": text("title"),
+        "description": text("description"),
+        "buttons": buttons,
+    }
+
+
 @public.get("/home")
 def public_home(request: HttpRequest) -> dict:
     articles = list(Article.published.order_by("-published_at"))
     return {
+        "hero": home_hero(),
         "featured": [article_dict(item) for item in articles if item.is_featured][:3],
         "counts": {
             category: len([item for item in articles if item.category == category])

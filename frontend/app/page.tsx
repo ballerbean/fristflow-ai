@@ -2,7 +2,7 @@ import Link from "next/link";
 import ArticleCard from "@/components/ArticleCard";
 import EmptyState from "@/components/EmptyState";
 import SectionEntry from "@/components/SectionEntry";
-import { apiGet, type HomeData } from "@/lib/api";
+import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
 
 const SECTIONS: {
   key: "notes" | "work" | "life" | "resume";
@@ -36,6 +36,36 @@ const SECTIONS: {
   },
 ];
 
+const DEFAULT_HERO: HomeHero = {
+  eyebrow: "PERSONAL INDEX",
+  title: "你好，我是 Bean。",
+  description: "后端工程师，在这里记录工作、学习与生活，也把值得留下的经验整理成一扇对外的窗。",
+  buttons: [
+    { label: "查看简历", href: "/resume" },
+    { label: "关于我", href: "/about" },
+  ],
+};
+
+function isSitePath(href: string | undefined): href is string {
+  return typeof href === "string" && href.startsWith("/") && !href.startsWith("//");
+}
+
+/** 后台只填写了部分字段或接口不可用时，逐项回退到默认文案。 */
+function resolveHero(hero: HomeHero | undefined): HomeHero {
+  return {
+    eyebrow: hero?.eyebrow?.trim() || DEFAULT_HERO.eyebrow,
+    title: hero?.title?.trim() || DEFAULT_HERO.title,
+    description: hero?.description?.trim() || DEFAULT_HERO.description,
+    buttons: DEFAULT_HERO.buttons.map((fallback, index) => {
+      const button = hero?.buttons?.[index];
+      return {
+        label: button?.label?.trim() || fallback.label,
+        href: isSitePath(button?.href) ? button.href : fallback.href,
+      };
+    }),
+  };
+}
+
 export default async function Page() {
   let home: HomeData | null = null;
   try {
@@ -46,24 +76,32 @@ export default async function Page() {
 
   const featured = home?.featured.slice(0, 3) ?? [];
   const latest = home?.latest.slice(0, 6) ?? [];
-  const counts = home?.counts ?? { notes: 0, work: 0, life: 0, resume: 0 };
+  const counts = home?.counts ?? { notes: 0, work: 0, life: 0, resume: 0, project: 0 };
+  const hero = resolveHero(home?.hero);
 
   return (
     <>
       <section className="home-hero">
         <div className="container home-hero__inner">
-          <p className="eyebrow">PERSONAL INDEX</p>
-          <h1 className="home-hero__title">你好，我是 Bean。</h1>
-          <p className="home-hero__description">
-            后端工程师，在这里记录工作、学习与生活，也把值得留下的经验整理成一扇对外的窗。
-          </p>
+          <p className="eyebrow">{hero.eyebrow}</p>
+          <h1 className="home-hero__title">{hero.title}</h1>
+          <p className="home-hero__description">{hero.description}</p>
           <div className="home-hero__links">
-            <Link className="button button--primary" href="/resume">
-              查看简历 <span aria-hidden="true">↗</span>
-            </Link>
-            <Link className="button button--secondary" href="/about">
-              关于我
-            </Link>
+            {hero.buttons.map((button, index) => (
+              <Link
+                className={index === 0 ? "button button--primary" : "button button--secondary"}
+                href={button.href}
+                key={`${index}-${button.href}`}
+              >
+                {button.label}
+                {index === 0 ? (
+                  <>
+                    {" "}
+                    <span aria-hidden="true">↗</span>
+                  </>
+                ) : null}
+              </Link>
+            ))}
           </div>
         </div>
       </section>
