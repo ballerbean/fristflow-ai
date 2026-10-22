@@ -4,7 +4,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 
-from content.models import Article
+from content.models import Article, SiteSetting
 from content.services import ContentStateError, create_article, publish_article, update_article
 
 pytestmark = pytest.mark.django_db
@@ -154,6 +154,50 @@ def test_public_articles_filter_by_category_and_section(client: Client):
     assert ids("?section=notes") == {str(notes.pk)}
     assert ids("?category=work&section=notes") == {str(work.pk)}
     assert ids("?category=not-a-category") == set()
+
+
+def test_public_home_returns_default_hero(client: Client):
+    response = client.get("/api/v1/public/home")
+
+    assert response.status_code == 200
+    assert response.json()["hero"] == {
+        "eyebrow": "PERSONAL INDEX",
+        "title": "你好，我是 Bean。",
+        "description": (
+            "后端工程师，在这里记录工作、学习与生活，"
+            "也把值得留下的经验整理成一扇对外的窗。"
+        ),
+        "buttons": [
+            {"label": "查看简历", "href": "/resume"},
+            {"label": "关于我", "href": "/about"},
+        ],
+    }
+
+
+def test_public_home_reads_custom_hero(client: Client):
+    SiteSetting.objects.create(
+        key="home_hero",
+        value={
+            "eyebrow": "CUSTOM INDEX",
+            "title": "自定义标题",
+            "description": "自定义简介",
+            "buttons": [
+                {"label": "去工作", "href": "/work"},
+                {"label": "外部链接", "href": "https://example.com"},
+            ],
+        },
+    )
+
+    hero = client.get("/api/v1/public/home").json()["hero"]
+
+    assert hero["eyebrow"] == "CUSTOM INDEX"
+    assert hero["title"] == "自定义标题"
+    assert hero["description"] == "自定义简介"
+    # 非站内路径回退到该按钮的默认 href。
+    assert hero["buttons"] == [
+        {"label": "去工作", "href": "/work"},
+        {"label": "外部链接", "href": "/about"},
+    ]
 
 
 def test_front_matter_parsing():

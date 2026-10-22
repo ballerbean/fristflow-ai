@@ -44,7 +44,20 @@ export interface Tag {
   slug: string;
 }
 
+export interface HomeHeroButton {
+  label: string;
+  href: string;
+}
+
+export interface HomeHero {
+  eyebrow: string;
+  title: string;
+  description: string;
+  buttons: HomeHeroButton[];
+}
+
 export interface HomeData {
+  hero?: HomeHero;
   featured: Article[];
   counts: { notes: number; work: number; life: number; resume: number; project: number };
   latest: Article[];
