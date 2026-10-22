@@ -135,6 +135,27 @@ def test_upload_path_traversal_rejected(client: Client, settings):
     assert all(name for name in after - before)
 
 
+def test_public_articles_filter_by_category_and_section(client: Client):
+    work = make_article(
+        title="工作示例", category=Article.Category.WORK, status=Article.Status.PUBLISHED
+    )
+    publish_article(work, "tester")
+    notes = make_article(
+        title="笔记示例", category=Article.Category.NOTES, status=Article.Status.PUBLISHED
+    )
+    publish_article(notes, "tester")
+
+    def ids(query: str) -> set[str]:
+        response = client.get(f"/api/v1/public/articles{query}")
+        assert response.status_code == 200
+        return {item["id"] for item in response.json()["items"]}
+
+    assert ids("?category=work") == {str(work.pk)}
+    assert ids("?section=notes") == {str(notes.pk)}
+    assert ids("?category=work&section=notes") == {str(work.pk)}
+    assert ids("?category=not-a-category") == set()
+
+
 def test_front_matter_parsing():
     from content.api import parse_front_matter
 
