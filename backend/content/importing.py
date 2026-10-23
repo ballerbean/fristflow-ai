@@ -15,8 +15,17 @@ from pathlib import Path
 import yaml
 from django.utils.text import slugify
 
-CATEGORIES = frozenset({"resume", "work", "notes", "life", "project"})
+CATEGORIES = frozenset({"resume", "work", "notes", "life", "project", "ai", "english"})
 DEFAULT_CATEGORY = "notes"
+
+# 知识库自有分类 → 站点板块。键为 normalize_vault_category 归一化后的写法。
+VAULT_CATEGORY_ALIASES: dict[str, str] = {
+    "项目运维": "work",
+    "sap知识": "work",
+    "个人成长": "notes",
+    "知识": "notes",
+    "专题": "notes",
+}
 IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"})
 MAX_TITLE_LENGTH = 255
 
@@ -43,17 +52,20 @@ class ParsedDoc:
     category: str
     word_count: int
     images: list[ImageRef]
+    category_source: str = "default"  # override | front_matter | mapped | default
 
 
 def parse_document(text: str, filename: str) -> ParsedDoc:
     front_matter, content = _read_front_matter(text)
+    category, category_source = resolve_category_with_source(front_matter)
     return ParsedDoc(
         front_matter=front_matter,
         content=content,
         title=extract_title(front_matter, content, filename),
-        category=resolve_category(front_matter),
+        category=category,
         word_count=_count_words(content),
         images=scan_image_refs(content),
+        category_source=category_source,
     )
 
 
@@ -69,15 +81,33 @@ def extract_title(front_matter: dict, content: str, filename: str) -> str:
     return Path(filename).stem.strip()[:MAX_TITLE_LENGTH]
 
 
+def normalize_vault_category(raw: str) -> str:
+    """归一化知识库分类：去掉所有空白，ASCII 部分转小写。"""
+    compact = "".join(raw.split())
+    return "".join(chr(ord(ch) + 32) if "A" <= ch <= "Z" else ch for ch in compact)
+
+
 def resolve_category(front_matter: dict, override: str | None = None) -> str:
+    return resolve_category_with_source(front_matter, override)[0]
+
+
+def resolve_category_with_source(
+    front_matter: dict, override: str | None = None
+) -> tuple[str, str]:
+    """返回 (站点板块, 来源)，来源取 override / front_matter / mapped / default。"""
     if isinstance(override, str) and override.strip():
-        return _normalize_category(override.strip())
+        return _normalize_category(override.strip()), "override"
 
     value = front_matter.get("category")
     if isinstance(value, str) and value.strip():
-        return _normalize_category(value.strip())
+        raw = value.strip()
+        if raw in CATEGORIES:
+            return raw, "front_matter"
+        mapped = VAULT_CATEGORY_ALIASES.get(normalize_vault_category(raw))
+        if mapped is not None:
+            return mapped, "mapped"
 
-    return DEFAULT_CATEGORY
+    return DEFAULT_CATEGORY, "default"
 
 
 def scan_image_refs(content: str) -> list[ImageRef]:
