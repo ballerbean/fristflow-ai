@@ -389,17 +389,6 @@ def _check_bulk_limits(files: list[UploadedFile], markdown_files: list[UploadedF
         raise ApiError(400, "too_many_files", f"单次最多上传 {MAX_BULK_TOTAL_FILES} 个文件。")
 
 
-def _front_matter_category_error(front_matter: dict) -> str | None:
-    value = front_matter.get("category")
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        return "front matter 中的 category 不合法"
-    if value.strip() and value.strip() not in CATEGORIES:
-        return "front matter 中的 category 不合法"
-    return None
-
-
 def _front_matter_tags(front_matter: dict) -> list[str]:
     return [str(item) for item in (front_matter.get("tags") or [])]
 
@@ -473,9 +462,7 @@ def _import_markdown_file(request: HttpRequest, file: UploadedFile) -> dict:
     text = _read_markdown_upload(file)
     front_matter, content = parse_front_matter(text)
     title = str(front_matter.get("title") or _first_h1(content) or Path(file.name).stem)[:255]
-    category = str(front_matter.get("category") or "notes")
-    if category not in Article.Category.values:
-        raise ApiError(400, "invalid_category", "front matter 中的 category 不合法。")
+    category = resolve_category(front_matter)
     summary = str(front_matter.get("summary") or "")[:2000]
     tag_names = [str(item) for item in (front_matter.get("tags") or [])]
     with audit_actor(request.user.get_username()):
@@ -537,6 +524,8 @@ def admin_upload_preview(request: HttpRequest, files: list[UploadedFile]) -> dic
             "name": name,
             "title": None,
             "category": None,
+            "category_source": None,
+            "front_matter_category": None,
             "word_count": 0,
             "duplicate": False,
             "duplicate_of": None,
@@ -556,13 +545,17 @@ def admin_upload_preview(request: HttpRequest, files: list[UploadedFile]) -> dic
             continue
         item["title"] = doc.title
         item["category"] = doc.category
+        item["category_source"] = doc.category_source
+        raw_category = doc.front_matter.get("category")
+        if raw_category is not None and not isinstance(raw_category, str):
+            raw_category = str(raw_category)
+        item["front_matter_category"] = raw_category
         item["word_count"] = doc.word_count
         item["images"] = match_images(doc.images, image_names)
         duplicate_of = existing.get(slug_for_title(doc.title))
         if duplicate_of is not None:
             item["duplicate"] = True
             item["duplicate_of"] = duplicate_of
-        item["error"] = _front_matter_category_error(doc.front_matter)
         items.append(item)
     return {"items": items, "images": images}
 
@@ -613,10 +606,8 @@ def admin_upload_bulk(
             doc = parse_document(text, name)
             title = _resolve_title(title_overrides.get(name), doc.title)
             override = overrides.get(name) or None
-            if override is None:
-                category_error = _front_matter_category_error(doc.front_matter)
-                if category_error:
-                    raise ApiError(400, "invalid_category", category_error)
+            if override is not None and override not in CATEGORIES:
+                raise ApiError(400, "invalid_category", "指定的分类不合法。")
             category = resolve_category(doc.front_matter, override)
             duplicate = existing.get(slug_for_title(title))
             if duplicate is not None and not overwrite:

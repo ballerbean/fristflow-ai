@@ -19,6 +19,8 @@
         { value: "notes", label: "笔记" },
         { value: "project", label: "项目" },
         { value: "work", label: "工作" },
+        { value: "ai", label: "AI探索" },
+        { value: "english", label: "英语" },
         { value: "life", label: "生活" },
         { value: "resume", label: "简历" }
     ];
@@ -376,6 +378,16 @@
         hints.hidden = hintImages.hidden && hintDuplicates.hidden;
     }
 
+    function categoryHintText(item) {
+        if (item.category_source === "mapped" && item.front_matter_category) {
+            return "知识库分类「" + item.front_matter_category + "」→ 已归类";
+        }
+        if (item.category_source === "default") {
+            return "未识别分类，默认归为笔记";
+        }
+        return "";
+    }
+
     function buildPreviewRow(item, index) {
         var row = document.createElement("tr");
         row.setAttribute("data-index", String(index));
@@ -406,6 +418,14 @@
             ? "notes"
             : item.category;
         categoryCell.appendChild(categorySelect);
+
+        var hintText = categoryHintText(item);
+        if (hintText) {
+            var hint = document.createElement("p");
+            hint.className = "bi-category-hint";
+            hint.textContent = hintText;
+            categoryCell.appendChild(hint);
+        }
         row.appendChild(categoryCell);
 
         row.appendChild(makeCell(
