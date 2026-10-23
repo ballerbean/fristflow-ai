@@ -100,7 +100,7 @@ def paginate(rows: list[dict], page: int, page_size: int) -> dict:
 
 
 def article_dict(article: Article) -> dict:
-    return {
+    payload = {
         "id": str(article.pk),
         "title": article.title,
         "slug": article.slug,
@@ -117,7 +117,12 @@ def article_dict(article: Article) -> dict:
         "reading_minutes": article.reading_minutes,
         "is_featured": article.is_featured,
         "tags": [{"name": tag.name, "slug": tag.slug} for tag in article.tags.all()],
+        "kind": article.kind,
     }
+    # 仅作品类型返回扩展元数据，其他 kind 不暴露 meta。
+    if article.kind == Article.Kind.ARTIFACT:
+        payload["meta"] = article.meta
+    return payload
 
 
 class ArticleIn(Schema):
@@ -174,6 +179,7 @@ def public_articles(
     request: HttpRequest,
     section: str | None = None,
     category: str | None = None,
+    kind: str | None = None,
     tag: str | None = None,
     page: int = 1,
     page_size: int = 10,
@@ -185,6 +191,10 @@ def public_articles(
         if wanted not in Article.Category.values:
             return paginate([], page, page_size)
         rows = rows.filter(category=wanted)
+    if kind:
+        if kind not in Article.Kind.values:
+            return paginate([], page, page_size)
+        rows = rows.filter(kind=kind)
     if tag:
         rows = rows.filter(tags__slug=tag)
     return paginate([article_dict(item) for item in rows], page, page_size)

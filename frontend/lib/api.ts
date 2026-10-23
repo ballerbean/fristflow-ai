@@ -13,11 +13,20 @@ export async function apiGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export type ArticleKind = "article" | "artifact" | "log";
+
+/** 作品扩展元数据：仅 kind=artifact 的公开文章会返回。 */
+export interface ArtifactMeta {
+  gallery?: string[];
+  tool_url?: string;
+  demo_url?: string;
+}
+
 export interface Article {
   id: string;
   title: string;
   slug: string;
-  category: "notes" | "work" | "life" | "resume" | "project";
+  category: "notes" | "work" | "life" | "resume" | "project" | "ai";
   summary: string;
   content_md: string;
   cover_image: string | null;
@@ -30,6 +39,8 @@ export interface Article {
   reading_minutes: number;
   is_featured: boolean;
   tags: { name: string; slug: string }[];
+  kind?: ArticleKind;
+  meta?: ArtifactMeta;
 }
 
 export interface Paginated<T> {
@@ -37,6 +48,24 @@ export interface Paginated<T> {
   total: number;
   page: number;
   page_size: number;
+}
+
+export interface ArticleQuery {
+  category?: Article["category"];
+  kind?: ArticleKind;
+  page?: number;
+  pageSize?: number;
+}
+
+/** 公开文章列表取数；未传的参数交给后端默认值。 */
+export async function fetchArticles(query: ArticleQuery = {}): Promise<Paginated<Article>> {
+  const params = new URLSearchParams();
+  if (query.category) params.set("category", query.category);
+  if (query.kind) params.set("kind", query.kind);
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.pageSize !== undefined) params.set("page_size", String(query.pageSize));
+  const search = params.toString();
+  return apiGet<Paginated<Article>>(`/articles${search ? `?${search}` : ""}`);
 }
 
 export interface Tag {

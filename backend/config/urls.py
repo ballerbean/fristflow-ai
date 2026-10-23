@@ -6,12 +6,14 @@ from django.urls import path
 from content.api import api
 from content.media import serve_published_media
 from english.api import english_api, english_api_public
+from resume.api import resume_api
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", api.urls),
     path("api/v1/me/english/", english_api.urls),
     path("api/v1/public/english/", english_api_public.urls),
+    path("api/v1/resume", resume_api.urls),
     path("media/<path:path>", serve_published_media, name="published-media"),
 ]
 if settings.DEBUG:

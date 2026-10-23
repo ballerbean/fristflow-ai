@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "axes",
     "content",
     "english",
+    "resume",
 ]
 
 MIDDLEWARE = [

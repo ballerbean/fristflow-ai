@@ -26,6 +26,11 @@ export const CATEGORY_META = {
     short: "项",
     description: "独立项目的设计、实现与迭代记录。",
   },
+  ai: {
+    label: "AI 探索",
+    short: "AI",
+    description: "AI 相关的实践记录、工具与作品。",
+  },
 } as const satisfies Record<
   Article["category"],
   { label: string; short: string; description: string }
