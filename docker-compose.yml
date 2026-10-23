@@ -48,6 +48,7 @@ services:
       retries: 6
     networks:
       - internal
+      - portal-net
 
   frontend:
     build: ./frontend
@@ -75,3 +76,5 @@ volumes:
 networks:
   internal:
     driver: bridge
+  portal-net:
+    external: true
