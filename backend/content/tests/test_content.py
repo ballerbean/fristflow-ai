@@ -243,13 +243,13 @@ def test_bulk_upload_imports_titles_and_reports_failures(client: Client):
             content_type="text/markdown",
         ),
         SimpleUploadedFile(
-            "invalid-category.md",
+            "unsupported.txt",
             (
                 "---\n"
                 "title: 不应落库\n"
                 "category: not-a-category\n"
                 "---\n\n"
-                "# 不应落库"
+                "# 占位标题"
             ).encode(),
             content_type="text/markdown",
         ),
@@ -263,8 +263,8 @@ def test_bulk_upload_imports_titles_and_reports_failures(client: Client):
     assert results["front-matter.md"]["title"] == "合成标题甲"
     assert results["h1-only.md"]["ok"] is True
     assert results["h1-only.md"]["title"] == "合成标题乙"
-    assert results["invalid-category.md"]["ok"] is False
-    assert results["invalid-category.md"]["error"]
+    assert results["unsupported.txt"]["ok"] is False
+    assert results["unsupported.txt"]["error"]
     assert Article.objects.count() == 2
     assert set(Article.objects.values_list("title", flat=True)) == {"合成标题甲", "合成标题乙"}
 
@@ -402,7 +402,7 @@ def test_upload_preview_flags_duplicate_without_writing(client: Client):
     assert item["duplicate_of"] == "重复标题"
 
 
-def test_upload_preview_reports_invalid_category_but_keeps_title(client: Client):
+def test_upload_preview_unknown_category_falls_back_but_keeps_title(client: Client):
     login(client)
 
     response = client.post(
@@ -413,7 +413,10 @@ def test_upload_preview_reports_invalid_category_but_keeps_title(client: Client)
     assert response.status_code == 200
     item = response.json()["items"][0]
     assert item["title"] == "保留标题"
-    assert item["error"] == "front matter 中的 category 不合法"
+    assert item["category"] == "notes"
+    assert item["category_source"] == "default"
+    assert item["front_matter_category"] == "无此分类"
+    assert item["error"] is None
 
 
 def test_bulk_upload_applies_category_override_and_skips_duplicates(client: Client):
@@ -528,3 +531,87 @@ def test_bulk_import_title_override_blank_falls_back(client: Client):
 
     assert response.status_code == 200
     assert response.json()["results"][0]["title"] == "原标题二"
+
+
+# ===== P03 预览映射 =====
+
+
+def test_upload_preview_maps_vault_category(client: Client):
+    login(client)
+
+    response = client.post(
+        "/api/v1/admin/articles/upload-preview",
+        {"files": [markdown_upload("growth.md", "---\ncategory: 个人成长\n---\n\n正文")]},
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["category"] == "notes"
+    assert item["category_source"] == "mapped"
+    assert item["front_matter_category"] == "个人成长"
+    assert item["error"] is None
+
+
+def test_upload_preview_defaults_without_front_matter(client: Client):
+    login(client)
+
+    response = client.post(
+        "/api/v1/admin/articles/upload-preview",
+        {"files": [markdown_upload("plain.md", "只有正文")]},
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["category"] == "notes"
+    assert item["category_source"] == "default"
+    assert item["front_matter_category"] is None
+    assert item["error"] is None
+
+
+def test_upload_preview_keeps_known_front_matter_category(client: Client):
+    login(client)
+
+    response = client.post(
+        "/api/v1/admin/articles/upload-preview",
+        {"files": [markdown_upload("work.md", "---\ncategory: work\n---\n\n正文")]},
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["category"] == "work"
+    assert item["category_source"] == "front_matter"
+    assert item["front_matter_category"] == "work"
+
+
+def test_bulk_import_maps_unknown_front_matter_category(client: Client):
+    login(client)
+
+    text = "---\ntitle: 知识库文章\ncategory: 个人成长\n---\n正文"
+    response = client.post(
+        "/api/v1/admin/articles/upload_bulk",
+        {"files": [markdown_upload("vault.md", text)]},
+    )
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert result["action"] == "created"
+    assert Article.objects.get(title="知识库文章").category == Article.Category.NOTES
+
+
+def test_bulk_import_rejects_explicit_unknown_category(client: Client):
+    login(client)
+
+    response = client.post(
+        "/api/v1/admin/articles/upload_bulk",
+        {
+            "files": [markdown_upload("x.md", "# 显式分类\n\n正文")],
+            "categories": json.dumps({"x.md": "bogus"}),
+        },
+    )
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is False
+    assert result["action"] == "failed"
+    assert result["error"] == "指定的分类不合法。"
