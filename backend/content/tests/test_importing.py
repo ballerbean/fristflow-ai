@@ -6,8 +6,10 @@ from content.importing import (
     ImageRef,
     extract_title,
     match_images,
+    normalize_vault_category,
     parse_document,
     resolve_category,
+    resolve_category_with_source,
     rewrite_image_refs,
     scan_image_refs,
     slug_for_title,
@@ -105,3 +107,54 @@ def test_slug_for_title() -> None:
     assert slug_for_title("Hello World") == "hello-world"
     assert slug_for_title("中文 标题") == "中文-标题"
     assert slug_for_title("!!!") == ""
+
+
+# ===== P01 分类映射 =====
+
+
+def _parse_with_category(value: str):
+    return parse_document(f"---\ncategory: {value}\n---\n正文\n", "笔记.md")
+
+
+def test_vault_category_project_ops_maps_to_work() -> None:
+    doc = _parse_with_category("项目运维")
+    assert doc.category == "work"
+    assert doc.category_source == "mapped"
+
+
+def test_vault_category_sap_with_spaces_maps_to_work() -> None:
+    assert normalize_vault_category(" SAP 知识 ") == "sap知识"
+    doc = _parse_with_category("SAP 知识")
+    assert doc.category == "work"
+    assert doc.category_source == "mapped"
+
+
+def test_vault_category_growth_maps_to_notes() -> None:
+    doc = _parse_with_category("个人成长")
+    assert doc.category == "notes"
+    assert doc.category_source == "mapped"
+
+
+def test_site_category_from_front_matter_is_not_mapped() -> None:
+    doc = _parse_with_category("notes")
+    assert doc.category == "notes"
+    assert doc.category_source == "front_matter"
+
+
+def test_unknown_vault_category_falls_back_to_notes() -> None:
+    doc = _parse_with_category("不存在的分类")
+    assert doc.category == "notes"
+    assert doc.category_source == "default"
+
+
+def test_missing_front_matter_falls_back_to_notes() -> None:
+    doc = parse_document("没有 front matter 的正文\n", "笔记.md")
+    assert doc.category == "notes"
+    assert doc.category_source == "default"
+
+
+def test_override_wins_over_vault_mapping() -> None:
+    assert resolve_category_with_source({"category": "个人成长"}, "work") == (
+        "work",
+        "override",
+    )
