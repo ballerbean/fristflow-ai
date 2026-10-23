@@ -1,0 +1,31 @@
+export default function MePage() {
+  return (
+    <div className="page">
+      <div className="container">
+        <div className="document-column">
+          <header className="page-header">
+            <p className="eyebrow">PRIVATE / BEAN</p>
+            <h1 className="page-title">私有区</h1>
+            <p className="page-description">
+              仅对已登录管理员可见。这里的内容不会出现在公开导航与站点地图中。
+            </p>
+          </header>
+
+          <div className="section-entries">
+            <div className="section-entry">
+              <div className="section-entry__content">
+                <span className="section-entry__title">财务概览</span>
+                <span className="section-entry__description">
+                  收支摘要、分类占比与趋势。数据只读，不落库、不缓存。
+                </span>
+              </div>
+              <div className="section-entry__aside">
+                <span className="section-entry__count">即将上线</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
