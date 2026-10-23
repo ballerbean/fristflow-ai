@@ -1,27 +1,21 @@
 # ============================================================
-# my-site 工程忽略规则
-# 设计依据：docs/设计文档.md 4.3 版本与供应链策略、5.3 发布流水线
+# Fristflow v3 工程忽略规则（Next.js + Django + PostgreSQL）
 # ============================================================
 
-# ---------- Node / Astro 构建产物 ----------
+# ---------- Node ----------
 node_modules/
-dist/
-.astro/
-.output/
-.vercel/
-.wrangler/
+.next/
+output/
 npm-debug.log*
-yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.tsbuildinfo
 
 # ---------- Python ----------
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
 venv/
-ENV/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -35,21 +29,19 @@ htmlcov/
 !.env.example
 *.pem
 *.key
+.dev.vars
 
-# ---------- 本地工作数据 ----------
-# data/ 存放本地素材、草稿、导出中间产物，一律不纳入 git
+# ---------- 运行时数据（真相源在 PostgreSQL，本机数据不入库） ----------
+backend/media/
+backend/staticfiles/
+backend/test-media/
 data/
-# 发布流水线的隔离导出目录（设计文档 5.3 节：staging）
-# 同步脚本 sync.py 的 --out 产物；两种命名都忽略，防止误提交未放行内容。
-staging/
-.staging/
-dist-staging/
 
-# ---------- 测试与浏览器产物 ----------
+# ---------- 浏览器与测试产物 ----------
 playwright-report/
 test-results/
-blob-report/
 .playwright/
+.playwright-mcp/
 
 # ---------- 编辑器与系统 ----------
 .vscode/
@@ -59,15 +51,10 @@ blob-report/
 Thumbs.db
 desktop.ini
 
-# ---------- 看板派工暂存（任务定义以看板为准） ----------
+# ---------- 本地暂存与看板派工（不入库） ----------
+.staging/
+staging/
 .kanban/
 
 # ---------- 日志 ----------
 *.log
-
-# 防线 Worker 的包内源码副本（[build] 步骤由 sync_sources.mjs 从 scripts/publish 逐字节再生）
-workers/defense/publish/
-
-# wrangler 本地开发机密（ADMIN_TOKEN 等；生产走 wrangler secret）
-.dev.vars
-workers/**/.dev.vars
