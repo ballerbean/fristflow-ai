@@ -644,3 +644,101 @@ def test_single_image_upload_returns_servable_url(client: Client):
     article.refresh_from_db()
     served = client.get(url, HTTP_HOST="localhost")
     assert served.status_code == 200
+
+
+# ===== V02 home chapters =====
+def set_published_at(article: Article, day: int) -> None:
+    from datetime import datetime
+    from datetime import timezone as dt_timezone
+
+    Article.objects.filter(pk=article.pk).update(
+        published_at=datetime(2026, 9, day, 8, 0, tzinfo=dt_timezone.utc)
+    )
+    article.refresh_from_db()
+
+
+def test_home_chapters_follow_chapter_order_and_recent_desc(client: Client):
+    work_old = make_article(
+        title="工作甲", category=Article.Category.WORK, status=Article.Status.PUBLISHED
+    )
+    work_new = make_article(
+        title="工作乙", category=Article.Category.WORK, status=Article.Status.PUBLISHED
+    )
+    work_mid = make_article(
+        title="工作丙", category=Article.Category.WORK, status=Article.Status.PUBLISHED
+    )
+    notes = make_article(
+        title="笔记甲", category=Article.Category.NOTES, status=Article.Status.PUBLISHED
+    )
+    set_published_at(work_old, 10)
+    set_published_at(work_new, 12)
+    set_published_at(work_mid, 11)
+    set_published_at(notes, 9)
+
+    chapters = client.get("/api/v1/public/home").json()["chapters"]
+
+    assert [chapter["category"] for chapter in chapters] == ["work", "notes"]
+    work = chapters[0]
+    assert work["count"] == 3
+    assert [item["title"] for item in work["recent"]] == ["工作乙", "工作丙", "工作甲"]
+    assert [item["published_at"] for item in work["recent"]] == sorted(
+        [item["published_at"] for item in work["recent"]], reverse=True
+    )
+    assert work["recent"][0]["slug"] == work_new.slug
+    assert work["recent"][0]["reading_minutes"] == work_new.reading_minutes
+    assert chapters[1]["count"] == 1
+    assert [item["title"] for item in chapters[1]["recent"]] == ["笔记甲"]
+
+
+def test_home_chapters_recent_capped_at_three(client: Client):
+    for index in range(4):
+        article = make_article(
+            title=f"笔记{index}",
+            category=Article.Category.NOTES,
+            status=Article.Status.PUBLISHED,
+        )
+        set_published_at(article, 10 + index)
+
+    chapters = client.get("/api/v1/public/home").json()["chapters"]
+
+    assert len(chapters) == 1
+    assert chapters[0]["category"] == "notes"
+    assert chapters[0]["count"] == 4
+    assert len(chapters[0]["recent"]) == 3
+    assert [item["title"] for item in chapters[0]["recent"]] == ["笔记3", "笔记2", "笔记1"]
+
+
+def test_home_chapters_excludes_drafts(client: Client):
+    published = make_article(
+        title="已发布", category=Article.Category.WORK, status=Article.Status.PUBLISHED
+    )
+    set_published_at(published, 10)
+    make_article(title="草稿", category=Article.Category.WORK)
+
+    chapters = client.get("/api/v1/public/home").json()["chapters"]
+
+    assert len(chapters) == 1
+    assert chapters[0]["category"] == "work"
+    assert chapters[0]["count"] == 1
+    assert [item["title"] for item in chapters[0]["recent"]] == ["已发布"]
+
+
+def test_home_chapters_empty_when_no_published_articles(client: Client):
+    assert client.get("/api/v1/public/home").json()["chapters"] == []
+
+
+def test_home_keeps_existing_fields_with_chapters(client: Client):
+    article = make_article(
+        title="结构校验", category=Article.Category.WORK, status=Article.Status.PUBLISHED
+    )
+    set_published_at(article, 10)
+
+    data = client.get("/api/v1/public/home").json()
+
+    assert {"hero", "featured", "counts", "latest", "chapters"} <= set(data)
+    assert isinstance(data["hero"], dict)
+    assert isinstance(data["featured"], list)
+    assert isinstance(data["counts"], dict)
+    assert set(data["counts"]) == set(Article.Category.values)
+    assert isinstance(data["latest"], list)
+    assert all("title" in item and "slug" in item for item in data["latest"])
