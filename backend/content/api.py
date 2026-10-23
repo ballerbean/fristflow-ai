@@ -672,7 +672,7 @@ def _save_image(request: HttpRequest, file: UploadedFile, suffix: str) -> dict:
         file_path=relative_path,
         content_type=content_type,
     )
-    return {"url": f"/media/{relative_path}"}
+    return {"url": f"/media/{filename}"}
 
 
 @admin.get("/articles/{article_id}", auth=django_auth)

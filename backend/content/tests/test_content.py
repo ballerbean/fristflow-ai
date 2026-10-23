@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import io
 import json
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
+from PIL import Image
 
 from content.models import Article, SiteSetting
 from content.services import ContentStateError, create_article, publish_article, update_article
@@ -615,3 +617,30 @@ def test_bulk_import_rejects_explicit_unknown_category(client: Client):
     assert result["ok"] is False
     assert result["action"] == "failed"
     assert result["error"] == "指定的分类不合法。"
+
+
+# ===== 单文件图片上传返回的 URL 必须可直接访问 =====
+
+
+def test_single_image_upload_returns_servable_url(client: Client):
+    """回归：曾返回 /media/media/... 双前缀，导致 404。"""
+    login(client)
+    article = make_article(status=Article.Status.PUBLISHED)
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (10, 10, 10)).save(buf, "PNG")
+    upload = SimpleUploadedFile("zz.png", buf.getvalue(), content_type="image/png")
+
+    response = client.post(
+        "/api/v1/admin/articles/upload",
+        {"file": upload, "article_id": str(article.pk)},
+    )
+
+    assert response.status_code == 200
+    url = response.json()["url"]
+    assert url.startswith("/media/")
+    assert "/media/media/" not in url
+
+    # 文章发布后该 URL 必须真的能取到图
+    article.refresh_from_db()
+    served = client.get(url, HTTP_HOST="localhost")
+    assert served.status_code == 200
