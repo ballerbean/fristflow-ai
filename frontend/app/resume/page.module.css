@@ -1,0 +1,377 @@
+/* 简历页：结构化头部、工作经历时间线、技能矩阵与教育背景 */
+
+.shell {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+/* ===== 头部 ===== */
+
+.header {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.headerNoAvatar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.avatar {
+  width: 120px;
+  height: 120px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-surface);
+  object-fit: cover;
+}
+
+.profileMain {
+  min-width: 0;
+}
+
+.name {
+  margin-top: 10px;
+  font-size: clamp(30px, 5vw, 40px);
+  font-weight: 740;
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.headline {
+  margin-top: 8px;
+  color: var(--color-ink-soft);
+  font-size: 17px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  max-width: 640px;
+  margin-top: 14px;
+  color: var(--color-ink-soft);
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 18px;
+}
+
+.contact,
+.contactLink {
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.contact {
+  color: var(--color-ink-soft);
+}
+
+.contactLink {
+  color: var(--color-accent);
+  font-weight: 550;
+}
+
+.contactLink:hover {
+  color: var(--color-accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ===== 区块 ===== */
+
+.section {
+  margin-top: 48px;
+}
+
+.sectionTitle {
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 20px;
+  font-weight: 680;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+/* ===== 工作经历时间线 ===== */
+
+.timeline {
+  display: grid;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.period {
+  padding-top: 3px;
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.entry {
+  position: relative;
+  min-width: 0;
+  padding: 0 0 32px 24px;
+  border-left: 1px solid var(--color-line-strong);
+}
+
+.entry::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -4.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.item:last-child .entry {
+  padding-bottom: 0;
+}
+
+.entryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.company {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.highlights {
+  margin-top: 12px;
+  padding-left: 20px;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  line-height: 1.75;
+  list-style: disc;
+}
+
+.highlights li + li {
+  margin-top: 6px;
+}
+
+.techList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.tech {
+  padding: 3px 9px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-ink-soft);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* ===== 技能矩阵 ===== */
+
+.skillGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.skillGroup {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+.groupTitle {
+  color: var(--color-ink-faint);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.skillList {
+  margin-top: 8px;
+}
+
+.skillRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 7px 0;
+}
+
+.skillRow + .skillRow {
+  border-top: 1px solid var(--color-line);
+}
+
+.skillName {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.skillMeta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.meter {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
+
+.segment {
+  display: block;
+  width: 16px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+}
+
+.segmentOn {
+  background: var(--color-accent);
+}
+
+.evidence {
+  color: var(--color-accent);
+  font-size: 11px;
+  line-height: 1.5;
+  border-bottom: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.evidence:hover {
+  color: var(--color-accent-dark);
+}
+
+/* ===== 教育背景 ===== */
+
+.eduList {
+  display: grid;
+}
+
+.eduItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: baseline;
+  padding: 16px 0;
+}
+
+.eduItem + .eduItem {
+  border-top: 1px solid var(--color-line);
+}
+
+.eduMain {
+  min-width: 0;
+}
+
+.eduSchool {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.eduDetail {
+  margin-top: 4px;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.eduPeriod {
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+/* ===== 响应式：移动端时间线纵向堆叠 ===== */
+
+@media (max-width: 767px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .avatar {
+    width: 88px;
+    height: 88px;
+  }
+
+  .name {
+    font-size: clamp(28px, 8vw, 34px);
+  }
+
+  .section {
+    margin-top: 40px;
+  }
+
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .period {
+    padding-top: 0;
+  }
+
+  .entry {
+    padding-left: 20px;
+  }
+
+  .eduItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eduPeriod {
+    white-space: normal;
+  }
+}
