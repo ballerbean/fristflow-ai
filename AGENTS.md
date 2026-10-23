@@ -51,6 +51,32 @@ npm run lint / typecheck / test / build        # 前端质量门（frontend/）
 - Python 用 `pathlib`，不用 `os.path`；优先标准库；遵循 `backend/pyproject.toml` 的 ruff 规则。
 - 依赖只增不减需说明理由；两个 `package-lock.json`（根无、frontend 有）与 `requirements*.txt` 必须锁版本入库，CI 用 `npm ci` / 固定版本 pip。
 
+## 设计规范（强制，不可协商）
+
+**唯一事实源是仓库根的 `DESIGN.md`**（Google DESIGN.md 规范，含 YAML 令牌 + 声明式规则，
+`npx -y -p @google/design.md designmd lint DESIGN.md` 必须 0 error）。任何新增页面、组件、
+样式改动都必须先对齐它，不得另起配色、字阶、间距或圆角。
+
+硬性约束摘录（细节以 DESIGN.md 为准）：
+
+1. **配色**：纸底 `#F5F4F0` / 墨 `#171717` / 注 `#6E6F71` / 发丝线 `#D5D5D2`；
+   唯一强调色朱橙 `#EB5939` 只用于「可交互 · 当前态 · ≥24px 的序号或大数字」，
+   **禁止做小字正文与小图标填色**（纸底对比度仅 3.17:1）。深色块 `#0D0D0D` 只做局部（页脚/锚点段落）。
+2. **字体**：标题用中文衬线（Noto Serif SC / Songti SC），正文用无衬线（MiSans / PingFang SC），
+   拉丁小标签用 Bebas Neue + 0.14em 字距，引言用朱雀仿宋。**中文标签不要套全大写拉丁字体**。
+3. **排版**：正文行宽 720px、行高 1.75；区块垂直间距 `clamp(64px, 9vw, 160px)`，
+   Hero `clamp(96px, 14vw, 208px)`；层级靠字阶与留白，不靠装饰。
+4. **层次**：默认零阴影，用 1px 发丝线（贯通容器全宽）与一档纸面明度差建立层次；
+   深色块与图片用直角，卡片 20px、主按钮胶囊。
+5. **动效**：统一 `cubic-bezier(.45,0,.15,1)`，hover 160–300ms、进场 ≤600ms、位移 ≤8px；
+   **禁止无限循环动画、视差、滚动劫持**。
+6. **禁止**：渐变光斑 / aurora / 玻璃拟态 / 卡片套卡片 / 文章列表加卡片外框与阴影 / 满屏阴影。
+7. **无障碍**：正文对纸底 ≥ 4.5:1；焦点态用 `outline: 2px solid #EB5939; outline-offset: 3px`，
+   不复用 hover 样式。
+
+新增内容前先读 DESIGN.md 的 Components 与 Do's and Don'ts；改动令牌必须同步更新 DESIGN.md
+并重跑 lint，不允许只改 CSS 不改规范。
+
 ## 安全铁律（不可协商）
 
 1. **发布走服务端状态机，前端与后台 UI 状态不算放行**：只有 `status=published` 且 `reviewed=true` 且敏感扫描通过的记录才可能对公众可见；公开接口一律经 `Article.published` 管理器过滤。

@@ -31,7 +31,7 @@ export default function ArticleCard({ article, variant = "default" }: Props) {
           )}
         </div>
         <div className="article-card__body">
-          <span className="article-card__category">{category.label}</span>
+          <span className="article-card__category u-label-cjk">{category.label}</span>
           <h3 className="article-card__title">{article.title}</h3>
           {article.summary && <p className="article-card__summary">{article.summary}</p>}
           <div className="article-card__meta">
