@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "axes",
     "content",
+    "english",
 ]
 
 MIDDLEWARE = [
