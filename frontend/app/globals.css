@@ -2216,3 +2216,152 @@ a {
     font-size: 12px;
   }
 }
+
+/* ===== F03 财务概览 ===== */
+.finance-block {
+  margin-top: 44px;
+}
+
+.finance-block:first-of-type {
+  margin-top: 0;
+}
+
+.finance-block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.finance-block__title {
+  font-size: 18px;
+  font-weight: 680;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.finance-block__meta {
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.finance-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.finance-summary__card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.finance-summary__label {
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.finance-summary__value {
+  margin-top: 8px;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.chart {
+  width: 100%;
+}
+
+.chart__label {
+  fill: var(--color-ink-soft);
+  font-size: 13px;
+}
+
+.chart__value {
+  fill: var(--color-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__axis {
+  fill: var(--color-ink-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__grid {
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 14px;
+}
+
+.chart__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-ink-soft);
+  font-size: 12px;
+}
+
+.chart__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.finance-skeleton__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.finance-skeleton__block {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+.finance-skeleton__card {
+  height: 102px;
+}
+
+.finance-skeleton__chart {
+  height: 200px;
+  margin-top: 44px;
+}
+
+@media (max-width: 640px) {
+  .finance-summary,
+  .finance-skeleton__summary {
+    grid-template-columns: 1fr;
+  }
+
+  .finance-summary__card {
+    padding: 16px 18px;
+  }
+
+  .finance-summary__value {
+    font-size: 22px;
+  }
+
+  .finance-block {
+    margin-top: 36px;
+  }
+}
