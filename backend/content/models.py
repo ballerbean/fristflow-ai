@@ -29,6 +29,13 @@ class Article(models.Model):
         NOTES = "notes", "笔记"
         LIFE = "life", "生活"
         PROJECT = "project", "项目"
+        AI = "ai", "AI探索"
+        ENGLISH = "english", "英语"
+
+    class Kind(models.TextChoices):
+        ARTICLE = "article", "文章"
+        ARTIFACT = "artifact", "作品"
+        LOG = "log", "日志"
 
     class Status(models.TextChoices):
         DRAFT = "draft", "草稿"
@@ -39,6 +46,10 @@ class Article(models.Model):
     title = models.CharField("标题", max_length=255)
     slug = models.SlugField("Slug", max_length=255, unique=True, allow_unicode=True, blank=True)
     category = models.CharField("板块", max_length=20, choices=Category.choices)
+    kind = models.CharField(
+        "内容类型", max_length=20, choices=Kind.choices, default=Kind.ARTICLE
+    )
+    meta = models.JSONField("扩展元数据", default=dict, blank=True)
     summary = models.TextField("摘要", blank=True, default="")
     content_md = models.TextField("Markdown 正文")
     cover_image = models.CharField("封面图", max_length=500, blank=True, default="")
