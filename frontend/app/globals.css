@@ -4,6 +4,7 @@
   /* ===== 调色板（DESIGN.md colors）===== */
   --color-primary: #171717;
   --color-secondary: #6E6F71;
+  --color-tertiary: #EB5939;     /* DESIGN.md colors.tertiary，与 --color-accent 同值 */
   --color-accent: #EB5939;
   --color-accent-text: #B23A1E;   /* 小字专用：纸底 5.43:1，达 AA */
   --color-canvas: #F5F4F0;
@@ -16,6 +17,13 @@
   --color-tint-lilac: #DCCEE633;
   --color-tint-mint: #D6E8E133;
   --color-tint-butter: #F3E6B533;
+
+  /* 章节身份色（仅用于章节编号与拉丁标签，禁止铺背景） */
+  --chapter-sky: #8FB6CC;
+  --chapter-pink: #C98F98;
+  --chapter-lilac: #A78FB8;
+  --chapter-mint: #8FB3A4;
+  --chapter-butter: #BFAE72;
 
   /* 既有变量 -> 新值（别名，勿删） */
   --color-bg: #F5F4F0;            /* 原 #f6f6f2 */
@@ -38,13 +46,22 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
   /* 字号 */
-  --text-display-xl: clamp(40px, 6vw, 76px);
-  --text-display-lg: clamp(28px, 3.4vw, 40px);
-  --text-display-md: clamp(20px, 2.2vw, 24px);
+  /* 字阶：语义名 + 既有名映射（既有名保留，勿删） */
+  --text-hero: clamp(44px, 7.2vw, 92px);      /* display-hero */
+  --text-chapter: clamp(28px, 3.4vw, 44px);   /* display-chapter */
+  --text-section: 28px;                        /* display-section */
+  --text-item: 16.5px;                         /* item-title（无衬线） */
+  --text-label-latin: 14px;
+  --text-label: 12.5px;                        /* 原 12px -> 12.5px */
+  --text-meta: 12.5px;
+
+  /* 既有名映射到 v2 值 */
+  --text-display-xl: var(--text-hero);
+  --text-display-lg: var(--text-chapter);
+  --text-display-md: var(--text-section);
   --text-body-lg: 18px;
   --text-body-md: 16px;
   --text-body-sm: 14px;
-  --text-label: 12px;
 
   /* 间距 */
   --space-2xs: 4px;
@@ -52,12 +69,14 @@
   --space-sm: 12px;
   --space-md: 16px;
   --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-  --space-3xl: 64px;
-  --space-4xl: 96px;
-  --space-5xl: 128px;
-  --space-6xl: 160px;
+  --space-xl: 28px;      /* 原 32 -> 28（章内节奏） */
+  --space-2xl: 32px;     /* 原 48 -> 32 */
+  --space-3xl: 36px;     /* 原 64 -> 36 */
+  --space-4xl: 48px;
+  --space-5xl: 64px;
+  --space-6xl: 96px;
+  --space-7xl: 160px;
+  --chapter-gap: clamp(120px, 19vw, 290px);   /* 章节之间的垂直节奏 */
   --section-y: clamp(64px, 9vw, 160px);
   --hero-y: clamp(96px, 14vw, 208px);
 
@@ -90,6 +109,9 @@
   --dur-fast: 160ms;
   --dur-base: 300ms;
   --dur-slow: 600ms;
+  --dur-reveal: 1100ms;    /* 入场 */
+  --dur-hover: 600ms;      /* hover 位移 */
+  --stagger: 120ms;        /* 每项错峰 */
   --ease-out: var(--ease);   /* 既有别名 */
 
   /* 阴影 */
@@ -187,20 +209,20 @@ h3 {
 }
 
 h1 {
-  font-size: var(--text-display-xl);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: var(--text-hero);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
 }
 
 h2 {
-  font-size: var(--text-display-lg);
-  line-height: 1.2;
+  font-size: var(--text-chapter);
+  line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 h3 {
-  font-size: var(--text-display-md);
-  line-height: 1.35;
+  font-size: var(--text-section);
+  line-height: 1.2;
   letter-spacing: -0.01em;
 }
 
@@ -2857,4 +2879,77 @@ h3 {
 
 .u-voice {
   font-family: var(--font-voice);
+}
+
+/* ===== V01 v2 工具类 ===== */
+.u-hero {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  line-height: 1.02;
+  letter-spacing: -.035em;
+  font-weight: 600;
+}
+
+.u-chapter {
+  font-family: var(--font-display);
+  font-size: var(--text-chapter);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  font-weight: 600;
+}
+
+.u-section {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  font-weight: 600;
+}
+
+.u-item-title {
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  line-height: 1.55;
+  font-weight: 500;
+}
+
+.u-label-latin {
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+/* 注：v1 的 .u-label 已是拉丁小标语义（行 2831），此处不再重定义，
+   中文小标一律用 .u-label-cjk。避免同名覆盖导致拉丁 kicker 变中文排版。 */
+
+.u-meta {
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
+  letter-spacing: .12em;
+}
+
+.u-emphasis {
+  color: var(--color-tertiary);
+}
+
+/* 入场：默认可见，js 加 .js-reveal 时才隐藏，避免无 JS 环境白屏 */
+.js-reveal .u-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.js-reveal .u-reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-reveal) var(--ease), transform var(--dur-reveal) var(--ease);
+  transition-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-reveal .u-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

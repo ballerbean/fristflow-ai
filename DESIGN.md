@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Fristflow Editorial
-description: 纸感编辑式个人门户 — 暖纸底 + 墨黑正文 + 单一朱橙强调色，中文衬线标题与无衬线正文并置，靠巨大留白与细发丝线建立秩序。
+name: Fristflow Chaptered Editorial
+description: 章节制的纸感编辑版面 —— 暖纸底、墨黑正文、中文衬线做章节标题、无衬线承担条目与正文；层级靠字阶分工与巨大留白，强调靠标题内的强调词而非装饰。
 colors:
   primary: "#171717"
   secondary: "#6E6F71"
@@ -12,30 +12,36 @@ colors:
   ink-block: "#0D0D0D"
   hairline: "#D5D5D2"
   greige: "#B7AB98"
-  tint-sky: "#B8D9EA33"
-  tint-pink: "#E7C4C833"
-  tint-lilac: "#DCCEE633"
-  tint-mint: "#D6E8E133"
-  tint-butter: "#F3E6B533"
+  chapter-sky: "#8FB6CC"
+  chapter-pink: "#C98F98"
+  chapter-lilac: "#A78FB8"
+  chapter-mint: "#8FB3A4"
+  chapter-butter: "#BFAE72"
 typography:
-  display-xl:
+  display-hero:
     fontFamily: "\"Noto Serif SC\", \"Source Han Serif SC\", \"Songti SC\", serif"
-    fontSize: 4.75rem
+    fontSize: 5.75rem
     fontWeight: 600
-    lineHeight: 1.05
-    letterSpacing: "-0.03em"
-  display-lg:
+    lineHeight: 1.02
+    letterSpacing: "-0.035em"
+  display-chapter:
     fontFamily: "\"Noto Serif SC\", \"Source Han Serif SC\", \"Songti SC\", serif"
-    fontSize: 2.5rem
+    fontSize: 2.75rem
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  display-section:
+    fontFamily: "\"Noto Serif SC\", \"Source Han Serif SC\", \"Songti SC\", serif"
+    fontSize: 1.75rem
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: "-0.02em"
-  display-md:
-    fontFamily: "\"Noto Serif SC\", \"Source Han Serif SC\", \"Songti SC\", serif"
-    fontSize: 1.5rem
-    fontWeight: 600
-    lineHeight: 1.35
     letterSpacing: "-0.01em"
+  item-title:
+    fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", \"Noto Sans SC\", sans-serif"
+    fontSize: 1.0313rem
+    fontWeight: 500
+    lineHeight: 1.55
+    letterSpacing: "0em"
   body-lg:
     fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", \"Noto Sans SC\", sans-serif"
     fontSize: 1.125rem
@@ -48,24 +54,24 @@ typography:
     fontWeight: 400
     lineHeight: 1.75
     letterSpacing: "0em"
-  body-sm:
-    fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", \"Noto Sans SC\", sans-serif"
+  label-latin:
+    fontFamily: "\"Bebas Neue\", \"General Sans\", sans-serif"
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.6
-    letterSpacing: "0em"
-  label:
-    fontFamily: "\"Bebas Neue\", \"General Sans\", sans-serif"
-    fontSize: 0.75rem
-    fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "0.14em"
   label-cjk:
     fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", sans-serif"
-    fontSize: 0.75rem
-    fontWeight: 600
+    fontSize: 0.7813rem
+    fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "0.22em"
+  meta-date:
+    fontFamily: "\"Bebas Neue\", \"General Sans\", sans-serif"
+    fontSize: 0.7813rem
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "0.12em"
   voice:
     fontFamily: "\"Zhuque Fangsong (technical preview)\", \"FangSong\", \"STFangsong\", \"Noto Serif SC\", serif"
     fontSize: 1.25rem
@@ -84,69 +90,83 @@ spacing:
   sm: 12px
   md: 16px
   lg: 24px
-  xl: 32px
-  "2xl": 48px
-  "3xl": 64px
-  "4xl": 96px
-  "5xl": 128px
-  "6xl": 160px
+  xl: 28px
+  "2xl": 32px
+  "3xl": 36px
+  "4xl": 48px
+  "5xl": 64px
+  "6xl": 96px
+  "7xl": 160px
+  chapter-gap: 232px
 components:
   site-nav:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.primary}"
-    typography: "{typography.body-sm}"
+    typography: "{typography.label-latin}"
     padding: "{spacing.md}"
     height: 64px
   nav-link:
     textColor: "{colors.secondary}"
-    typography: "{typography.body-sm}"
+    typography: "{typography.label-cjk}"
     padding: "{spacing.xs}"
   nav-link-active:
-    textColor: "{colors.primary}"
-    typography: "{typography.body-sm}"
-  hero-eyebrow:
-    textColor: "{colors.secondary}"
+    textColor: "{colors.accent-text}"
     typography: "{typography.label-cjk}"
   hero-title:
     textColor: "{colors.primary}"
-    typography: "{typography.display-xl}"
-  hero-lead:
+    typography: "{typography.display-hero}"
+    width: 960px
+  hero-tagline:
     textColor: "{colors.secondary}"
-    typography: "{typography.body-lg}"
-    width: 580px
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.neutral}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
-    padding: "{spacing.md}"
-    height: 44px
-  button-primary-hover:
-    backgroundColor: "{colors.ink-block}"
-    textColor: "{colors.neutral}"
-  button-text:
-    textColor: "{colors.primary}"
+    typography: "{typography.label-latin}"
+  hero-cta:
+    textColor: "{colors.accent-text}"
     typography: "{typography.body-md}"
-  section-index:
-    textColor: "{colors.tertiary}"
-    typography: "{typography.display-md}"
-  article-card:
-    backgroundColor: "{colors.neutral}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.lg}"
-  article-card-title:
-    textColor: "{colors.primary}"
-    typography: "{typography.display-md}"
-  artifact-card:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.md}"
-    padding: "{spacing.sm}"
-  tag-pill:
-    textColor: "{colors.secondary}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
     padding: "{spacing.xs}"
+  chapter-number:
+    textColor: "{colors.tertiary}"
+    typography: "{typography.display-chapter}"
+  chapter-number-sky:
+    textColor: "{colors.chapter-sky}"
+    typography: "{typography.display-chapter}"
+  chapter-number-pink:
+    textColor: "{colors.chapter-pink}"
+    typography: "{typography.display-chapter}"
+  chapter-number-lilac:
+    textColor: "{colors.chapter-lilac}"
+    typography: "{typography.display-chapter}"
+  chapter-number-mint:
+    textColor: "{colors.chapter-mint}"
+    typography: "{typography.display-chapter}"
+  chapter-number-butter:
+    textColor: "{colors.chapter-butter}"
+    typography: "{typography.display-chapter}"
+  chapter-label:
+    textColor: "{colors.secondary}"
+    typography: "{typography.label-latin}"
+  chapter-title:
+    textColor: "{colors.primary}"
+    typography: "{typography.display-chapter}"
+  chapter-desc:
+    textColor: "{colors.secondary}"
+    typography: "{typography.body-md}"
+    height: 56px
+  chapter-item:
+    textColor: "{colors.primary}"
+    typography: "{typography.item-title}"
+    padding: "{spacing.xs}"
+  chapter-item-date:
+    textColor: "{colors.secondary}"
+    typography: "{typography.meta-date}"
+  chapter-cta:
+    textColor: "{colors.accent-text}"
+    typography: "{typography.body-md}"
+  article-title:
+    textColor: "{colors.primary}"
+    typography: "{typography.item-title}"
+  article-meta:
+    textColor: "{colors.secondary}"
+    typography: "{typography.meta-date}"
   prose-body:
     textColor: "{colors.primary}"
     typography: "{typography.body-lg}"
@@ -155,55 +175,27 @@ components:
     textColor: "{colors.secondary}"
     typography: "{typography.voice}"
     padding: "{spacing.lg}"
-  toc-link:
-    textColor: "{colors.secondary}"
-    typography: "{typography.body-sm}"
-    padding: "{spacing.2xs}"
-  toc-link-active:
-    textColor: "{colors.primary}"
-    typography: "{typography.body-sm}"
-  footer-block:
+  emphasis-word:
+    textColor: "{colors.tertiary}"
+    typography: "{typography.display-chapter}"
+  ink-block-panel:
     backgroundColor: "{colors.ink-block}"
     textColor: "{colors.neutral}"
-    typography: "{typography.body-sm}"
-    padding: "{spacing.3xl}"
+    typography: "{typography.body-md}"
+    padding: "{spacing.5xl}"
+  artifact-card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.sm}"
+  tag-pill:
+    textColor: "{colors.secondary}"
+    typography: "{typography.label-cjk}"
+    rounded: "{rounded.pill}"
+    padding: "{spacing.2xs}"
   footer-link:
     textColor: "{colors.greige}"
-    typography: "{typography.body-sm}"
+    typography: "{typography.body-md}"
     padding: "{spacing.xs}"
-  tag-pill-sky:
-    backgroundColor: "{colors.tint-sky}"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
-    padding: "{spacing.xs}"
-  tag-pill-pink:
-    backgroundColor: "{colors.tint-pink}"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
-    padding: "{spacing.xs}"
-  tag-pill-lilac:
-    backgroundColor: "{colors.tint-lilac}"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
-    padding: "{spacing.xs}"
-  tag-pill-mint:
-    backgroundColor: "{colors.tint-mint}"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
-    padding: "{spacing.xs}"
-  tag-pill-butter:
-    backgroundColor: "{colors.tint-butter}"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-cjk}"
-    rounded: "{rounded.pill}"
-    padding: "{spacing.xs}"
-  text-accent:
-    textColor: "{colors.accent-text}"
-    typography: "{typography.body-sm}"
   hairline-divider:
     backgroundColor: "{colors.hairline}"
     height: 1px
@@ -211,165 +203,175 @@ components:
 
 ## Overview
 
-这套语言把两个参考站的气质各取一半：**minhpham.design 的"纪念碑式排版"**——超大字号、紧字距、
-近乎奢侈的留白、全站只有一个高饱和强调色；**longarcsociety.com 的"纸上编务感"**——暖纸底色、
-单色墨黑、中文衬线做标题、细发丝线代替阴影、柔和的淡彩用来给内容分区做标记。
+这套语言把两个参考的**机制**合起来用，而不是取它们的表面样式：
 
-合并后的定位是 **Editorial Minimalism / 纸感编辑式**：读起来像一本排版讲究的册子，而不是一个
-SaaS 落地页。它服务于本站的真实内容——SAP 项目复盘、AI 工作流、读书拆解、作品集——这些是
-需要"读"的长内容，不是需要"扫"的功能页。
+- **longarcsociety 的「章节制」**：首页不是一条竖直列表，而是把内容切成若干章节，
+  每章 = 大号编号（每章一个身份色）+ 拉丁标签 + 中文标题 + 一句话描述 + 日期条目 + 章末 CTA。
+- **minhpham.design 的「双声部字阶」**：拉丁小标（宽字距）与中文大标题成对出现；
+  强调靠**标题内的强调词**（`<strong>` 上色），而不是靠装饰或换字号。
+
+一句话概括：**像一本有章目的册子，而不是一页排下来的博客。**
 
 三条不可让渡的原则：
 
-1. **内容即版式**。没有装饰性的图形、光斑、渐变。层级只靠字阶、留白、发丝线三件事建立。
-2. **一个强调色**。朱橙 `#EB5939` 只承担"可交互"与"当前态"，全站其余部分保持墨黑 + 纸白。
-3. **动效只做反馈**。位移不超过 8px、时长不超过 600ms、只响应 hover/focus/进场，
-   **禁止无限循环动画**（呼吸、漂流、跑马灯一律不写）。
+1. **层级靠字阶分工，不靠装饰**。display 字阶只属于 Hero 与章节标题；**文章标题、条目正文一律
+   回到 16.5px 无衬线**——这是本版最大的修正（见文末版本说明）。
+2. **一个强调色，用在意指明确的地方**：标题里的强调词、可交互文字、当前章节编号。
+   其余一切是纸与墨。
+3. **动效只做"从容"这一件事**：入场 1.1s、每项错峰 0.12s、hover 位移 600ms。
+   禁止无限循环、视差、滚动劫持。
 
-刻意**不照搬**的参考特征：minhpham 的字母拆散滚动特效（gimmick，伤可读性）、
-其整页暗底（本站是长文阅读场景，暗底会牺牲中文长段落的可读性）、
-longarcsociety 的轮播与视频弹层（本站内容形态不同）。
+刻意**不照搬**的参考特征：minhpham 的逐字飞入与视差层（首屏一次尚可，长页面里伤可读性）、
+其整页暗底（本站是中文长文阅读场景）、longarcsociety 的视频弹层与轮播。
 
 ## Colors
 
-纸墨双色打底，淡彩只做"类目标记"，朱橙只做"交互信号"。
+纸墨打底 + 章节身份色 + 单一强调色。
 
-- **Primary `#171717`（墨）**：正文、标题、导航当前项。在纸底上对比度 16.3:1（AAA）。
-- **Neutral `#F5F4F0`（雾纸）**：全站画布底色。暖白而非纯白，降低长时间阅读的眩光。
-- **Surface `#FFFFFF`（纸面）**：仅用于卡片/浮层，与画布只差一档亮度——层次靠发丝线而非明度跳变。
-- **Secondary `#6E6F71`（注）**：元信息、说明文字、次级导航。对比度 4.57:1（AA）。**不要用更浅的灰**：
-  参考站的 `#77787A` 只有 4.02:1，在中文字形下偏吃力。
-- **Tertiary `#EB5939`（朱橙）**：唯一的强调色。**纸底上仅 3.17:1**，因此
-  **只允许出现在 ≥24px 的粗体文字、图形标记、下划线、focus ring 上**，绝不做小字正文
-  或小号图标填色。放在墨黑块上时对比度 5.57:1，可正常用于文字。
-- **Ink-block `#0D0D0D`**：深色块（页脚、首页 Hero 的锚点段落、作品灯箱）。
-  与纸白对比 17.7:1。**不做整页暗色主题**——只在局部形成"印刷块"的节奏。
-- **Hairline `#D5D5D2`**：1px 分隔线、卡片描边、表格边框。它承担全部层次感，替代阴影。
-- **Greige `#B7AB98`**：用于深色块上的次级文字（对 `#0D0D0D` 为 8.6:1），
-  呼应参考站那种"旧纸+金属"的暖调。
-- **淡彩 `tint-*`**：sky / pink / lilac / mint / butter。只做板块标记——标签底色、
-  板块入口左侧的 4px 竖线、Artifact 卡片的角标。**不做大面积背景填充**，一处面积不超过 120×32px。
+- **Primary `#171717`（墨）**：所有正文与标题。纸底 16.3:1（AAA）。
+- **Neutral `#F5F4F0`（雾纸）**：画布。暖白降低长读眩光。
+- **Surface `#FFFFFF`（纸面）**：卡片与浮层，与画布只差一档，层次靠发丝线。
+- **Secondary `#6E6F71`（注）**：描述、日期、元信息。4.57:1（AA）。
+- **Tertiary `#EB5939`（朱橙）**：**只用于 ≥28px 的强调词与图形**。纸底仅 3.17:1，
+  大字（≥24px 粗体）才达 AA，故**永不用于正文、小图标、小号链接**。
+- **accent-text `#B23A1E`（深橙）**：所有**小字**强调（链接、当前导航、章末 CTA）。5.43:1（AA）。
+- **Ink-block `#0D0D0D`**：局部深色块（页脚、章节锚点段落、灯箱底）。与纸白 17.7:1。
+- **Hairline `#D5D5D2`**：1px 分隔线与卡片描边；承担全部层次感，替代阴影。
+- **Greige `#B7AB98`**：深色块上的次级文字（8.6:1）。
+- **章节身份色 `chapter-*`**：`sky #8FB6CC` / `pink #C98F98` / `lilac #A78FB8` /
+  `mint #8FB3A4` / `butter #BFAE72`。**只用于章节编号与拉丁标签**，
+  **绝不铺背景、绝不做渐变**。取参考站的做法：编号换色即换章节身份，读者靠颜色记位置。
+  这些色对纸底的对比度只有约 2:1，**因此编号必须 `aria-hidden`，章名必须在正文里可见**。
 
 ## Typography
 
-**中文标题用衬线，正文用无衬线**——这是让中文页面显得"讲究"的最短路径：
-衬线给标题以刻印感，无衬线保证长段落与界面的清晰。
+**双声部 + 三档分工**：display（衬线）只给 Hero 与章节；条目用无衬线；元信息用宽字距小标。
 
-- **display-xl（76px / 1.05 / -0.03em）**：仅用于首页 Hero 主标题。中文行高必须比西文更紧
-  （1.05–1.2），因为汉字本身就是满字身；负字距只在大字号下用，且不超过 -0.03em。
-- **display-lg（40px）/ display-md（24px）**：板块标题、文章标题。正文中的 h2 用 display-md，
-  不要用 display-lg（会打断阅读节奏）。
-- **body-lg（18px / 1.75）**：文章正文与导语。中文正文 1.75 行高是下限——参考站的 1.5 适用于
-  西文与短句，直接搬到中文长段落会挤。
-- **body-md（16px / 1.75）**：界面文案、卡片描述。
-- **body-sm（14px / 1.6）**：元信息、日期、计数。
-- **label（Bebas Neue，0.75rem，0.14em 字距，全大写）**：仅用于纯拉丁小标签
-  （`PERSONAL INDEX`、`SELECTED`）。Bebas 无中文字形，中文标签必须用 **label-cjk**（无衬线 + 0.22em 字距）。
-- **voice（朱雀仿宋 / FangSong，20px / 1.8）**：只用于引言、摘录、书中的句子。
-  这是全站唯一"有语气"的字体，用来区分"作者转述"与"作者自己说的话"。
+- **display-hero（92px / 1.02 / −0.035em）**：仅首页 Hero。中文行高必须紧（≲1.05）。
+- **display-chapter（44px / 1.1 / −0.02em）**：章节标题、文章详情页大标题。
+  **同一屏只出现一处 display-chapter 级**，避免互相争夺。
+- **display-section（28px / 1.2）**：列表页页头、正文中的 h2。
+- **item-title（16.5px / 500 / 1.55，无衬线）**：**文章标题、章节条目、作品卡标题**。
+  参考站的文章标题就是 15.5px——列表靠密度与日期节奏取胜，不靠把标题放大。
+- **body-lg（18px / 1.75）**：文章正文与导语。中文 1.75 是下限。
+- **body-md（16px / 1.75）**：描述、界面文案。
+- **label-latin（14px / 0.14em / 大写）**：拉丁小标（`HARNESS AI`、`PERSONAL INDEX`、日期）。
+  等宽感来自字距，不是等宽字体。
+- **label-cjk（12.5px / 0.22em）**：中文小标（板块名、标签）。**中文不能套全大写拉丁字体**。
+- **meta-date（12.5px / 0.12em）**：日期（`09.10`），用 label 字族形成"刻度列"。
+- **voice（20px / 1.8，仿宋）**：引言与摘录，区分"转述"与"自述"。
 
-字体栈按参考站的做法：先写最想要的，再退到系统可用字体，最后兜底 generic。
-本站不引入 webfont 之外的字体文件时，`Songti SC` / `PingFang SC` 在 macOS、
-`MiSans` / `Microsoft YaHei` 在 Windows 上即可成立。
+**强调规则**：标题里要强调的词用 `<strong>` + `{colors.tertiary}`，**且该文字必须 ≥28px**。
+这是参考站唯一的用色手法，也是本站"焦点感"的来源。小字强调一律用 `accent-text`。
 
 ## Layout
 
-**8pt 栅格，但留白按"段"而非"元素"给。**
+**章节制栅格 + 分级留白。**
 
-- **间距刻度**：4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128 / 160px。组件内部用 ≤24px 档，
-  区块之间用 ≥64px 档。参考 minhpham 的做法：区块间距（96–160px）是组件内间距（8–16px）的
-  **一个数量级**——这是"高级感"的主要来源，不是靠装饰。
-- **三个宽度**：
-  - 正文阅读宽度 **720px**（约 34–38 个汉字/行，中文最佳阅读区间）；
-  - 列表/卡片网格 **1080px**；
-  - 全宽舞台 **1480px**（仅 Hero 与页脚深色块）。
-  页面左右留白：`clamp(20px, 5vw, 64px)`。
-- **区块节奏**：区块垂直内边距 `clamp(64px, 9vw, 160px)`；首页 Hero 用 `clamp(96px, 14vw, 208px)`。
-- **发丝线**：区块之间用 1px `{colors.hairline}` 分隔，不用色块或阴影分割。
-  分隔线两端**不留内缩**，直接从容器左边缘到右边缘——这是编辑式版面的标志性动作。
+- **章节网格**：桌面 3 栏（`repeat(3, minmax(0,1fr))`，`auto-flow: column`），
+  平板 2 栏，手机 1 栏。章节之间垂直间距 `clamp(120px, 19vw, 290px)`——
+  **这个量级是参考站"高级"的主因**，不要压缩。
+- **章内节奏**（照抄参考站的间距关系）：
+  编号→拉丁标签 28px → 标签→中文标题 8px → 标题→描述 12px → 描述→条目列表 36px →
+  条目之间 12px → 条目列表→章末 CTA 32px。
+- **描述块 `min-height: 3.5em`**：强制多栏描述视觉齐平，避免长短不一导致栅格错位。
+  这是系统级细节，不是巧合。
+- **三个宽度**：正文阅读 720px；章节网格与列表 1080px；Hero 与页脚全宽 1480px。
+  页面左右留白 `clamp(20px, 5vw, 64px)`。
+- **发丝线**：区块之间 1px `{colors.hairline}`，**两端不留内缩**，从容器左缘贯通到右缘。
+- **首屏**：Hero 上下 `clamp(96px, 14vw, 208px)`；Hero 到第一个章节之间留
+  `clamp(120px, 19vw, 290px)`，让首屏真正"呼吸"。
 
 ## Elevation & Depth
 
-**默认零阴影。** 层次由三件事表达，优先级从高到低：
+**默认零阴影。** 层次顺序：① 1px 发丝线 → ② 纸面明度差（`#F5F4F0` ↔ `#FFFFFF`）→ ③ 反相墨块。
 
-1. **发丝线**（1px `{colors.hairline}`）：卡片描边、区块分隔、表格框线。
-2. **纸面明度差**：`#F5F4F0` 画布 ↔ `#FFFFFF` 纸面，仅一档，用于卡片与浮层。
-3. **反相块**：`#0D0D0D` 墨块，用于页脚与 Hero 锚点段落，形成"印刷块"的重音。
+例外仅两处：**作品灯箱**与**移动端抽屉**，可用
+`0 24px 64px rgba(13,13,13,0.18)` 单层阴影。其余任何阴影都算违规。
 
-例外只有两处：**作品灯箱**与**移动端抽屉**，允许 `0 24px 64px rgba(13,13,13,0.18)` 的单层阴影。
-其余任何地方出现阴影都算违规。
+章节身份色**不制造层次**——它只标记"你在第几章"，不改变前后关系。
 
 ## Shapes
 
-- **图片与作品海报**：直角（`{rounded.none}`），不做圆角裁切——参考站的直角海报是版面语气的关键。
-- **卡片**：`{rounded.md}`（20px）。仅用于 Artifact 作品卡与浮层内容，文章列表**不加卡片外框**，
-  直接靠发丝线分隔（避免"模板感卡片"）。
-- **按钮**：主按钮 `{rounded.pill}`；次级动作用文字链接 + 下划线（`text-underline-offset: 4px`），
-  不画按钮框。
-- **标签**：`{rounded.pill}`，1px 描边，无填充；需着色时用 12% 透明度的 `tint-*`。
-- **禁止**：大圆角（>24px 的卡片）、圆角图片、玻璃拟态、渐变边框。
+- **图片与作品海报**：直角（`{rounded.none}`）。
+- **卡片**：`{rounded.md}`（20px），仅用于作品卡与浮层；**文章列表不加卡片外框**。
+- **按钮**：主 CTA 用文字 + 箭头（`进入驾驭 AI →`），不做实心按钮；
+  确需实心时用 pill 墨底纸字，每屏最多一个。
+- **标签**：pill、1px 描边、无填充。
+- **禁止**：>24px 的卡片圆角、圆角图片、玻璃拟态、渐变描边、章节色铺背景。
 
 ## Components
 
-- **`site-nav`**：吸顶 64px，纸底，底部 1px 发丝线。当前项用 `nav-link-active`（墨色 + 2px 朱橙下划线，
-  下划线距文字 6px）。导航项之间 24px，不做背景高亮块。
-- **`hero-title`**：首页唯一的大字号。行高 1.05，最大宽度 960px——中文长标题限制在 2 行内，
-  超出即视为文案需精简，而不是缩字号。
-- **`hero-lead`**：580px 限宽、18px/1.75、`{colors.secondary}`。**最多两行**。
-- **`button-primary`**：墨底纸字、pill、44px 高。全站每屏**最多一个**。
-  hover 只改背景到 `{colors.ink-block}`，不位移、不缩放。
-- **`section-index`**：板块入口左侧的序号（`01 / 02 / 03`），朱橙，24px 衬线。
-  这是全站少数允许用朱橙做文字的地方（≥24px 满足对比度要求）。
-- **`article-card`**：无边框、无底色、无阴影。结构是「标签行 → 衬线标题 → 一行摘要 → 元信息」，
-  下方 1px 发丝线。hover 时标题出现 2px 朱橙下划线（`text-underline-offset: 6px`），
-  **不改变字号、不加阴影、不做卡片浮起**。
-- **`artifact-card`**：作品专用。11:13 竖版海报位（直角）+ 下方一行标题与标签，
-  卡片本体 `{rounded.md}` 但**海报本身不圆角**。hover：海报 `scale(1.02)`、300ms，
-  遮罩从 0 → 6% 墨色，标题下划线出现。**不做旋转、不做倾斜、不做视差**。
-- **`tag-pill`**：`#标签` 形式，14px，pill 描边。多个标签之间 8px，换行时行距 8px。
-- **`prose-body`**：720px、18px/1.75。段间距 1.4em（比段内行高大一档，形成"段"的呼吸）。
-  h2 前留 2.4em、h3 前 1.8em——标题的"上留白大于下留白"是编辑排版的通例。
-- **`prose-quote`**：左侧 2px 朱橙竖线 + `voice` 仿宋字体，无引号装饰、无背景色。
-- **`toc-link`**：右栏 180px 宽，`{colors.secondary}`；当前小节转墨色 + 左侧 2px 朱橙竖线。
-- **`footer-block`**：墨黑整块、纸白文字、上下 96px 内边距。链接默认 `{colors.greige}`，
-  hover 转纸白。
+- **`site-nav`**：吸顶 64px、纸底、底部发丝线。链接用 `label-cjk`（中文宽字距），
+  当前项 `accent-text` + 2px 下划线（`text-underline-offset: 6px`），不做背景高亮块。
+- **`hero-title`**：`display-hero`，最大宽 960px，最多 2 行；超出应删减文案，不缩字号。
+  内部可用 `<strong>` 强调一个词组（朱橙，因 ≥28px 合法）。
+- **`hero-tagline`**：英雄区下方一行拉丁口号（`label-latin`，0.14em），后接 `hero-cta`
+  （`从这里开始 →`，`accent-text`）。**"大标题 + 一句拉丁口号 + 一个文字 CTA"是参考站的标志性组合。**
+- **`chapter-grid`**：见 Layout 的三栏规则；每章一个 `<section>`，章间用发丝线分隔。
+- **`chapter-number`**：`display-chapter` 字号、每章一个 `chapter-*` 色、`aria-hidden="true"`
+  （纯装饰，不进无障碍树）。数字两位补零（`01`）。
+- **`chapter-label`**：拉丁章名（`HARNESS AI` 式），`label-latin`、`secondary`，位于编号下方 28px。
+- **`chapter-title`**：中文章名，`display-chapter`，紧随 label 8px。
+- **`chapter-desc`**：一句话描述，`body-md`、`secondary`、`min-height: 3.5em`。
+- **`chapter-item`**：`日期 + 标题` 一行。日期 `meta-date`、固定 48px 宽右对齐形成"刻度列"，
+  标题 `item-title`。hover：标题右移 4px（600ms），**不加下划线、不换色**。
+- **`chapter-cta`**：`进入 X →`，`accent-text`，箭头 hover 右移 4px。
+- **`article-title`**：列表页与卡片里的文章标题用 `item-title`（16.5px 无衬线）。
+  **禁止在列表中用衬线大字**——那会与章节标题争夺层级。
+- **`article-meta`**：日期 / 阅读时长，`meta-date`、`secondary`。
+- **`prose-body`**：720px、18px/1.75；段间距 1.4em；h2 上留白 2.4em、下 0.6em。
+- **`prose-quote`**：左 2px 朱橙竖线 + `voice` 仿宋，无背景、无引号装饰。
+- **`ink-block-panel`**：深色块（页脚 / 章节锚点），纸白文字，上下 96px。
+- **`artifact-card`**：20px 圆角、1px 描边、零阴影；海报直角 11:13；hover 仅 `scale(1.02)`（600ms）。
 
 ## Do's and Don'ts
 
 **Do**
 
-- 用**留白**制造层级：拿不准时，先加大区块间距（96→128px），而不是加装饰。
-- 用**发丝线**分隔，且让线贯通容器全宽。
-- 中文正文行高 1.75、行宽 720px（约 34–38 字/行）。
-- 强调色只出现在三类地方：**可交互元素、当前态、≥24px 的序号/大数字**。
-- 动效统一 `cubic-bezier(.45, 0, .15, 1)`；hover 120–200ms，进场 400ms（8px 上移 + 淡入）。
-- 深色块只做局部（页脚、Hero 锚点），整页保持纸底。
-- 图片直角；海报按 11:13 或 4:3 定框，不裁切成异形。
+- 用**字阶分工**建立层级：Hero 92 > 章节 44 > 页头 28 > 条目 16.5 > 正文 16。
+  相邻层级不要挤在一起（这正是 v1 失败的地方）。
+- 章节编号用身份色，**一章一色**；编号只是"章目"，不参与信息传递，故需 `aria-hidden`。
+- 描述块用 `min-height` 对齐；不要靠手写 `<br>` 凑高度。
+- 入场用 1.1s + 0.12s 错峰；hover 位移 4px / 600ms。
+- 强调词用 `<strong>` + 朱橙，**且只在 ≥28px 的文字上**。
+- 中文正文 1.75 行高、720px 行宽。
 
 **Don't**
 
-- ❌ 渐变光斑、aurora、噪点纹理铺满背景（参考站的 noise 只做 3% 透明度点缀，本站一律不用）。
-- ❌ 无限循环动画（呼吸/漂浮/跑马灯）、视差滚动、滚动劫持。
-- ❌ 卡片套卡片、满屏阴影、玻璃拟态、悬浮放大到 1.05 以上的夸张 hover。
-- ❌ 用 `#EB5939` 做小字正文或小图标填色（纸底 3.17:1，不达 AA）——小字强调一律改用
-  `accent-text` `#B23A1E`（5.43:1，AA）。判断标准：字号 < 24px 或非常规字重的文字，用 `accent-text`；
-  ≥24px 的序号/大数字、下划线、focus ring 用 `#EB5939`。
-- ❌ 用 `#77787A` 或更浅的灰做正文级信息（4.02:1，中文下偏吃力）。
-- ❌ 中英混排时给中文套 Bebas Neue / 全大写——中文没有小写字形，只会显得生硬。
-- ❌ 段间距等于行高（会让长文糊成一块）。
-- ❌ 在文章列表用卡片外框 + 阴影（这是"模板感"的主要来源）。
+- ❌ 让文章标题和章节标题同字号（v1 的原罪：两者都是 24px 衬线，全页没有层级）。
+- ❌ 把衬线用在 24px 以下的列表标题上——小字号衬线显得"装饰"而非"权威"。
+- ❌ 用 `#EB5939` 做链接色、小图标、正文强调（3.17:1，AA 不过）。
+- ❌ 章节色铺背景、做大色块、做渐变。
+- ❌ 无限循环动画、视差滚动、滚动劫持、逐字飞入（长页面里）。
+- ❌ 卡片套卡片、满屏阴影、玻璃拟态、悬浮放大超过 1.02。
+- ❌ 把所有区块做成同一种竖直列表——章节制就是为了打破这种单调。
 
 **无障碍底线**
 
 | 组合 | 对比度 | 结论 |
 |---|---|---|
-| 墨 `#171717` on 雾纸 `#F5F4F0` | 16.29:1 | AAA，正文首选 |
-| 注 `#6E6F71` on 雾纸 | 4.57:1 | AA，可用于 14px+ 辅助文字 |
+| 墨 `#171717` on 雾纸 | 16.29:1 | AAA，正文首选 |
+| 注 `#6E6F71` on 雾纸 | 4.57:1 | AA，14px+ 辅助文字 |
+| accent-text `#B23A1E` on 雾纸 | 5.43:1 | AA，小字强调专用 |
+| 朱橙 `#EB5939` on 雾纸 | 3.17:1 | **仅 ≥24px 粗体 / 图形** |
 | 纸白 on 墨块 `#0D0D0D` | 17.66:1 | AAA |
 | 灰米 `#B7AB98` on 墨块 | 8.60:1 | AAA |
-| 朱橙 `#EB5939` on 墨块 | 5.57:1 | AA，可做文字 |
-| 朱橙 `#EB5939` on 雾纸 | 3.17:1 | **仅大字号/图形** |
-| 深橙 `#B23A1E` on 雾纸 | 5.43:1 | AA，小字强调专用 |
-| 发丝线 `#D5D5D2` on 雾纸 | 1.34:1 | 仅装饰线，不可承载信息 |
+| 章节色（sky/mint 1.96–2.08，pink/lilac/butter 2.01–2.63）on 雾纸 | 1.96–2.63:1 | **仅装饰编号，必须 `aria-hidden`** |
 
-焦点态统一用 `outline: 2px solid {colors.tertiary}; outline-offset: 3px`，不复用 hover 样式。
+焦点态统一：`outline: 2px solid {colors.tertiary}; outline-offset: 3px`，不复用 hover 样式。
+
+## 版本说明（v1 → v2）
+
+v1 存档于 `docs/_历史版本/DESIGN_v1.md`。
+
+| 维度 | v1（当前实现） | v2（本版） | 为什么改 |
+|---|---|---|---|
+| 首页结构 | 竖直列表：序号 + 标题 + 描述 + 篇数 | **章节网格**：编号 + 双语标题 + 描述 + 日期条目 + 章末 CTA | 竖直列表单调、无"进入感"；章目结构是参考站高级的主因 |
+| 层级 | 章节标题 24px 衬线，文章标题 24px 衬线 | 章节 44px 衬线，**文章 16.5px 无衬线** | 两个层级被压成同一档，页面没有焦点 |
+| 标签 | 中文小标与拉丁小标混用 | **双声部配对**：拉丁 0.14em + 中文 0.22em 成对出现 | 双语对是参考站的身份标记 |
+| 强调 | 朱橙只做下划线与序号 | 朱橙进军**标题内强调词**（≥28px） | 全站缺焦点；这是参考站唯一合法的用色手法 |
+| 动效 | 400ms 淡入 | **1.1s + 0.12s 错峰** | 更慢＝更从容 |
+| 留白 | 区块 64–160px | 章节间 **clamp(120,19vw,290)**；描述对齐 3.5em | 章节制的留白量级要更大 |
+| 身份色 | 无 | 每章一个 `chapter-*` 色（仅编号与标签） | 读者靠颜色记位置，且不喧宾夺主 |
+| 保留 | 纸墨配色、发丝线、零阴影、720px、仿宋引言 | 全部保留 | 这些是对的 |

@@ -277,6 +277,38 @@ def home_hero() -> dict:
     }
 
 
+# 首页章节顺序（与后台下拉的声明顺序无关）。
+CHAPTER_ORDER = ("work", "project", "notes", "ai", "english", "life", "resume")
+MAX_CHAPTER_ITEMS = 3
+
+
+def home_chapters(articles: list[Article]) -> list[dict]:
+    """按 CHAPTER_ORDER 分组已发布文章；空板块不上首页，每章最多取 3 条近期条目。"""
+    chapters = []
+    for category in CHAPTER_ORDER:
+        items = [item for item in articles if item.category == category]
+        if not items:
+            continue
+        chapters.append(
+            {
+                "category": category,
+                "count": len(items),
+                "recent": [
+                    {
+                        "title": item.title,
+                        "slug": item.slug,
+                        "published_at": (
+                            item.published_at.isoformat() if item.published_at else None
+                        ),
+                        "reading_minutes": item.reading_minutes,
+                    }
+                    for item in items[:MAX_CHAPTER_ITEMS]
+                ],
+            }
+        )
+    return chapters
+
+
 @public.get("/home")
 def public_home(request: HttpRequest) -> dict:
     articles = list(Article.published.order_by("-published_at"))
@@ -288,6 +320,7 @@ def public_home(request: HttpRequest) -> dict:
             for category in Article.Category.values
         },
         "latest": [article_dict(item) for item in articles[:8]],
+        "chapters": home_chapters(articles),
     }
 
 
