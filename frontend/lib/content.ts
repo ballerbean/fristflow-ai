@@ -4,41 +4,48 @@ export const CATEGORY_META = {
   notes: {
     label: "学习记录",
     short: "笔",
+    latin: "LEARNING NOTES",
     description: "持续整理的学习笔记、阅读记录与方法沉淀。",
   },
   work: {
     label: "工作项目",
     short: "工",
+    latin: "HARNESS WORK",
     description: "项目实践、技术复盘与工作方法记录。",
   },
   life: {
     label: "生活记录",
     short: "生",
+    latin: "LIFE ARCHIVE",
     description: "日常生活、兴趣与个人成长的公开片段。",
   },
   resume: {
     label: "简历",
     short: "简",
+    latin: "RESUME",
     description: "个人经历与能力概览。",
   },
   project: {
     label: "项目",
     short: "项",
+    latin: "BUILD PROJECTS",
     description: "独立项目的设计、实现与迭代记录。",
   },
   ai: {
     label: "AI 探索",
     short: "AI",
+    latin: "HARNESS AI",
     description: "AI 相关的实践记录、工具与作品。",
   },
   english: {
     label: "英语学习",
     short: "英",
+    latin: "ENGLISH PRACTICE",
     description: "英语打卡、词汇量与口语练习记录。",
   },
 } as const satisfies Record<
   Article["category"],
-  { label: string; short: string; description: string }
+  { label: string; short: string; latin: string; description: string }
 >;
 
 export function articleHref(article: Pick<Article, "category" | "slug">): string {

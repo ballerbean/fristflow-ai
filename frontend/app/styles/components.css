@@ -45,9 +45,11 @@
   border-radius: var(--radius-none);
   background: transparent;
   color: var(--color-secondary);
-  font-size: var(--text-body-sm);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
   font-weight: 400;
   line-height: 1.6;
+  letter-spacing: 0.22em;
   white-space: nowrap;
   transition: color var(--dur-fast) var(--ease);
 }
@@ -64,9 +66,9 @@
 
 .nav-link[aria-current="page"] {
   background: transparent;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   text-decoration-line: underline;
-  text-decoration-color: var(--color-accent);
+  text-decoration-color: currentColor;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
@@ -92,7 +94,7 @@
 
   .nav-link {
     padding: var(--space-xs) 0;
-    font-size: var(--text-body-sm);
+    font-size: var(--text-label);
   }
 }
 
@@ -247,18 +249,18 @@
   max-width: 100%;
   margin-top: var(--space-sm);
   color: var(--color-primary);
-  font-family: var(--font-display);
-  font-size: var(--text-display-md);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
   text-decoration-line: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
   transition:
-    color var(--dur-base) var(--ease),
-    text-decoration-color var(--dur-base) var(--ease);
+    color var(--dur-hover) var(--ease),
+    text-decoration-color var(--dur-hover) var(--ease);
 }
 
 .article-card__title::after {
@@ -288,8 +290,10 @@
   margin-top: var(--space-md);
   padding-top: 0;
   color: var(--color-secondary);
-  font-size: var(--text-label);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
   line-height: 1.6;
+  letter-spacing: 0.12em;
 }
 
 /* featured 与普通卡同一套版式：无框无阴影，标题字号统一 */
@@ -311,11 +315,13 @@
   padding: var(--space-md) 0 0;
 }
 
+/* 精选首卡允许比条目大一档：28px 衬线，仅此一处例外 */
 .article-card--featured .article-card__title {
   margin-top: var(--space-sm);
-  font-size: var(--text-display-md);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.2;
   letter-spacing: -0.01em;
 }
 
@@ -374,8 +380,10 @@
   align-items: center;
   gap: var(--space-xs) var(--space-md);
   color: var(--color-secondary);
-  font-size: var(--text-label);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
   line-height: 1.6;
+  letter-spacing: 0.12em;
 }
 
 .article-row__title {
@@ -385,18 +393,18 @@
   max-width: 100%;
   margin-top: var(--space-sm);
   color: var(--color-primary);
-  font-family: var(--font-display);
-  font-size: var(--text-display-md);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
   text-decoration-line: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
   transition:
-    color var(--dur-base) var(--ease),
-    text-decoration-color var(--dur-base) var(--ease);
+    color var(--dur-hover) var(--ease),
+    text-decoration-color var(--dur-hover) var(--ease);
 }
 
 .article-row__title::after {
@@ -434,6 +442,10 @@
 }
 
 .article-row__date {
+  color: var(--color-secondary);
+  font-family: var(--font-label);
+  font-size: var(--text-meta);
+  letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -692,4 +704,17 @@
   font-size: var(--text-body-sm);
   font-weight: 600;
   line-height: 1.6;
+}
+
+/* ===== V04 列表页页头：28px 衬线 =====
+ * .page-header h1.page-title 用于压过 home.css 的 44px 页头规则（后加载且同为双类选择器）。
+ */
+.page-title,
+.page-header h1,
+.page-header h1.page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
