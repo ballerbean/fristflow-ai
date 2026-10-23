@@ -85,11 +85,28 @@ export interface HomeHero {
   buttons: HomeHeroButton[];
 }
 
+/** 首页章节里的近期条目（后端每章最多返回 3 条）。 */
+export interface HomeChapterItem {
+  title: string;
+  slug: string;
+  published_at: string | null;
+  reading_minutes: number;
+}
+
+/** 首页章节：空板块不上首页，故 chapters 只包含有已发布内容的分类。 */
+export interface HomeChapter {
+  category: Article["category"];
+  count: number;
+  recent: HomeChapterItem[];
+}
+
 export interface HomeData {
   hero?: HomeHero;
   featured: Article[];
   counts: Record<Article["category"], number>;
   latest: Article[];
+  /** 后端未升级时缺省，调用方按 [] 处理。 */
+  chapters?: HomeChapter[];
 }
 
 /** 私有区接口错误：保留 HTTP 状态码，页面据此区分「账本不可用」与其他失败。 */
