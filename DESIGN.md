@@ -6,6 +6,7 @@ colors:
   primary: "#171717"
   secondary: "#6E6F71"
   tertiary: "#EB5939"
+  accent-text: "#B23A1E"
   neutral: "#F5F4F0"
   surface: "#FFFFFF"
   ink-block: "#0D0D0D"
@@ -200,6 +201,9 @@ components:
     typography: "{typography.label-cjk}"
     rounded: "{rounded.pill}"
     padding: "{spacing.xs}"
+  text-accent:
+    textColor: "{colors.accent-text}"
+    typography: "{typography.body-sm}"
   hairline-divider:
     backgroundColor: "{colors.hairline}"
     height: 1px
@@ -347,7 +351,9 @@ longarcsociety 的轮播与视频弹层（本站内容形态不同）。
 - ❌ 渐变光斑、aurora、噪点纹理铺满背景（参考站的 noise 只做 3% 透明度点缀，本站一律不用）。
 - ❌ 无限循环动画（呼吸/漂浮/跑马灯）、视差滚动、滚动劫持。
 - ❌ 卡片套卡片、满屏阴影、玻璃拟态、悬浮放大到 1.05 以上的夸张 hover。
-- ❌ 用 `#EB5939` 做小字正文或小图标填色（纸底 3.17:1，不达 AA）。
+- ❌ 用 `#EB5939` 做小字正文或小图标填色（纸底 3.17:1，不达 AA）——小字强调一律改用
+  `accent-text` `#B23A1E`（5.43:1，AA）。判断标准：字号 < 24px 或非常规字重的文字，用 `accent-text`；
+  ≥24px 的序号/大数字、下划线、focus ring 用 `#EB5939`。
 - ❌ 用 `#77787A` 或更浅的灰做正文级信息（4.02:1，中文下偏吃力）。
 - ❌ 中英混排时给中文套 Bebas Neue / 全大写——中文没有小写字形，只会显得生硬。
 - ❌ 段间距等于行高（会让长文糊成一块）。
@@ -363,6 +369,7 @@ longarcsociety 的轮播与视频弹层（本站内容形态不同）。
 | 灰米 `#B7AB98` on 墨块 | 8.60:1 | AAA |
 | 朱橙 `#EB5939` on 墨块 | 5.57:1 | AA，可做文字 |
 | 朱橙 `#EB5939` on 雾纸 | 3.17:1 | **仅大字号/图形** |
+| 深橙 `#B23A1E` on 雾纸 | 5.43:1 | AA，小字强调专用 |
 | 发丝线 `#D5D5D2` on 雾纸 | 1.34:1 | 仅装饰线，不可承载信息 |
 
 焦点态统一用 `outline: 2px solid {colors.tertiary}; outline-offset: 3px`，不复用 hover 样式。

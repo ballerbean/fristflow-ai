@@ -5,6 +5,7 @@
   --color-primary: #171717;
   --color-secondary: #6E6F71;
   --color-accent: #EB5939;
+  --color-accent-text: #B23A1E;   /* 小字专用：纸底 5.43:1，达 AA */
   --color-canvas: #F5F4F0;
   --color-surface-solid: #FFFFFF;
   --color-ink-block: #0D0D0D;
@@ -174,7 +175,7 @@ a {
 }
 
 a:hover {
-  text-decoration-color: var(--color-accent);
+  text-decoration-color: var(--color-accent-text);
 }
 
 /* ===== 基础标题（DESIGN.md typography）===== */
@@ -251,7 +252,7 @@ h3 {
 
 .eyebrow,
 .section-kicker {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
@@ -303,8 +304,8 @@ h3 {
 }
 
 .button--secondary:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--color-accent-text);
+  color: var(--color-accent-text);
 }
 
 .underline-link,
@@ -417,7 +418,7 @@ h3 {
 
 .nav-link[aria-current="page"] {
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .nav-link[aria-current="page"]::after {
@@ -531,7 +532,7 @@ h3 {
   align-items: center;
   gap: 6px;
   padding: 8px 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -624,7 +625,7 @@ h3 {
   align-items: center;
   justify-content: center;
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 30px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -646,7 +647,7 @@ h3 {
   padding: 4px 9px;
   border-radius: 999px;
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 11px;
   font-weight: 650;
   line-height: 1.5;
@@ -681,7 +682,7 @@ h3 {
 
 .article-card__link:hover .article-card__title,
 .article-row__link:hover .article-row__title {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .article-card__link:hover .article-card__title::after,
@@ -809,7 +810,7 @@ h3 {
   height: 100%;
   align-items: center;
   justify-content: center;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 20px;
   font-weight: 700;
 }
@@ -873,7 +874,7 @@ h3 {
   border: 1px solid var(--color-line);
   border-radius: 50%;
   background: var(--color-paper);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 14px;
   transition:
     background-color 150ms var(--ease-out),
@@ -882,7 +883,7 @@ h3 {
 }
 
 .article-row:hover .article-row__arrow {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-text);
   background: var(--color-accent);
   color: #ffffff;
 }
@@ -959,7 +960,7 @@ h3 {
   justify-content: center;
   border: 1px solid var(--color-line);
   border-radius: 50%;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 14px;
   transition:
     background-color 150ms var(--ease-out),
@@ -968,11 +969,11 @@ h3 {
 }
 
 .section-entry:hover .section-entry__title {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .section-entry:hover .section-entry__arrow {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-text);
   background: var(--color-accent);
   color: #ffffff;
 }
@@ -1072,7 +1073,7 @@ h3 {
   margin-top: 18px;
   padding-bottom: 2px;
   border-bottom: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1089,7 +1090,7 @@ h3 {
 
 .pagination__link {
   padding: 10px 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
   line-height: 24px;
@@ -1126,7 +1127,7 @@ h3 {
   border: 1px solid var(--color-line);
   border-radius: 999px;
   background: var(--color-paper);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 550;
   line-height: 1.4;
@@ -1137,7 +1138,7 @@ h3 {
 }
 
 .tag-pill:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-text);
   background: var(--color-accent-soft);
   transform: translateY(-1px);
 }
@@ -1188,7 +1189,7 @@ h3 {
 }
 
 .search-form input:focus {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-text);
   box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
@@ -1242,7 +1243,7 @@ h3 {
 .back-link {
   margin-bottom: 36px;
   padding: 10px 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
   line-height: 24px;
@@ -1286,7 +1287,7 @@ h3 {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.6;
@@ -1339,7 +1340,7 @@ h3 {
 }
 
 .article-toc__link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .article-detail__body {
@@ -1445,7 +1446,7 @@ h3 {
 }
 
 .prose a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
@@ -1535,7 +1536,7 @@ h3 {
 }
 
 .not-found__code {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.6;
@@ -2143,7 +2144,7 @@ h3 {
 }
 
 .section-entry:hover .section-entry__count-value {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .section-entry__title {
@@ -2171,7 +2172,7 @@ h3 {
 .section-entry:hover .section-entry__arrow {
   border-color: transparent;
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   transform: translateX(4px);
 }
 
@@ -2550,7 +2551,7 @@ h3 {
   margin-top: auto;
   padding-top: 10px;
   border-bottom: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.8;

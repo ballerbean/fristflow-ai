@@ -246,3 +246,17 @@
 .article-detail__body {
   margin-top: var(--space-2xl);
 }
+
+/* ===== 合规修正（调度器复核后补） ===== */
+/* 文章正文的 H1：页头已渲染过标题，首个 H1 必然是重复；正文中途出现的 H1 降级到 display-lg，
+   否则会继承全局 76px 的 Hero 字阶、撑破版面。 */
+.prose h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-display-lg);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: var(--space-3xl) 0 var(--space-md);
+}
+.prose > h1:first-child {
+  display: none;
+}
