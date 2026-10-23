@@ -20,8 +20,16 @@ from .services import (
 
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
-    list_display = ("title", "category", "status", "reviewed", "sensitive_scan_passed", "deleted")
-    list_filter = ("category", "status", "reviewed", "sensitive_scan_passed", "deleted")
+    list_display = (
+        "title",
+        "category",
+        "kind",
+        "status",
+        "reviewed",
+        "sensitive_scan_passed",
+        "deleted",
+    )
+    list_filter = ("category", "kind", "status", "reviewed", "sensitive_scan_passed", "deleted")
     search_fields = ("title", "slug", "content_md")
     readonly_fields = ("slug", "published_at", "created_at", "updated_at", "deleted_at")
     filter_horizontal = ()
