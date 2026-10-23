@@ -2365,3 +2365,256 @@ a {
     margin-top: 36px;
   }
 }
+/* ===== C03 AI 板块 ===== */
+.ai-section {
+  margin-top: var(--space-6);
+}
+
+.ai-section:first-of-type {
+  margin-top: 0;
+}
+
+.ai-section__header {
+  max-width: 680px;
+  margin-bottom: var(--space-3);
+}
+
+.ai-section__title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.ai-section__description {
+  margin-top: 8px;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ai-section .empty-state {
+  margin-top: var(--space-2);
+}
+
+/* 作品集网格：单列起步，≥768px 两列 */
+.artifact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .artifact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.artifact-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.artifact-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+}
+
+.artifact-card__kicker {
+  color: var(--color-ink-faint);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.artifact-card__title {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+
+.artifact-card__summary {
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.artifact-card__action {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 10px;
+  border-bottom: 1px solid var(--color-accent);
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+/* 图片墙 */
+.artifact-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  background: var(--color-line);
+}
+
+.artifact-gallery--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.artifact-gallery__item {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-surface);
+}
+
+.artifact-gallery__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 160ms var(--ease-out);
+}
+
+.artifact-gallery__item:hover img {
+  opacity: 0.88;
+}
+
+/* demo 卡：16:9 容器，iframe 只允许脚本，不给 same-origin */
+.artifact-card__demo {
+  aspect-ratio: 16 / 9;
+  background: var(--color-surface);
+}
+
+.artifact-card__demo iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* 灯箱 */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(23, 26, 28, 0.9);
+}
+
+.lightbox__dialog {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 72px var(--space-4) 64px;
+}
+
+.lightbox__figure {
+  display: flex;
+  max-width: min(1100px, 100%);
+  max-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.lightbox__image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 160px);
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.lightbox__caption {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.lightbox__close,
+.lightbox__nav {
+  position: absolute;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: var(--radius-sm);
+  background: rgba(23, 26, 28, 0.62);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lightbox__close {
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+.lightbox__nav {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox__nav--prev {
+  left: var(--space-3);
+}
+
+.lightbox__nav--next {
+  right: var(--space-3);
+}
+
+@media (max-width: 639px) {
+  .ai-section__title {
+    font-size: 21px;
+  }
+
+  .artifact-card__body {
+    padding: 18px;
+  }
+
+  .lightbox__dialog {
+    padding: 64px var(--space-2) 88px;
+  }
+
+  .lightbox__image {
+    max-height: calc(100vh - 220px);
+  }
+
+  .lightbox__nav {
+    top: auto;
+    bottom: var(--space-3);
+    transform: none;
+  }
+
+  .lightbox__nav--prev {
+    left: var(--space-2);
+  }
+
+  .lightbox__nav--next {
+    right: var(--space-2);
+  }
+}
