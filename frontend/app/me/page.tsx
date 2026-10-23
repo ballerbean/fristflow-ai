@@ -1,6 +1,8 @@
+import styles from "./private.module.css";
+
 export default function MePage() {
   return (
-    <div className="page">
+    <div className={`page ${styles.scope}`}>
       <div className="container">
         <div className="document-column">
           <header className="page-header">

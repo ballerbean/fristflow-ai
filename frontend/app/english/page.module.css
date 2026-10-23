@@ -1,7 +1,9 @@
-/* ===== C04 /english 页面 ===== */
+/* ===== C04 /english 页面 =====
+ * 令牌事实源：DESIGN.md（纸墨配色 / 中文衬线标题 / 1px 发丝线 / 零阴影）。
+ * 图表配色只从令牌取：主数据线 accent、辅助 secondary、网格 hairline。 */
 
 .section {
-  margin-top: var(--space-6);
+  margin-top: var(--space-3xl);
 }
 
 .section:first-of-type {
@@ -9,44 +11,46 @@
 }
 
 .sectionHead {
-  max-width: 680px;
-  margin-bottom: var(--space-3);
+  max-width: var(--measure);
+  margin-bottom: var(--space-lg);
 }
 
 .sectionTitle {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-display-md);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 .sectionDescription {
-  margin-top: 8px;
-  color: var(--color-ink-soft);
-  font-size: 14px;
-  line-height: 1.7;
+  margin-top: var(--space-xs);
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.75;
 }
 
 /* 文章流 */
 .articleGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--space-lg);
 }
 
 /* 看板 */
 .blocks {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-md);
 }
 
+/* 统计卡与热力图容器：20px 圆角 + 1px 发丝线 + 纸面底，零阴影 */
 .block {
   min-width: 0;
-  padding: 24px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
 }
 
 .blockHead {
@@ -54,20 +58,44 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 16px;
-  margin-bottom: 18px;
+  gap: var(--space-2xs) var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .blockTitle {
-  font-size: 17px;
-  font-weight: 650;
-  line-height: 1.4;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 .blockMeta {
-  color: var(--color-ink-faint);
-  font-size: 12px;
+  color: var(--color-secondary);
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
+}
+
+/* 图表文字与网格：覆盖全局默认值，确保只落在 DESIGN.md 令牌上 */
+.block :global(.chart__label) {
+  fill: var(--color-secondary);
+}
+
+.block :global(.chart__value) {
+  fill: var(--color-primary);
+}
+
+.block :global(.chart__axis) {
+  fill: var(--color-secondary);
+}
+
+.block :global(.chart__grid) {
+  stroke: var(--color-hairline);
+}
+
+.block :global(.chart__legend-item) {
+  color: var(--color-secondary);
 }
 
 /* 打卡热力图 */
@@ -81,7 +109,7 @@
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding-bottom: 4px;
+  padding-bottom: var(--space-2xs);
 }
 
 .heatmapGrid {
@@ -98,22 +126,28 @@
   width: var(--heat-cell);
   height: var(--heat-cell);
   border-radius: 2px;
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-line);
+  background: var(--color-surface-solid);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+}
+
+/* 5 档色阶：朱橙 8% / 20% / 40% / 70% / 100%，不引入第二种彩色 */
+.heatmapCell[data-level="0"] {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  box-shadow: none;
 }
 
 .heatmapCell[data-level="1"] {
-  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-paper));
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   box-shadow: none;
 }
 
 .heatmapCell[data-level="2"] {
-  background: color-mix(in srgb, var(--color-accent) 38%, var(--color-paper));
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
   box-shadow: none;
 }
 
 .heatmapCell[data-level="3"] {
-  background: color-mix(in srgb, var(--color-accent) 64%, var(--color-paper));
+  background: color-mix(in srgb, var(--color-accent) 70%, transparent);
   box-shadow: none;
 }
 
@@ -128,16 +162,16 @@
 }
 
 .heatmapCell[data-today="true"] {
-  box-shadow: inset 0 0 0 1px var(--color-ink-soft);
+  box-shadow: inset 0 0 0 1px var(--color-secondary);
 }
 
 .heatmapLegend {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  color: var(--color-ink-faint);
-  font-size: 11px;
+  gap: var(--space-2xs);
+  margin-top: var(--space-sm);
+  color: var(--color-secondary);
+  font-size: var(--text-label);
 }
 
 .heatmapLegend .heatmapCell {
@@ -155,15 +189,15 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--text-body-sm);
   table-layout: fixed;
 }
 
 .table th {
-  padding: 0 12px 10px 0;
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink-faint);
-  font-size: 11px;
+  padding: 0 var(--space-sm) var(--space-xs) 0;
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-secondary);
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-align: left;
@@ -171,9 +205,9 @@
 }
 
 .table td {
-  padding: 11px 12px 11px 0;
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink-soft);
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-primary);
   line-height: 1.6;
   overflow-wrap: anywhere;
   vertical-align: top;
@@ -204,6 +238,7 @@
 }
 
 .dateCell {
+  color: var(--color-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -220,6 +255,6 @@
   }
 
   .block {
-    padding: 18px;
+    padding: var(--space-md);
   }
 }
