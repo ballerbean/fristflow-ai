@@ -37,6 +37,8 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
       DATABASE_URL: postgresql://portal:${POSTGRES_PASSWORD}@db:5432/portal
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:3000}
+      LEDGER_BASE_URL: ${LEDGER_BASE_URL:-http://ledger:8888}
+      DEMO_EMBED_ALLOWED_HOSTS: ${DEMO_EMBED_ALLOWED_HOSTS:-}
     volumes:
       - media:/app/media
     ports:

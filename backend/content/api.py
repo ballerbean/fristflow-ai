@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import uuid
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 import yaml
 from django.http import HttpRequest, HttpResponse
@@ -40,6 +43,7 @@ from .services import (
 api = NinjaAPI(title="Fristflow API", version="1.0")
 public = Router()
 admin = Router()
+me = Router()
 
 MARKDOWN_EXTENSIONS = {".md", ".markdown"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -781,5 +785,74 @@ def admin_audit_log(request: HttpRequest, page: int = 1, page_size: int = 20) ->
     return paginate(items, page, page_size)
 
 
+# ---------- 财务只读代理（F02） ----------
+# 账本收口在 portal-net 内，仅后端可达；这里只转发只读统计接口，不缓存、不落库、不记录响应内容。
+
+DEFAULT_LEDGER_BASE_URL = "http://ledger:8888"
+LEDGER_TIMEOUT_SECONDS = 3
+_MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def ledger_base_url() -> str:
+    return os.getenv("LEDGER_BASE_URL", DEFAULT_LEDGER_BASE_URL).rstrip("/")
+
+
+def _ledger_unavailable() -> ApiError:
+    return ApiError(503, "ledger_unavailable", "账本服务暂不可用，请稍后再试。")
+
+
+def _ledger_get(path: str, params: dict[str, str | int]) -> object:
+    """GET 账本只读接口；连接失败、超时、非 200、响应非 JSON 一律收敛为 503。"""
+    url = f"{ledger_base_url()}{path}?{urlencode(params)}"
+    try:
+        with urlopen(url, timeout=LEDGER_TIMEOUT_SECONDS) as response:
+            if response.status != 200:
+                raise _ledger_unavailable()
+            raw = response.read()
+    except ApiError:
+        raise
+    except (OSError, ValueError) as exc:  # 连接失败 / 超时 / URL 非法
+        raise _ledger_unavailable() from exc
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise _ledger_unavailable() from exc
+
+
+def _private_json(payload: object) -> HttpResponse:
+    """私有数据响应：禁止任何中间层缓存。"""
+    response = HttpResponse(json.dumps(payload), content_type="application/json")
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def _validate_month(month: str) -> None:
+    if not _MONTH_PATTERN.fullmatch(month):
+        raise ApiError(422, "invalid_month", "month 必须是 YYYY-MM 格式。")
+
+
+@me.get("/finance/summary", auth=django_auth)
+def me_finance_summary(request: HttpRequest, month: str) -> HttpResponse:
+    require_staff(request)
+    _validate_month(month)
+    return _private_json(_ledger_get("/api/stats/summary", {"month": month}))
+
+
+@me.get("/finance/category-ranking", auth=django_auth)
+def me_finance_category_ranking(request: HttpRequest, month: str) -> HttpResponse:
+    require_staff(request)
+    _validate_month(month)
+    return _private_json(_ledger_get("/api/stats/category-ranking", {"month": month}))
+
+
+@me.get("/finance/trend", auth=django_auth)
+def me_finance_trend(request: HttpRequest, months: int = 6) -> HttpResponse:
+    require_staff(request)
+    if not 1 <= months <= 24:
+        raise ApiError(422, "invalid_months", "months 必须在 1-24 之间。")
+    return _private_json(_ledger_get("/api/stats/trend", {"months": months}))
+
+
 api.add_router("/public", public)
 api.add_router("/admin", admin)
+api.add_router("/me", me)
