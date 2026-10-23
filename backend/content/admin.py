@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+from urllib.parse import urlparse
+
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
@@ -16,6 +19,129 @@ from .services import (
     review_article,
     update_article,
 )
+
+ARTIFACT_META_FIELD_NAMES = ("meta_gallery", "meta_tool_url", "meta_demo_url", "meta_tech")
+
+
+def demo_allowed_hosts() -> set[str]:
+    """demo iframe 的域名白名单；未配置时为空集合（默认全部拒绝）。"""
+    raw = os.getenv("DEMO_EMBED_ALLOWED_HOSTS", "")
+    return {host.strip().lower() for host in raw.split(",") if host.strip()}
+
+
+class ArticleAdminForm(forms.ModelForm):
+    """作品（kind=artifact）的 meta 用结构化字段编辑，其他类型仍编辑原始 JSON。"""
+
+    meta_gallery = forms.JSONField(
+        required=False,
+        label="图片路径列表",
+        help_text='JSON 数组，元素为图片路径，如 ["images/a.webp"]。',
+    )
+    meta_tool_url = forms.CharField(
+        required=False,
+        label="工具外链",
+        help_text="仅允许 https 链接。",
+    )
+    meta_demo_url = forms.CharField(
+        required=False,
+        label="Demo 地址",
+        help_text="仅允许 https，且域名必须在 DEMO_EMBED_ALLOWED_HOSTS 白名单内。",
+    )
+    meta_tech = forms.JSONField(
+        required=False,
+        label="技术栈标签",
+        help_text='JSON 数组，元素为字符串，如 ["Python", "Next.js"]。',
+    )
+
+    class Meta:
+        model = Article
+        # 仅用于满足 ModelForm 的 fields 约束、让 admin 的表单工厂拿到全量字段；
+        # 动态取可编辑字段，模型新增字段时后台不会漏项。
+        fields = tuple(field.name for field in Article._meta.concrete_fields if field.editable)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 新增页面 kind 尚未选择，两组字段都保留；保存时按提交的 kind 决定走哪条路。
+        # 注意 Article 主键有 uuid 默认值，必须用 _state.adding 判断是否新增。
+        if self.instance._state.adding:
+            return
+        if self.instance.kind == Article.Kind.ARTIFACT:
+            # 作品：meta 由结构化字段组装，不再直接编辑原始 JSON。
+            self.fields.pop("meta", None)
+            meta = self.instance.meta if isinstance(self.instance.meta, dict) else {}
+            self.fields["meta_gallery"].initial = meta.get("gallery", [])
+            self.fields["meta_tool_url"].initial = meta.get("tool_url", "")
+            self.fields["meta_demo_url"].initial = meta.get("demo_url", "")
+            self.fields["meta_tech"].initial = meta.get("tech", [])
+        else:
+            # 非作品：隐藏作品专用字段，meta 仍按原始 JSON 编辑。
+            for name in ARTIFACT_META_FIELD_NAMES:
+                self.fields.pop(name, None)
+
+    def clean(self):
+        cleaned = super().clean()
+        kind = cleaned.get("kind") or self.instance.kind
+        if kind != Article.Kind.ARTIFACT:
+            return cleaned
+
+        # 新增页保留原始 meta 输入框，作为基线与结构化字段合并，避免手填 JSON 被丢弃；
+        # 编辑页该字段已移除，回退到实例已有 meta。
+        base = cleaned.get("meta")
+        if not isinstance(base, dict):
+            base = self.instance.meta
+        meta = dict(base) if isinstance(base, dict) else {}
+        updates = {
+            "gallery": self._clean_string_list("meta_gallery", "图片路径列表", cleaned),
+            "tool_url": self._clean_https_url("meta_tool_url", "工具外链", cleaned),
+            "demo_url": self._clean_https_url(
+                "meta_demo_url",
+                "Demo 地址",
+                cleaned,
+                allowed_hosts=demo_allowed_hosts(),
+            ),
+            "tech": self._clean_string_list("meta_tech", "技术栈标签", cleaned),
+        }
+        for key, value in updates.items():
+            if value is None:
+                continue  # 该字段已报错或 JSON 语法有误，保留原值
+            if value:
+                meta[key] = value
+            else:
+                meta.pop(key, None)
+        cleaned["meta"] = meta
+        return cleaned
+
+    def _clean_string_list(self, name: str, label: str, cleaned: dict) -> list[str] | None:
+        if name not in cleaned:
+            return None  # JSON 语法错误已由字段自身报出
+        value = cleaned[name]
+        if value is None:
+            return []
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            self.add_error(name, f"{label}必须是字符串数组。")
+            return None
+        return [item.strip() for item in value if item.strip()]
+
+    def _clean_https_url(
+        self,
+        name: str,
+        label: str,
+        cleaned: dict,
+        allowed_hosts: set[str] | None = None,
+    ) -> str | None:
+        if name not in cleaned:
+            return None
+        value = str(cleaned[name] or "").strip()
+        if not value:
+            return ""
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or not parsed.hostname:
+            self.add_error(name, f"{label}必须是有效的 https:// 链接。")
+            return None
+        if allowed_hosts is not None and parsed.hostname.lower() not in allowed_hosts:
+            self.add_error(name, f"{label}的域名不在白名单内（DEMO_EMBED_ALLOWED_HOSTS）。")
+            return None
+        return value
 
 
 @admin.register(Article)
@@ -34,6 +160,17 @@ class ArticleAdmin(admin.ModelAdmin):
     readonly_fields = ("slug", "published_at", "created_at", "updated_at", "deleted_at")
     filter_horizontal = ()
     actions = ("mark_reviewed", "unmark_reviewed", "publish_selected")
+    form = ArticleAdminForm
+
+    def get_fields(self, request, obj=None):
+        fields = list(super().get_fields(request, obj))
+        # super() 基于未实例化的表单类，拿不到 __init__ 里按 kind 的裁剪，
+        # 这里同步过滤，避免 fieldset 引用已被移除的表单字段。
+        if obj is not None and obj.kind == Article.Kind.ARTIFACT:
+            return [name for name in fields if name != "meta"]
+        if obj is not None:
+            return [name for name in fields if name not in ARTIFACT_META_FIELD_NAMES]
+        return fields
 
     def get_urls(self):
         custom_urls = [
