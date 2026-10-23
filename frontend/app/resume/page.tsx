@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
 import PrintButton from "./PrintButton";
+import Prose from "@/components/Prose";
+import { apiGet, type Article, type Paginated } from "@/lib/api";
 import {
   fetchResume,
   type ResumeData,
@@ -239,6 +241,17 @@ function EducationSection({ items }: { items: ResumeEducation[] }) {
   );
 }
 
+/** 结构化简历未填时，回落到「简历」分类下最新一篇已发布文章（Markdown 简历）。
+ *  没有这条回落，用户通过批量导入上传的简历会发布成功却无处可看。 */
+async function fetchResumeArticle(): Promise<Article | null> {
+  try {
+    const data = await apiGet<Paginated<Article>>("/articles?category=resume&page_size=1");
+    return data.items[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function Page() {
   let resume: ResumeData | null = null;
   try {
@@ -259,6 +272,21 @@ export default async function Page() {
   }
 
   if (isEmptyResume(resume)) {
+    const fallback = await fetchResumeArticle();
+    if (fallback) {
+      return (
+        <Shell>
+          <header className="page-header">
+            <p className="eyebrow">RESUME / PROFILE</p>
+            <h1 className="page-title">{fallback.title}</h1>
+            {fallback.summary && <p className="page-description">{fallback.summary}</p>}
+          </header>
+          <article className="resume-document">
+            <Prose content={fallback.content_md} />
+          </article>
+        </Shell>
+      );
+    }
     return (
       <Shell>
         <EmptyState
