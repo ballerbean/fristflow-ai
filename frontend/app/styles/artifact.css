@@ -1,0 +1,413 @@
+/* ===== D04 作品集网格与灯箱 =====
+ * 令牌事实源：DESIGN.md + D01 的 :root 契约。
+ * 本文件在 globals.css / components.css 之后加载，同权重规则按层叠覆盖。
+ */
+
+/* ===== 网格：桌面 3 列 / 768–1023px 2 列 / ≤767px 1 列 ===== */
+.artifact-grid {
+  display: grid;
+  width: 100%;
+  max-width: var(--container-wide);
+  margin-inline: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-lg);
+  row-gap: var(--space-2xl);
+}
+
+@media (max-width: 1023px) {
+  .artifact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .artifact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ===== 作品卡：卡片本体与海报分离，hover 只动海报与标题 ===== */
+.artifact-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--space-sm);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
+  box-shadow: none;
+  transition: none;
+}
+
+.artifact-card:hover {
+  border-color: var(--color-hairline);
+  box-shadow: none;
+  transform: none;
+}
+
+/* 海报：直角、11:13、cover；容器裁切保证 scale 不出框 */
+.artifact-gallery {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.artifact-gallery--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.artifact-gallery__item {
+  display: block;
+  width: 100%;
+  aspect-ratio: 11 / 13;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-surface);
+}
+
+.artifact-gallery__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-base) var(--ease);
+}
+
+/* 6% 墨色遮罩只叠在海报上，不拦截点击 */
+.artifact-gallery::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0D0D0D0F;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.artifact-card:hover .artifact-gallery__item img,
+.artifact-card:focus-within .artifact-gallery__item img {
+  transform: scale(1.02);
+}
+
+.artifact-card:hover .artifact-gallery::after,
+.artifact-card:focus-within .artifact-gallery::after {
+  opacity: 1;
+}
+
+/* 覆盖旧版 hover 降低不透明度的写法，避免与缩放叠加 */
+.artifact-gallery__item:hover img {
+  opacity: 1;
+}
+
+/* 海报下方信息区 */
+.artifact-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-md) 0 0;
+}
+
+/* 标签：u-label-cjk 的中文小标签，不用拉丁全大写 */
+.artifact-card__kicker,
+.artifact-card__tech {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: none;
+}
+
+.artifact-card__title {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-base) var(--ease);
+}
+
+.artifact-card:hover .artifact-card__title,
+.artifact-card:focus-within .artifact-card__title {
+  text-decoration-color: var(--color-accent);
+}
+
+.artifact-card__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 工具 / Demo 外链：文字链接 + 朱橙下划线 */
+.artifact-card__action {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: var(--space-sm);
+  border-bottom: 0;
+  color: var(--color-primary);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: 1.8;
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-thickness var(--dur-fast) var(--ease);
+}
+
+.artifact-card__action:hover {
+  color: var(--color-primary);
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+}
+
+/* 演示 iframe：只做外框，不改 DOM 上的 sandbox 属性 */
+.artifact-card__demo {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  background: var(--color-surface);
+}
+
+.artifact-card__demo iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ===== 作品元信息：两列小表 ===== */
+.artifact-meta {
+  display: grid;
+  margin: 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-md);
+  color: var(--color-primary);
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+}
+
+.artifact-meta dt,
+.artifact-meta__label {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+}
+
+.artifact-meta dd,
+.artifact-meta__value {
+  margin: 0;
+  color: var(--color-primary);
+}
+
+.artifact-meta a {
+  color: var(--color-primary);
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+/* ===== 灯箱：遮罩 + 墨色内容区，唯一允许阴影的组件之一 ===== */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 13, 13, 0.92);
+  animation: artifact-lightbox-fade-in var(--dur-slow) var(--ease) both;
+}
+
+.lightbox__dialog {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 72px var(--space-4) 64px;
+  animation: artifact-lightbox-rise-in var(--dur-slow) var(--ease) both;
+}
+
+.lightbox__figure {
+  display: flex;
+  max-width: min(1100px, 100%);
+  max-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink-block);
+  box-shadow: var(--shadow-overlay);
+}
+
+.lightbox__image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 200px);
+  border-radius: 0;
+  object-fit: contain;
+}
+
+.lightbox__caption {
+  padding: var(--space-sm) var(--space-md);
+  color: var(--color-greige);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* 关闭按钮：44×44 命中区，图标色用纸白；aria-label 保留在 DOM 上 */
+.lightbox__close {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #FFFFFF2E;
+  border-radius: var(--radius-sm);
+  background: #0D0D0DB3;
+  color: var(--color-bg);
+  font-size: 0;
+  line-height: 1;
+}
+
+.lightbox__close::before {
+  content: "×";
+  font-family: var(--font-text);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.lightbox__close:hover {
+  background: #0D0D0DE6;
+}
+
+.lightbox__nav {
+  min-height: 44px;
+  border: 1px solid #FFFFFF2E;
+  border-radius: var(--radius-sm);
+  background: #0D0D0DB3;
+  color: var(--color-bg);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lightbox__nav:hover {
+  background: #0D0D0DE6;
+}
+
+/* 本文件在 globals.css 之后加载，基础规则会盖掉旧断点，这里补回移动端节奏 */
+@media (max-width: 639px) {
+  .lightbox__dialog {
+    padding: 64px var(--space-2) 88px;
+  }
+
+  .lightbox__image {
+    max-height: calc(100vh - 240px);
+  }
+}
+
+/* 进场：淡入 + 下移 8px 归位；退出使用同样 8px 的反向位移 */
+@keyframes artifact-lightbox-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes artifact-lightbox-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes artifact-lightbox-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes artifact-lightbox-rise-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.lightbox--closing {
+  pointer-events: none;
+  animation-name: artifact-lightbox-fade-out;
+}
+
+.lightbox--closing .lightbox__dialog {
+  animation-name: artifact-lightbox-rise-out;
+}
+
+/* ===== 板块页头：含作品网格的页面（/ai，及后续 /portfolio）===== */
+.page:has(.artifact-grid) .page-header {
+  margin-bottom: var(--space-2xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.page:has(.artifact-grid) .page-header .eyebrow {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: none;
+}
+
+.page:has(.artifact-grid) .page-title {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-display-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}

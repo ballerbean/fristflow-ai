@@ -1,0 +1,248 @@
+/* ===== D03 正文与详情页排版 =====
+ * 令牌事实源：DESIGN.md + D01 的 :root 契约。
+ * 本文件在 globals.css / components.css 之后加载，同名规则按层叠覆盖旧样式。
+ * 正文三件套：行宽 var(--measure) / 行高 1.75 / 段间距 1.4em；
+ * 标题上留白必须显著大于下留白。
+ */
+
+/* ===== 正文容器 ===== */
+.prose {
+  max-width: var(--measure);
+  margin-right: auto;
+  margin-left: auto;
+  color: var(--color-primary);
+  font-size: var(--text-body-lg);
+  line-height: 1.75;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose pre,
+.prose table,
+.prose figure {
+  margin-top: 0;
+  margin-bottom: 1.4em;
+}
+
+/* 中文长文首段不缩进、不做首字下沉 */
+.prose p {
+  text-indent: 0;
+}
+
+/* ===== 标题层级：上留白 2.4em / 1.8em，显著大于下留白 0.6em / 0.5em ===== */
+.prose h2 {
+  margin-top: 2.4em;
+  margin-bottom: 0.6em;
+  font-family: var(--font-display);
+  font-size: var(--text-display-md);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 88px;
+}
+
+.prose h3 {
+  margin-top: 1.8em;
+  margin-bottom: 0.5em;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 88px;
+}
+
+/* ===== 引用：朱橙竖线 + 仿宋嗓音，无背景、无引号装饰 ===== */
+.prose blockquote {
+  padding-left: var(--space-lg);
+  border-left: 2px solid var(--color-accent);
+  border-radius: 0;
+  background: none;
+  color: var(--color-primary);
+  font-family: var(--font-voice);
+  font-size: 1.25rem;
+  line-height: 1.8;
+  quotes: none;
+}
+
+.prose blockquote::before,
+.prose blockquote::after {
+  content: none;
+}
+
+/* ===== 表格：全边框坍缩为发丝线，窄屏横向滚动 ===== */
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border: 0;
+  border-collapse: collapse;
+  border-radius: 0;
+}
+
+.prose th,
+.prose td {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* 表头沿用 u-label-cjk 的中文小标签字号与字距，字重 600 */
+.prose th {
+  background: var(--color-surface);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+}
+
+/* ===== 代码：纸感浅色块，不用深色主题 ===== */
+.prose code {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.prose pre {
+  overflow-x: auto;
+  padding: var(--space-lg);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+}
+
+.prose pre code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+/* ===== 图片与图注 ===== */
+.prose img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-xl) auto;
+  border-radius: 0;
+}
+
+/* 图注：figure > figcaption，或独占一段的 em */
+.prose figcaption,
+.prose p > em:only-child {
+  display: block;
+  margin-top: var(--space-xs);
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  font-style: normal;
+  line-height: 1.6;
+  text-align: left;
+}
+
+/* ===== 列表 ===== */
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+
+.prose li + li {
+  margin-top: 0.5em;
+}
+
+/* 有序列表序号退到注释灰，避免与正文抢注意力 */
+.prose ol > li::marker {
+  color: var(--color-secondary);
+}
+
+/* ===== 目录（右栏 180px，吸顶，当前项墨色 + 朱橙竖线） ===== */
+.toc {
+  position: sticky;
+  top: 88px;
+  width: 180px;
+  align-self: start;
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+}
+
+.toc__list {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc__link {
+  display: block;
+  padding: var(--space-2xs) 0 var(--space-2xs) var(--space-sm);
+  border-left: 2px solid transparent;
+  color: inherit;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.toc__link:hover {
+  color: var(--color-primary);
+}
+
+.toc__link[aria-current="true"],
+.toc__link[aria-current="location"],
+.toc__link.is-active {
+  border-left-color: var(--color-accent);
+  color: var(--color-primary);
+}
+
+/* 既有 details 目录：只统一链接字号与颜色，容器结构保持原位 */
+.article-toc__link {
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+}
+
+.article-toc__link[aria-current="true"],
+.article-toc__link.is-active {
+  color: var(--color-primary);
+}
+
+/* ===== 文章详情：标题区与元信息行 ===== */
+.article-detail__header {
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.article-detail__title {
+  margin-top: var(--space-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-display-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* 元信息行套用 u-label-cjk 的字族、字号与字距 */
+.article-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-detail__body {
+  margin-top: var(--space-2xl);
+}
