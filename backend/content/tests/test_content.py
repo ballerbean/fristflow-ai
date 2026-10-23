@@ -314,6 +314,7 @@ def test_admin_form_toggle_reviewed_keeps_flag(client: Client):
         {
             "title": article.title,
             "category": article.category,
+            "kind": article.kind,
             "summary": article.summary,
             "content_md": article.content_md,
             "cover_image": article.cover_image,

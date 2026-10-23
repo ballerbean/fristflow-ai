@@ -22,3 +22,10 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 AXES_ENABLED = False
 MEDIA_ROOT = BASE_DIR / "test-media"  # noqa: F405
+# 测试环境不依赖 collectstatic：清单存储（CompressedManifestStaticFilesStorage）要求先跑
+# collectstatic 生成 manifest，否则任何渲染 admin 模板的用例都会因缺少条目报 500。
+# 单测只需要静态 URL 可用，用最朴素的存储即可。
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
