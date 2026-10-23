@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
+import PrintButton from "./PrintButton";
 import {
   fetchResume,
   type ResumeData,
@@ -51,9 +52,9 @@ function isEmptyResume(data: ResumeData): boolean {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="page">
+    <div className="page resume-page">
       <div className="container">
-        <div className={styles.shell}>{children}</div>
+        <div className={`${styles.shell} resume-sheet`}>{children}</div>
       </div>
     </div>
   );
@@ -121,7 +122,7 @@ function ExperienceSection({ items }: { items: ResumeExperience[] }) {
       </h2>
       <ol className={styles.timeline}>
         {items.map((item) => (
-          <li className={styles.item} key={item.id}>
+          <li className={`${styles.item} resume-entry`} key={item.id}>
             <p className={styles.period}>{formatPeriod(item.start, item.end)}</p>
             <div className={styles.entry}>
               <div className={styles.entryHead}>
@@ -165,9 +166,9 @@ function SkillsSection({ skills }: { skills: ResumeSkill[] }) {
       <h2 className={styles.sectionTitle} id="resume-skills-title">
         技能矩阵
       </h2>
-      <div className={styles.skillGroups}>
+      <div className={`${styles.skillGroups} resume-skill-groups`}>
         {[...groups.entries()].map(([group, items]) => (
-          <div className={styles.skillGroup} key={group}>
+          <div className={`${styles.skillGroup} resume-skill-group`} key={group}>
             <h3 className={styles.groupTitle}>{group}</h3>
             <ul className={styles.skillList}>
               {items.map((skill) => {
@@ -225,7 +226,7 @@ function EducationSection({ items }: { items: ResumeEducation[] }) {
       </h2>
       <ol className={styles.eduList}>
         {items.map((item) => (
-          <li className={styles.eduItem} key={item.id}>
+          <li className={`${styles.eduItem} resume-edu-item`} key={item.id}>
             <div className={styles.eduMain}>
               <p className={styles.eduSchool}>{item.school}</p>
               <p className={styles.eduDetail}>{[item.degree, item.major].filter(Boolean).join(" · ")}</p>
@@ -271,9 +272,14 @@ export default async function Page() {
   }
 
   const { profile, experiences, skills, educations } = resume;
+  // 浏览器以 document.title 作为「另存为 PDF」的默认文件名。
+  const resumeName = profile && !isBlank(profile.name) ? profile.name.trim() : "个人简历";
 
   return (
     <Shell>
+      <div className={`${styles.printBar} resume-print-bar`}>
+        <PrintButton name={resumeName} />
+      </div>
       {profile ? (
         <ProfileHeader profile={profile} />
       ) : (

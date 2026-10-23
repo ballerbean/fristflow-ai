@@ -2617,4 +2617,95 @@ a {
   .lightbox__nav--next {
     right: var(--space-2);
   }
+}/* ===== R03 简历打印 ===== */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 18mm;
+  }
+
+  /* body 的 100vh 最小高度在打印时可能顶出空白页 */
+  body {
+    min-height: 0;
+  }
+
+  .site-header,
+  .site-footer,
+  .resume-print-bar,
+  .resume-print-button {
+    display: none !important;
+  }
+
+  .resume-sheet {
+    max-width: none;
+  }
+
+  /* 非正文装饰：eyebrow 小标 */
+  .resume-page .eyebrow {
+    display: none;
+  }
+
+  /* 链接以文本呈现（不追加 URL），邮箱保留可读 */
+  .resume-page a {
+    color: #000000;
+    text-decoration: none;
+  }
+
+  /* 压缩节奏，单页优先 */
+  .resume-page header {
+    padding-bottom: 8pt;
+  }
+
+  .resume-page section {
+    margin-top: 10pt;
+  }
+
+  .resume-page h1 {
+    margin-top: 0;
+    font-size: 22pt;
+  }
+
+  .resume-page h2 {
+    margin-bottom: 5pt;
+    padding-bottom: 3pt;
+    font-size: 12.5pt;
+  }
+
+  .resume-page h3 {
+    font-size: 11pt;
+  }
+
+  /* 标题不与后文分离；经历、技能分组、教育条目整体不跨页 */
+  .resume-page h2,
+  .resume-page h3 {
+    break-after: avoid;
+  }
+
+  .resume-page .resume-entry,
+  .resume-page .resume-skill-group,
+  .resume-page .resume-edu-item,
+  .resume-page li {
+    break-inside: avoid;
+  }
+
+  .resume-page .resume-entry {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  /* 技能分组在打印宽度下三列并排，避免多占一整行 */
+  .resume-page .resume-skill-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8pt;
+  }
+
+  /* 去背景色块与阴影，保留必要的边框/分隔线 */
+  .resume-page .resume-skill-group {
+    padding: 6pt 8pt;
+    border-color: #999999;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
 }
