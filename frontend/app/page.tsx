@@ -103,13 +103,17 @@ export default async function Page() {
     <>
       <section className="home-hero">
         <div className="container home-hero__inner">
-          <p className="eyebrow">{hero.eyebrow}</p>
+          <p className="home-hero__eyebrow u-label-cjk">{hero.eyebrow}</p>
           <h1 className="home-hero__title">{hero.title}</h1>
           <p className="home-hero__description">{hero.description}</p>
           <div className="home-hero__links">
-            {hero.buttons.map((button) => (
+            {hero.buttons.map((button, index) => (
               <Link
-                className="button button--secondary"
+                className={
+                  index === 0
+                    ? "home-hero__button--primary"
+                    : "home-hero__link"
+                }
                 href={button.href}
                 key={`${button.href}-${button.label}`}
               >
@@ -124,7 +128,7 @@ export default async function Page() {
         <section className="home-section" aria-labelledby="featured-heading">
           <div className="home-section__header">
             <div>
-              <p className="section-kicker">SELECTED</p>
+              <p className="section-kicker u-label">SELECTED</p>
               <h2 className="section-heading" id="featured-heading">精选文章</h2>
             </div>
           </div>
@@ -149,17 +153,18 @@ export default async function Page() {
         <section className="home-section" aria-labelledby="sections-heading">
           <div className="home-section__header">
             <div>
-              <p className="section-kicker">EXPLORE</p>
+              <p className="section-kicker u-label">EXPLORE</p>
               <h2 className="section-heading" id="sections-heading">内容板块</h2>
             </div>
             <span className="home-section__note">按主题浏览</span>
           </div>
           <div className="section-entries">
-            {SECTIONS.map(({ key, label, description, href }) => (
+            {SECTIONS.map(({ key, label, description, href }, index) => (
               <SectionEntry
                 count={countOf(key)}
                 description={description}
                 href={href}
+                index={String(index + 1).padStart(2, "0")}
                 key={key}
                 title={label}
               />
@@ -170,7 +175,7 @@ export default async function Page() {
         <section className="home-section" aria-labelledby="latest-heading">
           <div className="home-section__header">
             <div>
-              <p className="section-kicker">RECENTLY</p>
+              <p className="section-kicker u-label">RECENTLY</p>
               <h2 className="section-heading" id="latest-heading">最新文章</h2>
             </div>
             <Link className="home-section__more" href="/notes">

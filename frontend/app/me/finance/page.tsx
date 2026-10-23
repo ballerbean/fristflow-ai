@@ -11,6 +11,7 @@ import {
   type FinanceSummary,
   type FinanceTrendPoint,
 } from "@/lib/api";
+import styles from "../private.module.css";
 
 // 私有区页面：随 /me 布局强制动态渲染，不进入静态产物与索引。
 export const metadata: Metadata = {
@@ -134,7 +135,7 @@ function TrendSection({ state }: { state: Loaded<FinanceTrendPoint[]> }) {
         {
           label: "支出",
           values: state.data.map((point) => point.expense),
-          color: "var(--color-ink-faint)",
+          color: "var(--color-secondary)",
         },
       ]}
       formatValue={formatCents}
@@ -217,7 +218,7 @@ async function FinanceContent() {
 
 export default function FinancePage() {
   return (
-    <div className="page">
+    <div className={`page ${styles.scope}`}>
       <div className="container">
         <div className="document-column">
           <header className="page-header">

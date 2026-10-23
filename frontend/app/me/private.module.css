@@ -1,0 +1,85 @@
+/* 私有区：只做颜色与字体对齐（背景 / 卡片 / 标题字族）。
+ * 鉴权、数据获取与 noindex/robots 逻辑不在此文件，也未改动。 */
+
+.scope :global(.eyebrow) {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  text-transform: none;
+}
+
+.scope :global(.page-title) {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.scope :global(.page-description) {
+  color: var(--color-secondary);
+}
+
+/* 私有区入口：发丝线分隔，不用卡片底色与阴影 */
+.scope :global(.section-entry) {
+  border-color: var(--color-hairline);
+  background: transparent;
+  box-shadow: none;
+}
+
+.scope :global(.section-entry__title) {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+}
+
+.scope :global(.section-entry__description),
+.scope :global(.section-entry__count) {
+  color: var(--color-secondary);
+}
+
+/* 财务卡片：纸面底 + 1px 发丝线 + 20px 圆角，零阴影 */
+.scope :global(.finance-block__title) {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+}
+
+.scope :global(.finance-block__meta),
+.scope :global(.finance-summary__label) {
+  color: var(--color-secondary);
+}
+
+.scope :global(.finance-summary__card),
+.scope :global(.finance-skeleton__block) {
+  border-color: var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
+  box-shadow: none;
+}
+
+.scope :global(.finance-summary__value) {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+}
+
+/* 图表文字与网格统一到令牌，辅助信息用 secondary */
+.scope :global(.chart__label) {
+  fill: var(--color-secondary);
+}
+
+.scope :global(.chart__value) {
+  fill: var(--color-primary);
+}
+
+.scope :global(.chart__axis) {
+  fill: var(--color-secondary);
+}
+
+.scope :global(.chart__grid) {
+  stroke: var(--color-hairline);
+}
+
+.scope :global(.chart__legend-item) {
+  color: var(--color-secondary);
+}
