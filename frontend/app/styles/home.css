@@ -59,9 +59,10 @@
 /* 桌面 3 栏 × 2 行（首页最多 6 章），列优先填充：读者沿列向下读。 */
 .chapter-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
+  /* auto-fit：章节数不足 3 时自动收缩为 2 栏/1 栏，不留空列；
+     容器 1080px + 最小 280px 时最多自然落在 3 栏。 */
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-auto-flow: row;
   column-gap: var(--space-4xl);
   row-gap: var(--chapter-gap);
   margin-top: var(--chapter-gap);
@@ -292,10 +293,10 @@
 
 /* ===== 响应式 ===== */
 @media (max-width: 1023px) {
-  /* 平板 2 栏 × 3 行，仍为列优先。 */
+  /* auto-fit 已按可用宽度自动降为 2 栏，无需再写列数；
+     仅收窄列间距，避免窄屏两栏贴太近。 */
   .chapter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, auto);
+    column-gap: var(--space-xl);
   }
 }
 
