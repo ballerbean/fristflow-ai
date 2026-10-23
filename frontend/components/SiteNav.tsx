@@ -7,6 +7,8 @@ const links = [
   { href: "/work", label: "工作" },
   { href: "/project", label: "项目" },
   { href: "/notes", label: "笔记" },
+  { href: "/ai", label: "AI" },
+  { href: "/english", label: "英语" },
   { href: "/life", label: "生活" },
   { href: "/resume", label: "简历" },
 ];
