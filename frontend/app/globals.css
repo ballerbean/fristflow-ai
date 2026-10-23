@@ -1,28 +1,66 @@
 :root {
   color-scheme: light;
-  --color-bg: #f6f6f2;
-  --color-paper: #ffffff;
-  --color-ink: #171a1c;
-  --color-ink-soft: #5f6569;
-  --color-ink-faint: #92989c;
-  --color-accent: #1e3a5f;
-  --color-accent-dark: #142b45;
-  --color-accent-soft: #edf2f6;
-  --color-line: #e2e4df;
-  --color-line-strong: #cdd1cc;
-  --color-surface: #f1f2ee;
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+
+  /* ===== 调色板（DESIGN.md colors）===== */
+  --color-primary: #171717;
+  --color-secondary: #6E6F71;
+  --color-accent: #EB5939;
+  --color-canvas: #F5F4F0;
+  --color-surface-solid: #FFFFFF;
+  --color-ink-block: #0D0D0D;
+  --color-hairline: #D5D5D2;
+  --color-greige: #B7AB98;
+  --color-tint-sky: #B8D9EA33;
+  --color-tint-pink: #E7C4C833;
+  --color-tint-lilac: #DCCEE633;
+  --color-tint-mint: #D6E8E133;
+  --color-tint-butter: #F3E6B533;
+
+  /* 既有变量 -> 新值（别名，勿删） */
+  --color-bg: #F5F4F0;            /* 原 #f6f6f2 */
+  --color-paper: #FFFFFF;         /* 原 #ffffff，保持 */
+  --color-ink: #171717;           /* 原 #171a1c */
+  --color-ink-soft: #6E6F71;      /* 原 #5f6569 */
+  --color-ink-faint: #8A8B8D;     /* 仅装饰用，禁止承载正文信息 */
+  --color-accent-dark: #C9482C;
+  --color-accent-soft: #EB59391F;
+  --color-line: #D5D5D2;          /* 原 #e2e4df */
+  --color-line-strong: #BEBEBA;
+  --color-surface: #EFEEE9;       /* 原 #f1f2ee，作为比画布稍深的板块底 */
+
+  /* 字体（DESIGN.md typography） */
+  --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --font-text: "General Sans", "MiSans", "PingFang SC", "Noto Sans SC", -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-text);   /* 别名 */
+  --font-label: "Bebas Neue", "General Sans", sans-serif;
+  --font-voice: "Zhuque Fangsong (technical preview)", "FangSong", "STFangsong", "Noto Serif SC", serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --container-max: 1120px;
-  --reading-max: 720px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-card: 0 1px 2px rgba(23, 26, 28, 0.03),
-    0 12px 30px rgba(23, 26, 28, 0.035);
-  --shadow-card-hover: 0 2px 4px rgba(23, 26, 28, 0.05),
-    0 20px 48px rgba(23, 26, 28, 0.08);
+
+  /* 字号 */
+  --text-display-xl: clamp(40px, 6vw, 76px);
+  --text-display-lg: clamp(28px, 3.4vw, 40px);
+  --text-display-md: clamp(20px, 2.2vw, 24px);
+  --text-body-lg: 18px;
+  --text-body-md: 16px;
+  --text-body-sm: 14px;
+  --text-label: 12px;
+
+  /* 间距 */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 96px;
+  --space-5xl: 128px;
+  --space-6xl: 160px;
+  --section-y: clamp(64px, 9vw, 160px);
+  --hero-y: clamp(96px, 14vw, 208px);
+
+  /* 既有间距刻度（保留，勿删） */
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -30,7 +68,33 @@
   --space-5: 40px;
   --space-6: 64px;
   --space-7: 96px;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 版心与测量宽度 */
+  --measure: 720px;
+  --reading-max: 720px;
+  --container-wide: 1080px;
+  --container-stage: 1480px;
+  --gutter: clamp(20px, 5vw, 64px);
+  --container-max: 1080px;   /* 既有别名 */
+
+  /* 圆角 */
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* 动效 */
+  --ease: cubic-bezier(.45, 0, .15, 1);
+  --dur-fast: 160ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
+  --ease-out: var(--ease);   /* 既有别名 */
+
+  /* 阴影 */
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-overlay: 0 24px 64px rgba(13, 13, 13, .18);
 }
 
 *,
@@ -51,10 +115,10 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.65;
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -105,14 +169,45 @@ button {
 a {
   color: inherit;
   text-decoration: none;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+/* ===== 基础标题（DESIGN.md typography）===== */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+h1 {
+  font-size: var(--text-display-xl);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: var(--text-display-lg);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: var(--text-display-md);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: #ffffff;
+  background: #EB593926;
 }
 
-:where(a, button, input, textarea, select, summary):focus-visible {
+:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -1094,7 +1189,6 @@ a {
 
 .search-form input:focus {
   border-color: var(--color-accent);
-  outline: 0;
   box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
@@ -2708,4 +2802,58 @@ a {
     background: transparent;
     box-shadow: none;
   }
+}
+
+/* ===== D01 基础工具类（供后续卡引用）===== */
+.u-label {
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.u-label-cjk {
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+}
+
+.u-display-xl {
+  font-family: var(--font-display);
+  font-size: var(--text-display-xl);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.u-display-lg {
+  font-family: var(--font-display);
+  font-size: var(--text-display-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.u-display-md {
+  font-family: var(--font-display);
+  font-size: var(--text-display-md);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.u-measure {
+  max-width: var(--measure);
+}
+
+.u-hairline {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.u-voice {
+  font-family: var(--font-voice);
 }
