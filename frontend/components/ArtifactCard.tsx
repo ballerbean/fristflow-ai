@@ -42,7 +42,7 @@ function GalleryCard({ article, images }: { article: Article; images: string[] }
         ))}
       </div>
       <div className="artifact-card__body">
-        <p className="artifact-card__kicker">图片</p>
+        <p className="artifact-card__kicker u-label-cjk">图片</p>
         <h3 className="artifact-card__title">{article.title}</h3>
         {article.summary && <p className="artifact-card__summary">{article.summary}</p>}
       </div>
@@ -63,7 +63,7 @@ function ToolCard({ article, url }: { article: Article; url: string }) {
   return (
     <article className="artifact-card artifact-card--tool">
       <div className="artifact-card__body">
-        <p className="artifact-card__kicker">工具</p>
+        <p className="artifact-card__kicker u-label-cjk">工具</p>
         <h3 className="artifact-card__title">{article.title}</h3>
         {article.summary && <p className="artifact-card__summary">{article.summary}</p>}
         <a
@@ -92,7 +92,7 @@ function DemoCard({ article, url }: { article: Article; url: string }) {
         />
       </div>
       <div className="artifact-card__body">
-        <p className="artifact-card__kicker">演示</p>
+        <p className="artifact-card__kicker u-label-cjk">演示</p>
         <h3 className="artifact-card__title">{article.title}</h3>
         {article.summary && <p className="artifact-card__summary">{article.summary}</p>}
         <a
@@ -113,7 +113,7 @@ function PlainCard({ article }: { article: Article }) {
   return (
     <article className="artifact-card artifact-card--plain">
       <div className="artifact-card__body">
-        <p className="artifact-card__kicker">作品</p>
+        <p className="artifact-card__kicker u-label-cjk">作品</p>
         <h3 className="artifact-card__title">{article.title}</h3>
         {article.summary && <p className="artifact-card__summary">{article.summary}</p>}
       </div>
