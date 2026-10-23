@@ -6,6 +6,14 @@
   margin: 0 auto;
 }
 
+/* ===== 打印入口 ===== */
+
+.printBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+
 /* ===== 头部 ===== */
 
 .header {
@@ -331,6 +339,40 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.7;
   white-space: nowrap;
+}
+
+/* ===== 打印：压缩纵向节奏（R03） ===== */
+
+@media print {
+  .summary {
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .contacts {
+    margin-top: 10px;
+  }
+
+  .entry {
+    padding-bottom: 8pt;
+  }
+
+  .highlights {
+    margin-top: 4pt;
+    line-height: 1.5;
+  }
+
+  .techList {
+    margin-top: 4pt;
+  }
+
+  .skillRow {
+    padding: 3pt 0;
+  }
+
+  .eduItem {
+    padding: 6pt 0;
+  }
 }
 
 /* ===== 响应式：移动端时间线纵向堆叠 ===== */
