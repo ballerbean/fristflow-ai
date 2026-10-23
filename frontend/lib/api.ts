@@ -62,3 +62,52 @@ export interface HomeData {
   counts: { notes: number; work: number; life: number; resume: number; project: number };
   latest: Article[];
 }
+
+/** 私有区接口错误：保留 HTTP 状态码，页面据此区分「账本不可用」与其他失败。 */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(path: string, status: number) {
+    super(`API ${path} -> ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+/**
+ * 私有区（/api/v1/me/*）只读接口，只允许在服务端调用：
+ * 调用方需转发 Django session cookie，响应不缓存、不落客户端。
+ */
+export async function apiMeGet<T>(path: string, cookie?: string): Promise<T> {
+  const res = await fetch(`${API_BASE}/api/v1/me${path}`, {
+    cache: "no-store",
+    headers: cookie
+      ? { Accept: "application/json", Cookie: cookie }
+      : { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new ApiError(path, res.status);
+  }
+  return res.json() as Promise<T>;
+}
+
+/** 金额单位均为「分」，由页面负责换算展示。 */
+export interface FinanceSummary {
+  month: string;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+export interface FinanceCategory {
+  id: number;
+  name: string;
+  parent_name: string | null;
+  total: number;
+}
+
+export interface FinanceTrendPoint {
+  month: string;
+  income: number;
+  expense: number;
+}
