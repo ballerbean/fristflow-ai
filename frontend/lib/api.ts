@@ -26,7 +26,7 @@ export interface Article {
   id: string;
   title: string;
   slug: string;
-  category: "notes" | "work" | "life" | "resume" | "project" | "ai";
+  category: "notes" | "work" | "life" | "resume" | "project" | "ai" | "english";
   summary: string;
   content_md: string;
   cover_image: string | null;
@@ -88,7 +88,7 @@ export interface HomeHero {
 export interface HomeData {
   hero?: HomeHero;
   featured: Article[];
-  counts: { notes: number; work: number; life: number; resume: number; project: number };
+  counts: Record<Article["category"], number>;
   latest: Article[];
 }
 

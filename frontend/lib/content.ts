@@ -31,6 +31,11 @@ export const CATEGORY_META = {
     short: "AI",
     description: "AI 相关的实践记录、工具与作品。",
   },
+  english: {
+    label: "英语学习",
+    short: "英",
+    description: "英语打卡、词汇量与口语练习记录。",
+  },
 } as const satisfies Record<
   Article["category"],
   { label: string; short: string; description: string }

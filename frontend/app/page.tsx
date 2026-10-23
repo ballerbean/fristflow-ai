@@ -2,10 +2,10 @@ import Link from "next/link";
 import ArticleCard from "@/components/ArticleCard";
 import EmptyState from "@/components/EmptyState";
 import SectionEntry from "@/components/SectionEntry";
-import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
+import { apiGet, type Article, type HomeData, type HomeHero } from "@/lib/api";
 
 const SECTIONS: {
-  key: "notes" | "work" | "life" | "resume" | "project";
+  key: "notes" | "work" | "life" | "resume" | "project" | "ai" | "english";
   label: string;
   description: string;
   href: string;
@@ -27,6 +27,18 @@ const SECTIONS: {
     label: "学习记录",
     description: "学习笔记、阅读记录与方法沉淀。",
     href: "/notes",
+  },
+  {
+    key: "ai",
+    label: "AI 探索",
+    description: "AI 相关的实践记录、工具与作品。",
+    href: "/ai",
+  },
+  {
+    key: "english",
+    label: "英语学习",
+    description: "英语打卡、词汇量与口语练习记录。",
+    href: "/english",
   },
   {
     key: "life",
@@ -82,7 +94,9 @@ export default async function Page() {
 
   const featured = home?.featured.slice(0, 3) ?? [];
   const latest = home?.latest.slice(0, 6) ?? [];
-  const counts = home?.counts ?? { notes: 0, work: 0, life: 0, resume: 0, project: 0 };
+  const counts: Partial<Record<Article["category"], number>> = home?.counts ?? {};
+  // 接口缺某个板块时回退 0，避免板块卡片显示 undefined。
+  const countOf = (key: string) => counts[key as Article["category"]] ?? 0;
   const hero = resolveHero(home?.hero);
 
   return (
@@ -143,7 +157,7 @@ export default async function Page() {
           <div className="section-entries">
             {SECTIONS.map(({ key, label, description, href }) => (
               <SectionEntry
-                count={counts[key]}
+                count={countOf(key)}
                 description={description}
                 href={href}
                 key={key}
