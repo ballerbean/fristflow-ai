@@ -80,6 +80,11 @@ class ArticleAdminForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        # meta 列是 NOT NULL：JSON 输入框留空时 cleaned_data["meta"] 会是 None，直接落库会
+        # 抛 NotNullViolation（表现为后台编辑普通文章 500）。这里兜底成空 dict。
+        # 仅在 meta 原始字段存在于表单时生效，作品（artifact）路径已 pop 掉该字段。
+        if "meta" in self.fields and cleaned.get("meta") is None:
+            cleaned["meta"] = {}
         kind = cleaned.get("kind") or self.instance.kind
         if kind != Article.Kind.ARTIFACT:
             return cleaned
