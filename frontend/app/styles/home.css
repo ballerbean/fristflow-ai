@@ -94,9 +94,11 @@
   text-decoration: none;
 }
 
+/* 字号沿用 u-chapter 的 display-chapter 字阶；行高与 DESIGN.md chapter-number 对齐。
+   颜色由页面内联 style 按分类固定，CSS 不写死某个 --chapter-*。 */
 .chapter__number {
   display: block;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .chapter__label {

@@ -309,6 +309,23 @@ components:
 - **`hero-tagline`**：英雄区下方一行拉丁口号（`label-latin`，0.14em），后接 `hero-cta`
   （`从这里开始 →`，`accent-text`）。**"大标题 + 一句拉丁口号 + 一个文字 CTA"是参考站的标志性组合。**
 - **`chapter-grid`**：见 Layout 的三栏规则；每章一个 `<section>`，章间用发丝线分隔。
+- **`category-hero`（分类落地页首屏）**：点击分类后**映入眼帘的第一屏**，参照参考站 `/self`：
+  - `category-hero__number`：两位编号（`01`…`07`，按固定章节序），**拉丁 label 字族**
+    （Bebas Neue）、`font-size: clamp(84px, 12vw, 190px)`、`line-height: .9`、章节身份色；
+    带极轻的印刷阴影 `text-shadow: 1px 1.5px 0 rgba(255,255,255,.95), -1px -1px 1px rgba(23,23,23,.07)`；
+    `aria-hidden="true"`（对比度低，不承载信息）；
+  - `category-hero__label`：拉丁分类名（`HARNESS SELF` 式），`label-latin`、章节文字色、
+    上边距 26px；
+  - `category-hero__title`：中文分类名，`display-chapter`、上边距 10px；
+  - `category-hero__lead`：概览段落，`body-lg`、行高 1.85、`max-width: 32em`、
+    `text-wrap: pretty`、上边距 22px；
+  - 整块顶部内边距 `clamp(48px, 8vw, 120px)`；**它下面才是文章列表区**，
+    列表区段头用 `sec-h` 式两栏（拉丁标 + 中文小标 ｜ 右侧说明），上边距 `clamp(104px, 15vw, 220px)`。
+- **`nav-search`**：导航左侧的站内搜索框。**不要做成带底色的输入框**——
+  用无背景、只有一条下边框的极简样式：`background: transparent`、`border: 0`、
+  `border-bottom: 1px solid {colors.hairline}`、`border-radius: 0`、宽 170px、
+  `padding: 4px 0`、字号 13px；focus 时下边框转 `accent-text` 并保留 2px focus ring
+  （不可 `outline: none`）。提交按钮是纯文字（`accent-text`），不做实心按钮。
 - **`chapter-number`**：`display-chapter` 字号、每章一个 `chapter-*` 色、`aria-hidden="true"`
   （纯装饰，不进无障碍树）。数字两位补零（`01`）。
 - **`chapter-label`**：拉丁章名（`HARNESS AI` 式），`label-latin`、`secondary`，位于编号下方 28px。

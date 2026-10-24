@@ -4,7 +4,7 @@ import ArticleRow from "@/components/ArticleRow";
 import ArtifactGrid from "@/components/ArtifactGrid";
 import EmptyState from "@/components/EmptyState";
 import Pagination from "@/components/Pagination";
-import { CATEGORY_META } from "@/lib/content";
+import { CATEGORY_META, categoryChapter } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "AI 探索",
@@ -27,24 +27,31 @@ export default async function Page({
 
   const articleItems = articles?.items ?? [];
   const artifactItems = artifacts?.items ?? [];
+  const meta = CATEGORY_META.ai;
+  /** 放宽为 string，避免字面量真值判断把 meta 收窄成 never。 */
+  const overview: string = meta.overview;
+  const { no, tone } = categoryChapter("ai");
 
   return (
     <div className="page">
       <div className="container">
-        <header className="page-header">
-          <p className="eyebrow">AI / EXPLORATIONS</p>
-          <h1 className="page-title">AI 探索</h1>
-          <p className="page-description">
-            记录 AI 相关的实践与思考，也把做出来的工具、演示与图片整理成可浏览的作品集。
+        <section className="category-hero">
+          <p
+            aria-hidden="true"
+            className="category-hero__number"
+            style={{ color: `var(--chapter-${tone})` }}
+          >
+            {no}
           </p>
-        </header>
-
-        <section className="category-overview">
-          <p className="category-overview__label u-label-cjk">关于本分类</p>
-          <p className="category-overview__text">{CATEGORY_META.ai.overview}</p>
+          <p className="category-hero__label u-label-latin">{meta.latin}</p>
+          <h1 className="category-hero__title u-chapter">{meta.label}</h1>
+          <p className="category-hero__lead">{overview || meta.description}</p>
         </section>
 
-        <section aria-labelledby="ai-articles-title" className="ai-section">
+        <section
+          aria-labelledby="ai-articles-title"
+          className="ai-section category-archive"
+        >
           <div className="ai-section__header">
             <h2 className="ai-section__title" id="ai-articles-title">
               文章

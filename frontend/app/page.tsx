@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
 import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
-import { CATEGORY_META } from "@/lib/content";
+import { CATEGORY_META, categoryChapter } from "@/lib/content";
 
 const DEFAULT_HERO = {
   title: "你好，我是 Bean。",
@@ -13,7 +13,6 @@ const DEFAULT_HERO = {
 const HERO_TAGLINE = "THINK LONG. GROW SLOWLY. COMPOUND QUIETLY.";
 
 const DEFAULT_CTA = { label: "从这里开始", href: "/notes" };
-const CHAPTER_TONES = ["sky", "pink", "lilac", "mint", "butter"] as const;
 const MAX_CHAPTERS = 6;
 
 function isSitePath(href: string | undefined): href is string {
@@ -49,10 +48,6 @@ function renderTitle(title: string): ReactNode {
       {title.slice(index + "Bean".length)}
     </>
   );
-}
-
-function tone(index: number): (typeof CHAPTER_TONES)[number] {
-  return CHAPTER_TONES[index % CHAPTER_TONES.length];
 }
 
 /** 章节条目日期固定 MM.DD，缺失时用破折号占位。 */
@@ -91,6 +86,7 @@ export default async function Page() {
         <div className="container chapter-grid">
           {chapters.map((chapter, index) => {
             const meta = CATEGORY_META[chapter.category];
+            const { no, tone } = categoryChapter(chapter.category);
             return (
               <section
                 aria-label={meta.label}
@@ -102,9 +98,9 @@ export default async function Page() {
                   <span
                     aria-hidden="true"
                     className="chapter__number u-chapter"
-                    style={{ color: `var(--chapter-${tone(index)})` }}
+                    style={{ color: `var(--chapter-${tone})` }}
                   >
-                    {String(index + 1).padStart(2, "0")}
+                    {no}
                   </span>
                   <span className="chapter__label u-label-latin">{meta.latin}</span>
                   <span className="chapter__title u-chapter">{meta.label}</span>

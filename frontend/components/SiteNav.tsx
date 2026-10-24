@@ -32,7 +32,7 @@ export default function SiteNav() {
               className="nav-search__input"
               id="nav-search-input"
               name="q"
-              placeholder="搜索标题与正文"
+              placeholder="搜索文章"
               type="search"
             />
             <button className="nav-search__submit" type="submit">

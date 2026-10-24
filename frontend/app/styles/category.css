@@ -17,3 +17,66 @@
   font-size: var(--text-body-md);
   line-height: 1.75;
 }
+
+/* ===== X01 分类落地页首屏（对齐参考站 /self） ===== */
+.category-hero {
+  padding-top: clamp(48px, 8vw, 120px);
+}
+
+/* 编号：Bebas 无中文字形，只承载两位数字，纯装饰不进无障碍树 */
+.category-hero__number {
+  font-family: var(--font-label);
+  font-size: clamp(84px, 12vw, 190px);
+  line-height: 0.9;
+  text-shadow:
+    1px 1.5px 0 rgba(255, 255, 255, 0.95),
+    -1px -1px 1px rgba(23, 23, 23, 0.07);
+}
+
+.category-hero__label {
+  margin-top: 26px;
+  color: var(--color-secondary);
+}
+
+.category-hero__title {
+  margin-top: 10px;
+}
+
+.category-hero__lead {
+  margin-top: 22px;
+  max-width: 32em;
+  font-size: var(--text-body-lg);
+  line-height: 1.85;
+  color: var(--color-secondary);
+  text-wrap: pretty;
+}
+
+.category-archive {
+  padding-top: clamp(104px, 15vw, 220px);
+}
+
+.category-archive__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: var(--space-3xl);
+}
+
+.category-archive__label,
+.category-archive__count {
+  color: var(--color-secondary);
+}
+
+.category-archive__zh {
+  font-family: var(--font-text);
+  letter-spacing: 0.04em;
+  margin-left: 10px;
+}
+
+@media (max-width: 767px) {
+  .category-archive__head {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
