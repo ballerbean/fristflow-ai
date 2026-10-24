@@ -9,7 +9,9 @@ import type { Article } from "@/lib/api";
 import { CATEGORY_META, categoryChapter, formatDate, formatDateShort } from "@/lib/content";
 import {
   fetchEnglishArticles,
+  fetchEnglishCourses,
   fetchEnglishStats,
+  type CourseBookProgress,
   type EnglishVocabPoint,
 } from "@/lib/english-api";
 import styles from "./page.module.css";
@@ -22,6 +24,17 @@ export const metadata: Metadata = {
 const PAGE_SIZE = 9;
 /** 折线图横轴最多展示的日期标签数，避免标签重叠。 */
 const MAX_AXIS_LABELS = 6;
+/**
+ * 后端不可用时的降级数据：仍渲染 5 本 0 进度（本卡要求不出空态）。
+ * 真相源是后端 COURSE_TOTALS，此处只是同一份课数的副本，仅用于失败兜底。
+ */
+const FALLBACK_COURSE_BOOKS: CourseBookProgress[] = [
+  { book: "nce1", label: "新概念英语第一册", total: 72, done: 0, learning: 0, recent: [] },
+  { book: "nce2", label: "新概念英语第二册", total: 96, done: 0, learning: 0, recent: [] },
+  { book: "nce3", label: "新概念英语第三册", total: 60, done: 0, learning: 0, recent: [] },
+  { book: "nce4", label: "新概念英语第四册", total: 48, done: 0, learning: 0, recent: [] },
+  { book: "family-album-usa", label: "走遍美国", total: 78, done: 0, learning: 0, recent: [] },
+];
 
 function formatShortDate(value: string): string {
   const [, month, day] = value.split("-");
@@ -40,6 +53,49 @@ function buildVocabLabels(points: EnglishVocabPoint[]): string[] {
 function formatScore(score: number | null): string {
   if (score === null) return "—";
   return Number.isInteger(score) ? String(score) : score.toFixed(1);
+}
+
+/** 进度百分比：分母为教材固定课数，超出部分截到 100 以免填充溢出轨道。 */
+function progressPercent(book: CourseBookProgress): number {
+  if (book.total <= 0) return 0;
+  return Math.min(100, Math.round((book.done / book.total) * 100));
+}
+
+/** 教材进度区：聚合计数 + 最近完成，课文与音频一律留在外链侧，本站不复制。 */
+function CourseProgress({ books }: { books: CourseBookProgress[] }) {
+  return (
+    <ul className={styles.courseList}>
+      {books.map((book) => (
+        <li className={styles.courseItem} key={book.book}>
+          <div className={styles.courseRow}>
+            <span className={styles.courseLabel}>{book.label}</span>
+            <span aria-hidden="true" className={styles.courseBar}>
+              <i className={styles.courseFill} style={{ width: `${progressPercent(book)}%` }} />
+            </span>
+            <span className={`u-meta ${styles.courseCount}`}>
+              {book.done}/{book.total}
+            </span>
+          </div>
+          {book.recent.length > 0 && (
+            <ul className={styles.courseRecent}>
+              {book.recent.map((item) => (
+                <li className={styles.courseRecentItem} key={item.lesson_no}>
+                  <span className={`u-meta ${styles.courseRecentNo}`}>第 {item.lesson_no} 课</span>
+                  {item.article_slug ? (
+                    <Link className={styles.courseRecentLink} href={`/english/${item.article_slug}`}>
+                      {item.title || "未命名主题"}
+                    </Link>
+                  ) : (
+                    <span className={styles.courseRecentTitle}>{item.title || "未命名主题"}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -83,14 +139,16 @@ export default async function Page({
 }) {
   const { page = "1" } = await searchParams;
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const [articles, stats] = await Promise.all([
+  const [articles, stats, courses] = await Promise.all([
     fetchEnglishArticles(pageNum, PAGE_SIZE).catch(() => null),
     fetchEnglishStats().catch(() => null),
+    fetchEnglishCourses().catch(() => null),
   ]);
 
   const articleItems = articles?.items ?? [];
   const speaking = stats?.speaking_recent ?? [];
   const vocab = stats?.vocab_series ?? [];
+  const courseBooks = courses?.books.length ? courses.books : FALLBACK_COURSE_BOOKS;
   const meta = CATEGORY_META.english;
   /** 放宽为 string，避免字面量真值判断把 meta 收窄成 never。 */
   const overview: string = meta.overview;
@@ -110,6 +168,18 @@ export default async function Page({
           <p className="category-hero__label u-label-latin">{meta.latin}</p>
           <h1 className="category-hero__title u-chapter">{meta.label}</h1>
           <p className="category-hero__lead">{overview || meta.description}</p>
+        </section>
+
+        <section className={styles.section} aria-labelledby="english-courses-title">
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle} id="english-courses-title">
+              教材进度
+            </h2>
+            <p className={styles.sectionDescription}>
+              课号与完成进度由我自己记录，课文与音频一律在教材站阅读。
+            </p>
+          </div>
+          <CourseProgress books={courseBooks} />
         </section>
 
         <section
