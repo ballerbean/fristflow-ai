@@ -43,7 +43,8 @@ class Command(BaseCommand):
 
         index = {path.name.lower(): path for path in img_dir.iterdir() if path.is_file()}
         apply = bool(options["apply"])
-        self.stdout.write(f"img 目录：{img_dir}（{len(index)} 个文件），模式：{'执行' if apply else '演练'}")
+        mode = "执行" if apply else "演练"
+        self.stdout.write(f"img 目录：{img_dir}（{len(index)} 个文件），模式：{mode}")
 
         queryset = Article.objects.filter(deleted=False)
         if options["only_published"]:

@@ -121,6 +121,11 @@ STORAGES = {
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# 图片库位置（挂载目录，可多个）；生产用上传池 media/_library，无需配置
+IMAGE_LIBRARY_DIRS = [
+    p for p in [os.getenv("IMAGE_LIBRARY_DIR", "").strip()] if p
+]
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024

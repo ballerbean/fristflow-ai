@@ -39,8 +39,11 @@ services:
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:3000}
       LEDGER_BASE_URL: ${LEDGER_BASE_URL:-http://ledger:8888}
       DEMO_EMBED_ALLOWED_HOSTS: ${DEMO_EMBED_ALLOWED_HOSTS:-}
+      # 容器内的图片库挂载点（只读）；上传池 media/_library 无需配置
+      IMAGE_LIBRARY_DIR: /vault-img
     volumes:
       - media:/app/media
+      - "${IMAGE_LIBRARY_HOST_DIR:-C:/Obsidian_知识库/img}:/vault-img:ro"
     ports:
       - "8000:8000"
     healthcheck:
