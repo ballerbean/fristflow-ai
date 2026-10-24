@@ -18,6 +18,8 @@ export type ArticleKind = "article" | "artifact" | "log";
 /** 作品扩展元数据：仅 kind=artifact 的公开文章会返回。 */
 export interface ArtifactMeta {
   gallery?: string[];
+  /** 站内入口路径（如 /prompt-atlas），只接受 / 开头的站内绝对路径。 */
+  entry_url?: string;
   tool_url?: string;
   demo_url?: string;
 }
