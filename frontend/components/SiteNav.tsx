@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const links = [
+const links: { href: string; label: string; hard?: boolean }[] = [
+  { href: "/ledger", label: "记账", hard: true },
   { href: "/work", label: "工作" },
   { href: "/project", label: "项目" },
   { href: "/notes", label: "笔记" },
   { href: "/ai", label: "AI" },
   { href: "/english", label: "英语" },
-  { href: "/life", label: "生活" },
   { href: "/resume", label: "简历" },
 ];
 
@@ -40,16 +40,23 @@ export default function SiteNav() {
             </button>
           </form>
           <div className="nav-links">
-            {links.map((link) => (
-              <Link
-                aria-current={isActive(link.href) ? "page" : undefined}
-                className="nav-link"
-                href={link.href}
-                key={link.href}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {links.map((link) =>
+              link.hard ? (
+                // 记账是反代到独立容器的整页应用，必须整页跳转而非客户端路由
+                <a className="nav-link" href={link.href} key={link.href}>
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  aria-current={isActive(link.href) ? "page" : undefined}
+                  className="nav-link"
+                  href={link.href}
+                  key={link.href}
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
           </div>
         </div>
       </nav>

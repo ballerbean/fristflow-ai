@@ -68,3 +68,34 @@ export interface EnglishCourses {
 export function fetchEnglishCourses(): Promise<EnglishCourses> {
   return apiGet<EnglishCourses>("/english/courses");
 }
+
+/** 上海时区的今天，格式 YYYY-MM-DD（streak 以本地自然日计）。 */
+export function todayInShanghai(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(now);
+}
+
+/** YYYY-MM-DD 的前一天；用 UTC 解析避免时区偏移。 */
+function prevDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * 连续打卡天数：自然日连续，今天未打卡则从昨天起算（昨天的记录今天看仍然连续）。
+ * checkins 无序、含重复均可；空列表返回 0。
+ */
+export function streakDays(checkins: string[], today: string): number {
+  const days = new Set(checkins);
+  let cursor = today;
+  if (!days.has(cursor)) {
+    cursor = prevDay(cursor);
+    if (!days.has(cursor)) return 0;
+  }
+  let count = 0;
+  while (days.has(cursor)) {
+    count += 1;
+    cursor = prevDay(cursor);
+  }
+  return count;
+}

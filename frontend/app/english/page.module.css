@@ -77,6 +77,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 连续打卡：40px 大数字（≥28px，可用朱橙承载强调）+ 单位 + 累计 */
+.streakLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-sm);
+  margin: 0;
+}
+
+.streakNumber {
+  color: var(--color-accent);
+  font-family: var(--font-text);
+  font-size: 40px;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.streakUnit {
+  color: var(--color-primary);
+  font-size: var(--text-body-sm);
+}
+
+.streakTotal {
+  margin-left: auto;
+}
+
 /* 图表文字与网格：覆盖全局默认值，确保只落在 DESIGN.md 令牌上 */
 .block :global(.chart__label) {
   fill: var(--color-secondary);

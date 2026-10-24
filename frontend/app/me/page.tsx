@@ -14,6 +14,17 @@ export default function MePage() {
           </header>
 
           <div className="section-entries">
+            <a className="section-entry" href="/ledger">
+              <div className="section-entry__content">
+                <span className="section-entry__title">记账</span>
+                <span className="section-entry__description">
+                  完整记账应用：流水、账户、预算、理财与统计。写入需校验码解锁。
+                </span>
+              </div>
+              <div className="section-entry__aside">
+                <span className="section-entry__count">进入 →</span>
+              </div>
+            </a>
             <div className="section-entry">
               <div className="section-entry__content">
                 <span className="section-entry__title">财务概览</span>
