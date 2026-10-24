@@ -22,11 +22,17 @@ export interface ArtifactMeta {
   demo_url?: string;
 }
 
+/** 详情页相关文章条目：后端精简返回，绝不含正文。 */
+export type ArticleTeaser = Pick<
+  Article,
+  "category" | "slug" | "title" | "summary" | "published_at" | "reading_minutes"
+>;
+
 export interface Article {
   id: string;
   title: string;
   slug: string;
-  category: "notes" | "work" | "life" | "resume" | "project" | "ai" | "english";
+  category: "notes" | "work" | "resume" | "project" | "ai" | "english";
   summary: string;
   content_md: string;
   cover_image: string | null;
@@ -41,6 +47,8 @@ export interface Article {
   tags: { name: string; slug: string }[];
   kind?: ArticleKind;
   meta?: ArtifactMeta;
+  /** 详情端点内嵌的相关文章；列表端点与旧后端缺省，调用方按 [] 处理。 */
+  related?: ArticleTeaser[];
 }
 
 export interface Paginated<T> {

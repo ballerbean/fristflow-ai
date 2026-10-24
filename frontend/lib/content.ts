@@ -15,13 +15,6 @@ export const CATEGORY_META = {
     description: "项目实践、技术复盘与工作方法记录。",
     overview: "SAP 实施与运维的项目现场记录、问题排查与复盘。文章按项目阶段与问题类型整理，持续补充实际处理过程。",
   },
-  life: {
-    label: "生活记录",
-    short: "生",
-    latin: "LIFE ARCHIVE",
-    description: "日常生活、兴趣与个人成长的公开片段。",
-    overview: "日常生活、兴趣与个人成长的公开片段。只保留适合公开的部分，按时间顺序更新。",
-  },
   resume: {
     label: "简历",
     short: "简",
@@ -55,14 +48,13 @@ export const CATEGORY_META = {
   { label: string; short: string; latin: string; description: string; overview: string }
 >;
 
-/** 章节固定顺序，必须与后端 CHAPTER_ORDER 一致（work/project/notes/ai/english/life/resume）。 */
+/** 章节固定顺序，必须与后端 CHAPTER_ORDER 一致（work/project/notes/ai/english/resume）。 */
 export const CATEGORY_ORDER = [
   "work",
   "project",
   "notes",
   "ai",
   "english",
-  "life",
   "resume",
 ] as const;
 

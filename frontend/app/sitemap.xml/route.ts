@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
-  const staticRoutes = ["", "/resume", "/work", "/notes", "/life", "/tags", "/search", "/about"];
+  const staticRoutes = ["", "/resume", "/work", "/notes", "/tags", "/search", "/about"];
   const urls = staticRoutes.map(
     (p) => `  <url><loc>${base}${p}</loc><lastmod>${new Date().toISOString()}</lastmod></url>`,
   );

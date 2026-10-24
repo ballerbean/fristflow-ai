@@ -1365,6 +1365,93 @@ h3 {
   color: var(--color-accent-text);
 }
 
+/* ===== 详情页目录侧栏（≥1024px）：sticky 右栏；窄屏保留上方 details 折叠目录 ===== */
+.article-toc-rail {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .article-detail__inner {
+    display: grid;
+    grid-template-columns: minmax(0, var(--reading-max)) 200px;
+    column-gap: clamp(48px, 6vw, 96px);
+    justify-content: center;
+    align-items: start;
+    /* 侧栏加入后放开 720px 限宽，由栅格列接管 */
+    max-width: none;
+  }
+
+  .article-detail__main {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .article-toc {
+    display: none;
+  }
+
+  .article-toc-rail {
+    display: block;
+    grid-column: 2;
+    position: sticky;
+    top: 96px;
+    padding-left: 16px;
+    border-left: 1px solid var(--color-line);
+  }
+}
+
+.article-toc-rail__title {
+  margin: 0;
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+
+.article-toc-rail__list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-toc-rail__item--3 {
+  padding-left: 14px;
+}
+
+.article-toc-rail__link {
+  display: inline-block;
+  padding: 3px 0;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.article-toc-rail__link:hover {
+  color: var(--color-accent-text);
+}
+
+/* ===== 详情页相关文章：发丝线分隔 + 28px 衬线标题 + 复用条目行 ===== */
+.article-detail__related {
+  margin-top: 56px;
+  padding-top: 30px;
+  border-top: 1px solid var(--color-line);
+}
+
+.article-detail__related-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+/* ===== /now 页更新时间 ===== */
+.now-page__updated {
+  margin: 48px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-line);
+}
+
 .article-detail__body {
   margin-top: 48px;
 }
@@ -1902,6 +1989,7 @@ h3 {
   .skip-link,
   .back-link,
   .article-toc,
+  .article-toc-rail,
   .article-detail__tags,
   .home-hero__links,
   .empty-state__action {

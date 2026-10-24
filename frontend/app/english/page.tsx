@@ -11,6 +11,8 @@ import {
   fetchEnglishArticles,
   fetchEnglishCourses,
   fetchEnglishStats,
+  streakDays,
+  todayInShanghai,
   type CourseBookProgress,
   type EnglishVocabPoint,
 } from "@/lib/english-api";
@@ -234,6 +236,22 @@ export default async function Page({
             />
           ) : (
             <div className={styles.blocks}>
+              <div className={styles.block}>
+                <div className={styles.blockHead}>
+                  <h3 className={styles.blockTitle}>连续打卡</h3>
+                  <span className={styles.blockMeta}>自然日连续 · 上海时区</span>
+                </div>
+                <p className={styles.streakLine}>
+                  <strong className={styles.streakNumber}>
+                    {streakDays(stats.checkins, todayInShanghai())}
+                  </strong>
+                  <span className={styles.streakUnit}>天连续</span>
+                  <span className={`u-meta ${styles.streakTotal}`}>
+                    累计 {new Set(stats.checkins).size} 天
+                  </span>
+                </p>
+              </div>
+
               <div className={styles.block}>
                 <div className={styles.blockHead}>
                   <h3 className={styles.blockTitle}>打卡热力图</h3>

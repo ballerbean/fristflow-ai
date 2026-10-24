@@ -1,8 +1,8 @@
 import Link from "next/link";
-import type { Article } from "@/lib/api";
+import type { ArticleTeaser } from "@/lib/api";
 import { articleHref, CATEGORY_META, formatDate } from "@/lib/content";
 
-export default function ArticleRow({ article }: { article: Article }) {
+export default function ArticleRow({ article }: { article: ArticleTeaser }) {
   const category = CATEGORY_META[article.category];
 
   return (
