@@ -3,6 +3,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import "./globals.css";
 import "./styles/components.css";
+import "./styles/category.css";
 import "./styles/prose.css";
 import "./styles/artifact.css";
 import "./styles/home.css";

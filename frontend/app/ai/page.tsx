@@ -4,6 +4,7 @@ import ArticleRow from "@/components/ArticleRow";
 import ArtifactGrid from "@/components/ArtifactGrid";
 import EmptyState from "@/components/EmptyState";
 import Pagination from "@/components/Pagination";
+import { CATEGORY_META } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "AI 探索",
@@ -37,6 +38,11 @@ export default async function Page({
             记录 AI 相关的实践与思考，也把做出来的工具、演示与图片整理成可浏览的作品集。
           </p>
         </header>
+
+        <section className="category-overview">
+          <p className="category-overview__label u-label-cjk">关于本分类</p>
+          <p className="category-overview__text">{CATEGORY_META.ai.overview}</p>
+        </section>
 
         <section aria-labelledby="ai-articles-title" className="ai-section">
           <div className="ai-section__header">

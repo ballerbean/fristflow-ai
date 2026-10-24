@@ -24,6 +24,21 @@ export default function SiteNav() {
           <Link className="brand" href="/" aria-label="Bean 首页">
             Bean
           </Link>
+          <form className="nav-search" action="/search" method="GET" role="search">
+            <label className="nav-search__label sr-only" htmlFor="nav-search-input">
+              搜索站内内容
+            </label>
+            <input
+              className="nav-search__input"
+              id="nav-search-input"
+              name="q"
+              placeholder="搜索标题与正文"
+              type="search"
+            />
+            <button className="nav-search__submit" type="submit">
+              搜索
+            </button>
+          </form>
           <div className="nav-links">
             {links.map((link) => (
               <Link

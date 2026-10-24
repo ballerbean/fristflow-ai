@@ -23,6 +23,11 @@ export default function CategoryListPage({ category, title, data }: Props) {
           <p className="page-description">{description}</p>
         </header>
 
+        <section className="category-overview">
+          <p className="category-overview__label u-label-cjk">关于本分类</p>
+          <p className="category-overview__text">{CATEGORY_META[category].overview}</p>
+        </section>
+
         {articles.length > 0 ? (
           <>
             <div className="article-list">
