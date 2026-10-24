@@ -119,41 +119,51 @@
   margin-left: auto;
 }
 
+/* 纸墨语言：无填充、无四周描边，只留一条发丝下边框 */
 .nav-search__input {
-  width: 200px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  width: 170px;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-hairline);
   color: var(--color-primary);
   font-family: var(--font-text);
-  font-size: var(--text-body-sm);
+  font-size: 13px;
   line-height: 1.4;
+  transition: border-bottom-color var(--dur-fast) var(--ease);
 }
 
 .nav-search__input::placeholder {
   color: var(--color-secondary);
+  opacity: 0.8;
+}
+
+.nav-search__input:focus {
+  border-bottom-color: var(--color-accent-text);
+}
+
+/* focus ring 不可省：键盘焦点必须可见，不复用 hover 样式 */
+.nav-search__input:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 3px;
 }
 
 .nav-search__submit {
   flex: 0 0 auto;
-  padding: 4px 12px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-pill);
-  background: transparent;
+  padding: 4px 0;
+  border: 0;
+  background: none;
   color: var(--color-accent-text);
   font-family: var(--font-text);
-  font-size: var(--text-label);
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.06em;
-  transition:
-    border-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
 }
 
 .nav-search__submit:hover {
-  border-color: var(--color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* 桌面端回车即可提交，按钮让位给输入框 */
@@ -165,7 +175,7 @@
 
 @media (max-width: 1023px) {
   .nav-search__input {
-    width: 150px;
+    width: 140px;
   }
 }
 
@@ -184,7 +194,7 @@
   .nav-search__input {
     min-width: 0;
     flex: 1 1 auto;
-    width: auto;
+    width: 100%;
   }
 }
 

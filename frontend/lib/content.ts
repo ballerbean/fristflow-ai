@@ -55,6 +55,28 @@ export const CATEGORY_META = {
   { label: string; short: string; latin: string; description: string; overview: string }
 >;
 
+/** 章节固定顺序，必须与后端 CHAPTER_ORDER 一致（work/project/notes/ai/english/life/resume）。 */
+export const CATEGORY_ORDER = [
+  "work",
+  "project",
+  "notes",
+  "ai",
+  "english",
+  "life",
+  "resume",
+] as const;
+
+export const CATEGORY_TONES = ["sky", "pink", "lilac", "mint", "butter"] as const;
+
+/** 首页与分类页共用同一套编号与章节色，保证同一分类在两处取值一致。 */
+export function categoryChapter(category: Article["category"]): { no: string; tone: string } {
+  const index = Math.max(0, CATEGORY_ORDER.indexOf(category as (typeof CATEGORY_ORDER)[number]));
+  return {
+    no: String(index + 1).padStart(2, "0"),
+    tone: CATEGORY_TONES[index % CATEGORY_TONES.length],
+  };
+}
+
 export function articleHref(article: Pick<Article, "category" | "slug">): string {
   return `/${article.category}/${article.slug}`;
 }

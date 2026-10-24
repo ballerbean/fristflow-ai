@@ -6,7 +6,7 @@ import Heatmap from "@/components/Heatmap";
 import LineChart from "@/components/charts/LineChart";
 import Pagination from "@/components/Pagination";
 import type { Article } from "@/lib/api";
-import { CATEGORY_META, formatDate, formatDateShort } from "@/lib/content";
+import { CATEGORY_META, categoryChapter, formatDate, formatDateShort } from "@/lib/content";
 import {
   fetchEnglishArticles,
   fetchEnglishStats,
@@ -91,24 +91,31 @@ export default async function Page({
   const articleItems = articles?.items ?? [];
   const speaking = stats?.speaking_recent ?? [];
   const vocab = stats?.vocab_series ?? [];
+  const meta = CATEGORY_META.english;
+  /** 放宽为 string，避免字面量真值判断把 meta 收窄成 never。 */
+  const overview: string = meta.overview;
+  const { no, tone } = categoryChapter("english");
 
   return (
     <div className="page">
       <div className="container">
-        <header className="page-header">
-          <p className="eyebrow">ENGLISH / LEARNING</p>
-          <h1 className="page-title">英语学习</h1>
-          <p className="page-description">
-            记录英语学习的方法与复盘，也用打卡、词汇量和口语数据回看最近的状态。
+        <section className="category-hero">
+          <p
+            aria-hidden="true"
+            className="category-hero__number"
+            style={{ color: `var(--chapter-${tone})` }}
+          >
+            {no}
           </p>
-        </header>
-
-        <section className="category-overview">
-          <p className="category-overview__label u-label-cjk">关于本分类</p>
-          <p className="category-overview__text">{CATEGORY_META.english.overview}</p>
+          <p className="category-hero__label u-label-latin">{meta.latin}</p>
+          <h1 className="category-hero__title u-chapter">{meta.label}</h1>
+          <p className="category-hero__lead">{overview || meta.description}</p>
         </section>
 
-        <section className={styles.section} aria-labelledby="english-articles-title">
+        <section
+          className={`${styles.section} category-archive`}
+          aria-labelledby="english-articles-title"
+        >
           <div className={styles.sectionHead}>
             <h2 className={styles.sectionTitle} id="english-articles-title">
               文章
