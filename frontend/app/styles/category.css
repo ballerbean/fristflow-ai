@@ -1,0 +1,19 @@
+/* ===== W02 分类页概览区（概览 → 内容 两段结构） ===== */
+.category-overview {
+  margin-top: var(--space-xl);
+  margin-bottom: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-hairline);
+  max-width: 640px;
+}
+
+.category-overview__label {
+  color: var(--color-secondary);
+  margin-bottom: var(--space-xs);
+}
+
+.category-overview__text {
+  color: var(--color-secondary);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+}

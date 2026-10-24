@@ -6,7 +6,7 @@ import Heatmap from "@/components/Heatmap";
 import LineChart from "@/components/charts/LineChart";
 import Pagination from "@/components/Pagination";
 import type { Article } from "@/lib/api";
-import { formatDate, formatDateShort } from "@/lib/content";
+import { CATEGORY_META, formatDate, formatDateShort } from "@/lib/content";
 import {
   fetchEnglishArticles,
   fetchEnglishStats,
@@ -102,6 +102,11 @@ export default async function Page({
             记录英语学习的方法与复盘，也用打卡、词汇量和口语数据回看最近的状态。
           </p>
         </header>
+
+        <section className="category-overview">
+          <p className="category-overview__label u-label-cjk">关于本分类</p>
+          <p className="category-overview__text">{CATEGORY_META.english.overview}</p>
+        </section>
 
         <section className={styles.section} aria-labelledby="english-articles-title">
           <div className={styles.sectionHead}>

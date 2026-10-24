@@ -6,46 +6,53 @@ export const CATEGORY_META = {
     short: "笔",
     latin: "LEARNING NOTES",
     description: "持续整理的学习笔记、阅读记录与方法沉淀。",
+    overview: "学习笔记、读书拆解与方法沉淀。这里记录正在学什么、怎么学，以及读完之后留下来的可复用结论。",
   },
   work: {
     label: "工作项目",
     short: "工",
     latin: "HARNESS WORK",
     description: "项目实践、技术复盘与工作方法记录。",
+    overview: "SAP 实施与运维的项目现场记录、问题排查与复盘。文章按项目阶段与问题类型整理，持续补充实际处理过程。",
   },
   life: {
     label: "生活记录",
     short: "生",
     latin: "LIFE ARCHIVE",
     description: "日常生活、兴趣与个人成长的公开片段。",
+    overview: "日常生活、兴趣与个人成长的公开片段。只保留适合公开的部分，按时间顺序更新。",
   },
   resume: {
     label: "简历",
     short: "简",
     latin: "RESUME",
     description: "个人经历与能力概览。",
+    overview: "个人经历、能力结构与职业线索。当前以 Markdown 简历的形式维护，随经历变化持续更新。",
   },
   project: {
     label: "项目",
     short: "项",
     latin: "BUILD PROJECTS",
     description: "独立项目的设计、实现与迭代记录。",
+    overview: "独立项目的设计、实现与迭代过程。每个项目从目标与约束写起，再记录关键取舍和后续改进。",
   },
   ai: {
     label: "AI 探索",
     short: "AI",
     latin: "HARNESS AI",
     description: "AI 相关的实践记录、工具与作品。",
+    overview: "AI 相关的实践记录、工具与作品。文章记录使用与搭建过程，作品以“作品”类型单独呈现，便于直接打开。",
   },
   english: {
     label: "英语学习",
     short: "英",
     latin: "ENGLISH PRACTICE",
     description: "英语打卡、词汇量与口语练习记录。",
+    overview: "英语打卡、词汇量与口语练习的长期记录。用连续数据和阶段复盘观察进步，而不是只看单次成绩。",
   },
 } as const satisfies Record<
   Article["category"],
-  { label: string; short: string; latin: string; description: string }
+  { label: string; short: string; latin: string; description: string; overview: string }
 >;
 
 export function articleHref(article: Pick<Article, "category" | "slug">): string {
