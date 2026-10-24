@@ -11,7 +11,7 @@
     var IMPORT_URL = root.getAttribute("data-import-url") || "";
     var CHANGELIST_URL = root.getAttribute("data-changelist-url") || "/admin/content/article/";
 
-    var DOC_EXTS = [".md", ".markdown"];
+    var DOC_EXTS = [".md", ".markdown", ".txt", ".docx", ".pdf"];
     var IMAGE_EXTS = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
     var ALLOWED_EXTS = DOC_EXTS.concat(IMAGE_EXTS);
 
@@ -297,7 +297,7 @@
             return;
         }
         if (!state.files.some(isDocEntry)) {
-            showError("请至少选择一篇 Markdown 文档（.md / .markdown）。");
+            showError("请至少选择一篇文档（.md / .txt / .docx / .pdf）。");
             return;
         }
         clearError();
@@ -402,6 +402,12 @@
         titleInput.value = item.title || "";
         titleInput.setAttribute("aria-label", "「" + (item.name || "未命名文件") + "」的识别标题");
         titleCell.appendChild(titleInput);
+        if (item.note) {
+            var noteHint = document.createElement("p");
+            noteHint.className = "bi-category-hint";
+            noteHint.textContent = item.note;
+            titleCell.appendChild(noteHint);
+        }
         row.appendChild(titleCell);
 
         var categoryCell = document.createElement("td");
@@ -608,6 +614,8 @@
             errorCell.className = "bi-cell-error";
         }
         row.appendChild(errorCell);
+
+        row.appendChild(makeCell(result.note || "—", "bi-cell-note"));
 
         var linkCell = document.createElement("td");
         if (result.article_id) {
