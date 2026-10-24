@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+from collections import defaultdict
+
+from django.db.models import Count, Q
 from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI
 from ninja.errors import HttpError
 from ninja.security import django_auth
 
-from .models import EnglishLog, VocabSnapshot
+from content.models import Article
+
+from .models import COURSE_TOTALS, CourseBook, CourseLesson, EnglishLog, VocabSnapshot
 
 english_api = NinjaAPI(
     title="Fristflow English API",
@@ -14,6 +19,7 @@ english_api = NinjaAPI(
 )
 
 SPEAKING_RECENT_LIMIT = 10
+COURSE_RECENT_LIMIT = 3
 
 
 def require_staff(request: HttpRequest) -> None:
@@ -44,6 +50,59 @@ def english_stats_public(request: HttpRequest, response: HttpResponse) -> dict:
     """公开学习看板数据：仅打卡日期、词汇量序列、口语时长/材料/评分，不含备注与音频。"""
     response["Cache-Control"] = "public, max-age=60"
     return _build_stats()
+
+
+@english_api_public.get("/courses")
+def public_courses(request: HttpRequest, response: HttpResponse) -> dict:
+    """教材进度索引：只给聚合计数与最近完成的少量条目，不含课时明细、课文与音频。"""
+    response["Cache-Control"] = "no-store"
+    return {"books": _build_course_books()}
+
+
+def _build_course_books() -> list[dict]:
+    """5 本教材全部返回（含 0 进度）；total 取自 COURSE_TOTALS，不随录入进度变化。"""
+    counts = {
+        row["book"]: row
+        for row in CourseLesson.objects.values("book").annotate(
+            done=Count("id", filter=Q(status=CourseLesson.Status.DONE)),
+            learning=Count("id", filter=Q(status=CourseLesson.Status.LEARNING)),
+        )
+    }
+    finished = list(
+        CourseLesson.objects.filter(
+            status=CourseLesson.Status.DONE, finished_at__isnull=False
+        ).order_by("book", "-finished_at", "-lesson_no")
+    )
+    # 关联笔记只在文章已发布时给出 slug，公开接口不得因课时索引泄露草稿；
+    # 用 values_list 取 slug 而非 select_related，避免把正文 content_md 读进内存。
+    public_slugs = dict(
+        Article.published.filter(
+            pk__in={item.article_id for item in finished if item.article_id}
+        ).values_list("id", "slug")
+    )
+    recent: dict[str, list[dict]] = defaultdict(list)
+    for item in finished:
+        if len(recent[item.book]) >= COURSE_RECENT_LIMIT:
+            continue
+        recent[item.book].append(
+            {
+                "lesson_no": item.lesson_no,
+                "title": item.title,
+                "finished_at": item.finished_at.isoformat(),
+                "article_slug": public_slugs.get(item.article_id),
+            }
+        )
+    return [
+        {
+            "book": book,
+            "label": label,
+            "total": COURSE_TOTALS[book],
+            "done": counts.get(book, {}).get("done", 0),
+            "learning": counts.get(book, {}).get("learning", 0),
+            "recent": recent.get(book, []),
+        }
+        for book, label in CourseBook.choices
+    ]
 
 
 def _build_stats() -> dict:
