@@ -245,7 +245,7 @@ def test_bulk_upload_imports_titles_and_reports_failures(client: Client):
             content_type="text/markdown",
         ),
         SimpleUploadedFile(
-            "unsupported.txt",
+            "unsupported.rtf",
             (
                 "---\n"
                 "title: 不应落库\n"
@@ -265,8 +265,8 @@ def test_bulk_upload_imports_titles_and_reports_failures(client: Client):
     assert results["front-matter.md"]["title"] == "合成标题甲"
     assert results["h1-only.md"]["ok"] is True
     assert results["h1-only.md"]["title"] == "合成标题乙"
-    assert results["unsupported.txt"]["ok"] is False
-    assert results["unsupported.txt"]["error"]
+    assert results["unsupported.rtf"]["ok"] is False
+    assert results["unsupported.rtf"]["error"]
     assert Article.objects.count() == 2
     assert set(Article.objects.values_list("title", flat=True)) == {"合成标题甲", "合成标题乙"}
 
@@ -742,3 +742,163 @@ def test_home_keeps_existing_fields_with_chapters(client: Client):
     assert set(data["counts"]) == set(Article.Category.values)
     assert isinstance(data["latest"], list)
     assert all("title" in item and "slug" in item for item in data["latest"])
+
+
+# ===== Y03 文档转换 + 图片库补齐 =====
+
+
+def _synthetic_docx_bytes(title: str = "合成标题") -> bytes:
+    """现场生成一份合成 Word 文档：一级标题 + 一段正文。"""
+    from docx import Document
+
+    document = Document()
+    document.add_heading(title, level=1)
+    document.add_paragraph("合成正文段落。")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+def _palette_png_bytes() -> tuple[bytes, tuple[int, int, int]]:
+    """现场生成一张索引（P 模式）PNG，返回 (字节, 期望像素色)。"""
+    indexed = Image.new("P", (4, 4))
+    indexed.putpalette([i * 3 % 256 for i in range(256 * 3)])
+    for x in range(4):
+        for y in range(4):
+            indexed.putpixel((x, y), (x + y) % 4 + 1)
+    buffer = io.BytesIO()
+    indexed.save(buffer, format="PNG")
+    return buffer.getvalue(), indexed.convert("RGB").getpixel((3, 3))
+
+
+def test_single_upload_docx_creates_article_with_heading(client: Client):
+    """Word 文档上传后应转成 Markdown，标题与正文标题都正确。"""
+    login(client)
+    upload = SimpleUploadedFile(
+        "合成简历.docx",
+        _synthetic_docx_bytes("合成标题"),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+
+    response = client.post("/api/v1/admin/articles/upload", {"file": upload})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["title"] == "合成标题"
+    assert data["content_md"].startswith("# 合成标题")
+    assert "合成正文段落。" in data["content_md"]
+
+
+def test_single_upload_txt_gbk_keeps_chinese(client: Client):
+    """GBK 编码的 txt 要能解码成功，中文不能乱码。"""
+    login(client)
+    text = "# 合成标题\n\n中文段落\n\n另一段"
+    upload = SimpleUploadedFile("gbk.txt", text.encode("gbk"), content_type="text/plain")
+
+    response = client.post("/api/v1/admin/articles/upload", {"file": upload})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["title"] == "合成标题"
+    assert "中文段落" in data["content_md"]
+    assert "另一段" in data["content_md"]
+
+
+def test_bulk_upload_pdf_without_text_layer_fails_only_that_entry(client: Client):
+    """扫描件 PDF（无文本层）该条失败，同批的 Markdown 照常导入。"""
+    from content.tests.test_document_extract import _pdf
+
+    login(client)
+    files = [
+        markdown_upload("ok.md", "# 正常文档\n\n正文"),
+        SimpleUploadedFile("扫描件.pdf", _pdf(["", ""]), content_type="application/pdf"),
+    ]
+
+    response = client.post("/api/v1/admin/articles/upload_bulk", {"files": files})
+
+    assert response.status_code == 200
+    results = {item["name"]: item for item in response.json()["results"]}
+    assert results["ok.md"]["ok"] is True
+    assert results["扫描件.pdf"]["ok"] is False
+    assert "文本层" in results["扫描件.pdf"]["error"]
+    assert Article.objects.filter(title="正常文档").exists()
+    assert not Article.objects.filter(title="扫描件").exists()
+
+
+def test_bulk_upload_mixes_markdown_and_docx(client: Client):
+    """同一批里混 Markdown 与 Word，两条都要成功。"""
+    login(client)
+    files = [
+        markdown_upload("a.md", "# 甲文档\n\n正文甲"),
+        SimpleUploadedFile(
+            "b.docx",
+            _synthetic_docx_bytes("乙文档"),
+            content_type=(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ),
+        ),
+    ]
+
+    response = client.post("/api/v1/admin/articles/upload_bulk", {"files": files})
+
+    assert response.status_code == 200
+    results = {item["name"]: item for item in response.json()["results"]}
+    assert results["a.md"]["ok"] is True
+    assert results["b.docx"]["ok"] is True
+    assert results["b.docx"]["title"] == "乙文档"
+    assert "人工校对" in results["b.docx"]["note"]
+    assert set(Article.objects.values_list("title", flat=True)) == {"甲文档", "乙文档"}
+
+
+def test_bulk_import_fills_missing_images_from_library(client: Client, tmp_path):
+    """引用了图但本批没带时，从图片库自动补齐并改写引用。"""
+    from django.test import override_settings
+
+    from content.image_library import clear_index_cache
+    from content.media import MEDIA_DIR
+
+    library = tmp_path / "vault-img"
+    library.mkdir()
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4), (10, 20, 30)).save(buffer, format="PNG")
+    (library / "x.png").write_bytes(buffer.getvalue())
+    clear_index_cache()
+
+    login(client)
+    files = [markdown_upload("doc.md", "# 图文档\n\n![[x.png]]\n")]
+
+    with override_settings(IMAGE_LIBRARY_DIRS=[str(library)]):
+        response = client.post("/api/v1/admin/articles/upload_bulk", {"files": files})
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert "自动补图 1 张" in result["note"]
+
+    article = Article.objects.get(title="图文档")
+    assert "[[x.png]]" not in article.content_md
+    assert "![](/media/" in article.content_md
+    assert article.images.count() == 1
+    filename = article.content_md.split("/media/")[1].split(")")[0]
+    assert (MEDIA_DIR / filename).is_file()
+
+
+def test_single_image_upload_keeps_palette_png_colors(client: Client):
+    """回归：索引 PNG 去 EXIF 时必须补回调色板，否则整张变黑。"""
+    from content.media import MEDIA_DIR
+
+    login(client)
+    article = make_article(title="调色板图片")
+    data, expected = _palette_png_bytes()
+    upload = SimpleUploadedFile("palette.png", data, content_type="image/png")
+
+    response = client.post(
+        "/api/v1/admin/articles/upload",
+        {"file": upload, "article_id": str(article.pk)},
+    )
+
+    assert response.status_code == 200
+    filename = response.json()["url"].removeprefix("/media/")
+    with Image.open(MEDIA_DIR / filename) as stored:
+        assert stored.convert("RGB").getpixel((3, 3)) == expected
+

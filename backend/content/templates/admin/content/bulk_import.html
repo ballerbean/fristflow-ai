@@ -104,6 +104,7 @@
     .bulk-import .bi-action-skipped { opacity: .7; }
     .bulk-import .bi-action-failed { color: #d63638; }
     .bulk-import .bi-cell-error { color: #d63638; }
+    .bulk-import .bi-cell-note { font-size: 12px; opacity: .8; line-height: 1.5; }
 </style>
 {% endblock %}
 
@@ -121,16 +122,16 @@
         <section id="bi-step-upload" class="bi-step">
             <h2 class="bi-step-title">① 选择文件</h2>
             <p class="bi-help">
-                把 .md 和图片一起拖到这里（整页都可拖入），或点击选择。
-                单批最多 {{ max_files|default:20 }} 篇 Markdown 文档，图片可与文档一起拖入；
+                把文档和图片一起拖到这里（整页都可拖入），或点击选择。
+                单批最多 {{ max_files|default:20 }} 篇文档，图片可与文档一起拖入；
                 导入后一律为草稿，发布需人工复核。
             </p>
             <div id="bi-dropzone" class="bi-dropzone" tabindex="0" role="button"
                  aria-label="点击选择文件，或把文件拖到这里">
-                <p class="bi-dropzone-title">把 .md 和图片一起拖到这里，或点击选择</p>
-                <p class="bi-dropzone-hint">支持 .md / .markdown / png / jpg / jpeg / webp</p>
+                <p class="bi-dropzone-title">把文档和图片一起拖到这里，或点击选择</p>
+                <p class="bi-dropzone-hint">支持 .md / .txt / .docx / .pdf，非 Markdown 文件会自动转换为 Markdown；图片支持 png / jpg / jpeg / webp</p>
                 <input type="file" id="bi-file-input" class="bi-file-input" multiple
-                       accept=".md,.markdown,.png,.jpg,.jpeg,.webp">
+                       accept=".md,.markdown,.txt,.docx,.pdf,.png,.jpg,.jpeg,.webp">
             </div>
             <p id="bi-selection" class="bi-selection" hidden></p>
             <div class="bi-actions">
@@ -196,6 +197,7 @@
                             <th>动作</th>
                             <th>标题</th>
                             <th>失败原因</th>
+                            <th>说明</th>
                             <th>操作</th>
                         </tr>
                     </thead>
