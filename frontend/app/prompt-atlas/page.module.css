@@ -1,0 +1,222 @@
+/* ===== Z1 提示词档案馆 · 概览页 =====
+ * 令牌事实源：DESIGN.md v2「章节制」——纸底 / 1px 发丝线 / 零阴影 / 零圆角 / 零底色卡片。
+ * 网格语言对齐 home.css 的 .chapter（发丝线分隔 + auto-fit 列 + 入场错峰），不另起配色。 */
+
+/* 今日一签：发丝线上下两道围出的窄横条，零阴影零圆角。 */
+.daily {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-lg);
+  margin-top: clamp(56px, 8vw, 104px);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-hairline);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.dailyLabel {
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.dailyLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-md);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dailyTitle {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.55;
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.dailyLink:hover .dailyTitle {
+  transform: translateX(4px);
+}
+
+.dailySummary {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-body-sm);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.dailyCategory {
+  color: var(--color-accent-text);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* ===== 分类网格 =====
+ * 桌面 3 栏（容器 1080px + 最小 280px 自然落在 3 栏），不足 3 类时 auto-fit 自动收缩。 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  column-gap: var(--space-4xl);
+  row-gap: var(--space-5xl);
+  margin: clamp(72px, 10vw, 128px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--color-hairline);
+  animation: atlas-in var(--dur-reveal) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+@keyframes atlas-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 整卡即链接：无底色、无阴影、直角。 */
+.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 焦点态不复用 hover 样式，与全局 :focus-visible 同值（写明以免被后续重写覆盖）。 */
+.card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* 编号：统一墨灰（用户决策：不用原站 10 色），u-meta 刻度。 */
+.no {
+  display: block;
+  color: var(--color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  display: block;
+  margin-top: var(--space-lg);
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.55;
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.card:hover .name {
+  transform: translateX(4px);
+}
+
+.en {
+  display: block;
+  margin-top: var(--space-2xs);
+  color: var(--color-secondary);
+}
+
+.desc {
+  display: block;
+  min-height: 3.5em;
+  margin-top: var(--space-sm);
+  color: var(--color-ink-soft);
+  font-size: var(--text-body-sm);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+/* 条数徽章：含中文字形，不能走 u-meta（Bebas 无中文字形），用无衬线 label 刻度。 */
+.count {
+  display: block;
+  margin-top: var(--space-lg);
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* tags 前 3 个：沿用 u-meta 刻度，不引入新色、不加外框。 */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.tag {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
+}
+
+.tag::before {
+  content: "#";
+  margin-right: 2px;
+}
+
+/* 底部链到书架：文字 + 箭头，不做实心按钮。 */
+.browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: clamp(72px, 10vw, 128px);
+  color: var(--color-accent-text);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-decoration: none;
+}
+
+.browse span {
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.browse:hover span {
+  transform: translateX(4px);
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    column-gap: var(--space-xl);
+  }
+}
+
+@media (max-width: 767px) {
+  .daily {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    animation: none;
+  }
+
+  .name,
+  .dailyTitle,
+  .browse span {
+    transition: none;
+  }
+}
