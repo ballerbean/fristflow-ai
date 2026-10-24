@@ -411,3 +411,40 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
+
+/* ===== Z3 站内入口卡（artifact-card--entry）=====
+ * 只追加，不改写上方既有条目。语言沿用工具卡：发丝线、零阴影、纸面一档明度差。
+ * 整卡是 <a>，故 hover 位移落在卡体本身（.artifact-card:hover 的 transform:none 会被下面覆盖）。
+ */
+.artifact-card--entry {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition:
+    transform var(--dur-hover) var(--ease),
+    border-color var(--dur-hover) var(--ease);
+}
+
+.artifact-card--entry:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-primary);
+}
+
+/* 焦点态不复用 hover 样式：只描边，不位移、不改边框色 */
+.artifact-card--entry:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  transform: none;
+}
+
+.artifact-card--entry .artifact-card__action {
+  color: var(--color-accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artifact-card--entry,
+  .artifact-card--entry:hover {
+    transition: none;
+    transform: none;
+  }
+}
+

@@ -80,6 +80,26 @@ function ToolCard({ article, url }: { article: Article; url: string }) {
   );
 }
 
+/** 站内入口卡：整卡可点，链接只接受站内绝对路径（复用 sitePath 的 // 与协议过滤）。 */
+function EntryCard({ article, href }: { article: Article; href: string }) {
+  return (
+    <a
+      aria-label={`进入档案馆：${article.title}`}
+      className="artifact-card artifact-card--entry"
+      href={href}
+    >
+      <div className="artifact-card__body">
+        <p className="artifact-card__kicker u-label-cjk">档案</p>
+        <h3 className="artifact-card__title">{article.title}</h3>
+        {article.summary && <p className="artifact-card__summary">{article.summary}</p>}
+        <span className="artifact-card__action">
+          进入档案馆<span aria-hidden="true"> →</span>
+        </span>
+      </div>
+    </a>
+  );
+}
+
 function DemoCard({ article, url }: { article: Article; url: string }) {
   return (
     <article className="artifact-card artifact-card--demo">
@@ -124,11 +144,15 @@ function PlainCard({ article }: { article: Article }) {
 export default function ArtifactCard({ article }: { article: Article }) {
   const meta = article.meta ?? {};
   const gallery: string[] = Array.isArray(meta.gallery) ? meta.gallery.filter(sitePath) : [];
+  const entryUrl = sitePath(meta.entry_url) ? meta.entry_url : null;
   const toolUrl = externalUrl(meta.tool_url);
   const demoUrl = externalUrl(meta.demo_url);
 
   if (gallery.length > 0) {
     return <GalleryCard article={article} images={gallery} />;
+  }
+  if (entryUrl) {
+    return <EntryCard article={article} href={entryUrl} />;
   }
   if (toolUrl) {
     return <ToolCard article={article} url={toolUrl} />;
