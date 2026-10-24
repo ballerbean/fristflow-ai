@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 import yaml
+from django.db.models import Case, Count, IntegerField, Q, When
 from django.http import HttpRequest, HttpResponse
 from ninja import Form, NinjaAPI, Router, Schema
 from ninja.errors import HttpError
@@ -129,6 +130,45 @@ def article_dict(article: Article) -> dict:
     return payload
 
 
+RELATED_LIMIT = 3
+
+
+def related_articles(article: Article, limit: int = RELATED_LIMIT) -> list[dict]:
+    """详情页相关文章：共享标签多者优先，其次同分类，再按发布新旧。
+
+    只从 Article.published 取、排除自身；与当前文章既无共享标签也不同分类时
+    返回空列表，前台据此不渲染区块。条目为精简字段，绝不含 content_md。
+    注意：不要把 shared 与分类标志组合成单一过滤字段——tag_ids 为空时
+    Count 会被 Django 折叠成常量 0，组合分随之失真。
+    """
+    tag_ids = list(article.tags.values_list("id", flat=True))
+    candidates = (
+        Article.published.exclude(pk=article.pk)
+        .annotate(shared=Count("tags", filter=Q(tags__in=tag_ids), distinct=True))
+        .filter(Q(shared__gt=0) | Q(category=article.category))
+        .order_by(
+            "-shared",
+            Case(
+                When(category=article.category, then=0),
+                default=1,
+                output_field=IntegerField(),
+            ),
+            "-published_at",
+        )[:limit]
+    )
+    return [
+        {
+            "slug": item.slug,
+            "title": item.title,
+            "category": item.category,
+            "summary": item.summary,
+            "published_at": item.published_at.isoformat() if item.published_at else None,
+            "reading_minutes": item.reading_minutes,
+        }
+        for item in candidates
+    ]
+
+
 class ArticleIn(Schema):
     title: str
     category: str
@@ -209,7 +249,9 @@ def public_article(request: HttpRequest, slug: str) -> dict:
     article = Article.published.filter(slug=slug).first()
     if not article:
         raise ApiError(404, "not_found", "文章不存在。")
-    return article_dict(article)
+    payload = article_dict(article)
+    payload["related"] = related_articles(article)
+    return payload
 
 
 @public.get("/tags")
@@ -282,7 +324,7 @@ def home_hero() -> dict:
 
 
 # 首页章节顺序（与后台下拉的声明顺序无关）。
-CHAPTER_ORDER = ("work", "project", "notes", "ai", "english", "life", "resume")
+CHAPTER_ORDER = ("work", "project", "notes", "ai", "english", "resume")
 MAX_CHAPTER_ITEMS = 3
 
 

@@ -1,0 +1,497 @@
+{# 管理后台登录页：动画角色分栏 UI，覆盖 simpleui/Django 默认模板；登录走 AdminSite 原生视图，CSRF/next/axes 限流保留 #}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>登录 | {{ site_title|default:"Fristflow 后台" }}</title>
+{{ form.media }}
+<style>
+  :root {
+    --primary: #6C3FF5;
+    --primary-hover: #5B33D9;
+    --primary-ring: rgba(108, 63, 245, 0.25);
+    --fg: #18181B;
+    --muted: #71717A;
+    --border: rgba(228, 228, 231, 0.9);
+    --ease: cubic-bezier(0.45, 0, 0.15, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: #fff;
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .split { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
+
+  /* ---------- 左栏：品牌 + 动画角色 + 页脚链接 ---------- */
+  .panel-left {
+    position: relative;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    color: #fff;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(108, 63, 245, 0.9) 0%, #6C3FF5 50%, rgba(108, 63, 245, 0.8) 100%);
+  }
+  @media (min-width: 1024px) {
+    .split { grid-template-columns: 1fr 1fr; }
+    .panel-left { display: flex; }
+  }
+  .brand { position: relative; z-index: 20; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    display: flex; align-items: center; justify-content: center;
+    flex: none;
+  }
+  .brand-mark svg { width: 16px; height: 16px; }
+  .brand-mobile .brand-mark { background: rgba(108, 63, 245, 0.1); }
+  .brand-mobile .brand-mark svg { color: var(--primary); }
+
+  /* 舞台：四个角色（紫色高个子 / 黑色小个子 / 橙色半圆 / 黄色圆头） */
+  .stage-wrap { position: relative; z-index: 20; height: 500px; display: flex; align-items: flex-end; justify-content: center; }
+  .stage { position: relative; width: 550px; height: 400px; }
+  .char { position: absolute; bottom: 0; transform-origin: bottom center; transition: all 0.7s var(--ease); }
+  #char-purple { left: 70px;  width: 180px; height: 400px; background: #6C3FF5; border-radius: 10px 10px 0 0;  z-index: 1; }
+  #char-black  { left: 240px; width: 120px; height: 310px; background: #2D2D2D; border-radius: 8px 8px 0 0;    z-index: 2; }
+  #char-orange { left: 0;     width: 240px; height: 200px; background: #FF9B6B; border-radius: 120px 120px 0 0; z-index: 3; }
+  #char-yellow { left: 310px; width: 140px; height: 230px; background: #E8D754; border-radius: 70px 70px 0 0;   z-index: 4; }
+
+  .eyes { position: absolute; display: flex; transition: all 0.7s var(--ease); }
+  .eyes.fast { transition: all 0.2s ease-out; }
+  #purple-eyes { gap: 32px; left: 45px; top: 40px; }
+  #black-eyes  { gap: 24px; left: 26px; top: 32px; }
+  #char-purple .eyeball { width: 18px; height: 18px; }
+  #char-purple .pupil   { width: 7px;  height: 7px; }
+  #char-black .eyeball  { width: 16px; height: 16px; }
+  #char-black .pupil    { width: 6px;  height: 6px; }
+  #black-eyes { gap: 24px; }
+  .eyeball {
+    border-radius: 50%; background: #fff; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    transition: height 0.15s ease;
+  }
+  .pupil { border-radius: 50%; background: #2D2D2D; transition: transform 0.1s ease-out; }
+  #orange-eyes { gap: 32px; left: 82px; top: 90px; }
+  #char-orange .pupil { width: 12px; height: 12px; }
+  #yellow-eyes { gap: 24px; left: 52px; top: 40px; }
+  #char-yellow .pupil { width: 12px; height: 12px; }
+  #yellow-mouth {
+    position: absolute; left: 40px; top: 88px; width: 80px; height: 4px;
+    background: #2D2D2D; border-radius: 9999px;
+    transition: all 0.2s ease-out;
+  }
+  .char.blink .eyeball { height: 2px; }
+  .char.blink .eyeball .pupil { visibility: hidden; }
+
+  .panel-links { position: relative; z-index: 20; display: flex; gap: 32px; font-size: 14px; }
+  .panel-links a { color: rgba(255, 255, 255, 0.8); text-decoration: none; transition: color 0.15s; }
+  .panel-links a:hover { color: #fff; }
+  .panel-links a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  .grid-overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(64px); }
+  .glow-a { top: 25%; right: 25%; width: 256px; height: 256px; background: rgba(255, 255, 255, 0.1); }
+  .glow-b { bottom: 25%; left: 25%; width: 384px; height: 384px; background: rgba(255, 255, 255, 0.05); }
+
+  /* ---------- 右栏：登录表单 ---------- */
+  .panel-right { display: flex; align-items: center; justify-content: center; padding: 32px; }
+  .card { width: 100%; max-width: 420px; }
+  .brand-mobile { justify-content: center; margin-bottom: 48px; }
+  @media (min-width: 1024px) { .brand-mobile { display: none; } }
+  .card-header { text-align: center; margin-bottom: 40px; }
+  .card-header h1 { margin: 0 0 8px; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
+  .card-header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  #login-form .field { margin-bottom: 20px; }
+  .field label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+  .input {
+    width: 100%; height: 48px; padding: 0 12px;
+    font-size: 15px; font-family: inherit; color: var(--fg);
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input::placeholder { color: #A1A1AA; }
+  .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+  .pw-wrap { position: relative; }
+  .pw-wrap .input { padding-right: 44px; }
+  .pw-toggle {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    display: flex; padding: 4px; border: 0; background: none; color: var(--muted);
+    cursor: pointer; transition: color 0.15s;
+  }
+  .pw-toggle:hover { color: var(--fg); }
+  .pw-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
+  .pw-toggle svg { width: 20px; height: 20px; }
+  .pw-toggle .icon-eye-off { display: none; }
+  .pw-toggle.show .icon-eye { display: none; }
+  .pw-toggle.show .icon-eye-off { display: block; }
+
+  .alert {
+    margin-bottom: 20px; padding: 12px 14px;
+    font-size: 14px; line-height: 1.5; color: #B91C1C;
+    background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px;
+  }
+  .errorlist { margin: 8px 0 0; padding: 0; list-style: none; color: #B91C1C; font-size: 13px; }
+
+  .btn-login {
+    width: 100%; height: 48px; margin-top: 4px;
+    border: 0; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    font-size: 16px; font-weight: 500; font-family: inherit;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn-login:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-login:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+  .card-footnote { margin: 32px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .char, .eyes, .pupil, #yellow-mouth { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="split">
+
+  <aside class="panel-left">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+      </div>
+      <span>Fristflow</span>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage" aria-hidden="true">
+        <div class="char" id="char-purple">
+          <div class="eyes" id="purple-eyes">
+            <div class="eyeball"><div class="pupil"></div></div>
+            <div class="eyeball"><div class="pupil"></div></div>
+          </div>
+        </div>
+        <div class="char" id="char-black">
+          <div class="eyes" id="black-eyes">
+            <div class="eyeball"><div class="pupil"></div></div>
+            <div class="eyeball"><div class="pupil"></div></div>
+          </div>
+        </div>
+        <div class="char" id="char-orange">
+          <div class="eyes fast" id="orange-eyes">
+            <div class="pupil"></div>
+            <div class="pupil"></div>
+          </div>
+        </div>
+        <div class="char" id="char-yellow">
+          <div class="eyes fast" id="yellow-eyes">
+            <div class="pupil"></div>
+            <div class="pupil"></div>
+          </div>
+          <div id="yellow-mouth"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-links">
+      <a href="#">隐私政策</a>
+      <a href="#">服务条款</a>
+      <a href="#">联系我们</a>
+    </div>
+
+    <div class="grid-overlay" aria-hidden="true"></div>
+    <div class="glow glow-a" aria-hidden="true"></div>
+    <div class="glow glow-b" aria-hidden="true"></div>
+  </aside>
+
+  <main class="panel-right">
+    <div class="card">
+      <div class="brand brand-mobile">
+        <div class="brand-mark" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+        </div>
+        <span>Fristflow</span>
+      </div>
+
+      <div class="card-header">
+        <h1>欢迎回来</h1>
+        <p>请输入管理员账号与密码</p>
+      </div>
+
+      {% if user.is_authenticated %}
+      <div class="alert">你已以 {{ username }} 的身份登录，但无权访问该页面。如需切换账号，请使用其他账号登录。</div>
+      {% endif %}
+
+      {% if form.errors and not form.non_field_errors %}
+      <div class="alert">用户名或密码不正确，请重试。</div>
+      {% endif %}
+
+      {% for error in form.non_field_errors %}
+      <div class="alert">{{ error|striptags }}</div>
+      {% endfor %}
+
+      <form method="post" action="{{ app_path }}" id="login-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field">
+          <label for="id_username">用户名</label>
+          <input class="input" type="text" name="username" id="id_username"
+                 value="{{ form.username.value|default:'' }}" placeholder="admin"
+                 autocomplete="username" autocapitalize="none" spellcheck="false"
+                 autofocus required>
+          {{ form.username.errors }}
+        </div>
+        <div class="field">
+          <label for="id_password">密码</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" name="password" id="id_password"
+                   placeholder="••••••••" autocomplete="current-password" required>
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-label="显示密码" aria-pressed="false">
+              <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+            </button>
+          </div>
+          {{ form.password.errors }}
+        </div>
+        <button type="submit" class="btn-login" id="login-btn">登录</button>
+      </form>
+
+      <p class="card-footnote">Fristflow 内容管理后台 · 仅限授权人员访问</p>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var purple = document.getElementById("char-purple");
+  var black = document.getElementById("char-black");
+  var orange = document.getElementById("char-orange");
+  var yellow = document.getElementById("char-yellow");
+  if (!purple || !black || !orange || !yellow) { return; }
+
+  var purpleEyes = document.getElementById("purple-eyes");
+  var blackEyes = document.getElementById("black-eyes");
+  var orangeEyes = document.getElementById("orange-eyes");
+  var yellowEyes = document.getElementById("yellow-eyes");
+  var yellowMouth = document.getElementById("yellow-mouth");
+  var usernameInput = document.getElementById("id_username");
+  var passwordInput = document.getElementById("id_password");
+  var pwToggle = document.getElementById("pw-toggle");
+  var loginForm = document.getElementById("login-form");
+  var loginBtn = document.getElementById("login-btn");
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var mouseX = 0;
+  var mouseY = 0;
+  var rafPending = false;
+  var pwLen = 0;
+  var pwVisible = false;      // 密码是否明文可见
+  var isTyping = false;       // 正在输入用户名
+  var lookAtEachOther = false; // 开始输入时紫黑两角色先对视一下
+  var purplePeeking = false;  // 明文期间紫色角色偷偷看密码
+  var lookTimer = null;
+  var peekTimers = [];
+
+  function clampNum(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  // 角色朝向：眼睛随鼠标小范围平移，身体以底部为轴倾斜（公式与原组件一致）
+  function charPos(el) {
+    var rect = el.getBoundingClientRect();
+    var deltaX = mouseX - (rect.left + rect.width / 2);
+    var deltaY = mouseY - (rect.top + rect.height / 3);
+    return {
+      faceX: clampNum(deltaX / 20, -15, 15),
+      faceY: clampNum(deltaY / 30, -10, 10),
+      bodySkew: clampNum(-deltaX / 120, -6, 6)
+    };
+  }
+
+  // 瞳孔看向鼠标；forceX/forceY 非 null 时强制看向固定方向
+  function applyLook(pupil, maxDist, forceX, forceY) {
+    var x = forceX;
+    var y = forceY;
+    if (x === null || y === null) {
+      var rect = pupil.getBoundingClientRect();
+      var deltaX = mouseX - (rect.left + rect.width / 2);
+      var deltaY = mouseY - (rect.top + rect.height / 2);
+      var dist = Math.min(Math.sqrt(deltaX * deltaX + deltaY * deltaY), maxDist);
+      var angle = Math.atan2(deltaY, deltaX);
+      x = Math.cos(angle) * dist;
+      y = Math.sin(angle) * dist;
+    }
+    pupil.style.transform = "translate(" + x + "px, " + y + "px)";
+  }
+
+  function lookEyes(eyesEl, maxDist, forceX, forceY) {
+    var pupils = eyesEl.querySelectorAll(".pupil");
+    for (var i = 0; i < pupils.length; i++) {
+      applyLook(pupils[i], maxDist, forceX, forceY);
+    }
+  }
+
+  function render() {
+    var pwHidden = pwLen > 0 && !pwVisible; // 已输入密码且打点隐藏 → 角色好奇凑近
+    var pwShown = pwLen > 0 && pwVisible;   // 密码明文可见 → 角色礼貌移开视线
+    var p = charPos(purple);
+    var b = charPos(black);
+    var o = charPos(orange);
+    var y = charPos(yellow);
+
+    // 紫色高个子：凑近时起身右倾，明文时站直并别过头（还会偷看）
+    purple.style.height = (isTyping || pwHidden) ? "440px" : "400px";
+    purple.style.transform = pwShown
+      ? "skewX(0deg)"
+      : (isTyping || pwHidden)
+        ? "skewX(" + (p.bodySkew - 12) + "deg) translateX(40px)"
+        : "skewX(" + p.bodySkew + "deg)";
+    purpleEyes.style.left = pwShown ? "20px" : (lookAtEachOther ? "55px" : (45 + p.faceX) + "px");
+    purpleEyes.style.top = pwShown ? "35px" : (lookAtEachOther ? "65px" : (40 + p.faceY) + "px");
+    var purpleForce = pwShown
+      ? (purplePeeking ? [4, 5] : [-4, -4])
+      : (lookAtEachOther ? [3, 4] : [null, null]);
+    lookEyes(purpleEyes, 5, purpleForce[0], purpleForce[1]);
+
+    // 黑色小个子：对视时左倾凑向紫色，明文时别过头
+    black.style.transform = pwShown
+      ? "skewX(0deg)"
+      : lookAtEachOther
+        ? "skewX(" + (b.bodySkew * 1.5 + 10) + "deg) translateX(20px)"
+        : (isTyping || pwHidden)
+          ? "skewX(" + b.bodySkew * 1.5 + "deg)"
+          : "skewX(" + b.bodySkew + "deg)";
+    blackEyes.style.left = pwShown ? "10px" : (lookAtEachOther ? "32px" : (26 + b.faceX) + "px");
+    blackEyes.style.top = pwShown ? "28px" : (lookAtEachOther ? "12px" : (32 + b.faceY) + "px");
+    var blackForce = pwShown ? [-4, -4] : (lookAtEachOther ? [0, -4] : [null, null]);
+    lookEyes(blackEyes, 4, blackForce[0], blackForce[1]);
+
+    // 橙色半圆：只有瞳孔没有眼白
+    orange.style.transform = pwShown ? "skewX(0deg)" : "skewX(" + o.bodySkew + "deg)";
+    orangeEyes.style.left = pwShown ? "50px" : (82 + o.faceX) + "px";
+    orangeEyes.style.top = pwShown ? "85px" : (90 + o.faceY) + "px";
+    var orangeForce = pwShown ? [-5, -4] : [null, null];
+    lookEyes(orangeEyes, 5, orangeForce[0], orangeForce[1]);
+
+    // 黄色圆头：瞳孔 + 横线嘴
+    yellow.style.transform = pwShown ? "skewX(0deg)" : "skewX(" + y.bodySkew + "deg)";
+    yellowEyes.style.left = pwShown ? "20px" : (52 + y.faceX) + "px";
+    yellowEyes.style.top = pwShown ? "35px" : (40 + y.faceY) + "px";
+    var yellowForce = pwShown ? [-5, -4] : [null, null];
+    lookEyes(yellowEyes, 5, yellowForce[0], yellowForce[1]);
+    yellowMouth.style.left = pwShown ? "10px" : (40 + y.faceX) + "px";
+    yellowMouth.style.top = pwShown ? "88px" : (88 + y.faceY) + "px";
+  }
+
+  function scheduleRender() {
+    if (rafPending) { return; }
+    rafPending = true;
+    window.requestAnimationFrame(function () {
+      rafPending = false;
+      render();
+    });
+  }
+
+  // 随机眨眼：每 3-7 秒一次，持续 150ms（紫色与黑色）
+  function scheduleBlink(charEl) {
+    setTimeout(function () {
+      charEl.classList.add("blink");
+      setTimeout(function () {
+        charEl.classList.remove("blink");
+        scheduleBlink(charEl);
+      }, 150);
+    }, 3000 + Math.random() * 4000);
+  }
+
+  // 明文密码期间，紫色每隔 2-5 秒偷看 800ms
+  function clearPeek() {
+    for (var i = 0; i < peekTimers.length; i++) { clearTimeout(peekTimers[i]); }
+    peekTimers = [];
+    purplePeeking = false;
+  }
+
+  function schedulePeek() {
+    clearPeek();
+    if (!(pwLen > 0 && pwVisible)) { return; }
+    peekTimers.push(setTimeout(function () {
+      purplePeeking = true;
+      render();
+      peekTimers.push(setTimeout(function () {
+        purplePeeking = false;
+        render();
+        schedulePeek();
+      }, 800));
+    }, 2000 + Math.random() * 3000));
+  }
+
+  window.addEventListener("mousemove", function (e) {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    scheduleRender();
+  });
+
+  if (usernameInput) {
+    usernameInput.addEventListener("focus", function () {
+      isTyping = true;
+      lookAtEachOther = true;
+      clearTimeout(lookTimer);
+      lookTimer = setTimeout(function () {
+        lookAtEachOther = false;
+        render();
+      }, 800);
+      render();
+    });
+    usernameInput.addEventListener("blur", function () {
+      isTyping = false;
+      lookAtEachOther = false;
+      render();
+    });
+  }
+
+  if (passwordInput) {
+    passwordInput.addEventListener("input", function () {
+      pwLen = passwordInput.value.length;
+      schedulePeek();
+      render();
+    });
+  }
+
+  if (pwToggle && passwordInput) {
+    pwToggle.addEventListener("click", function () {
+      pwVisible = !pwVisible;
+      passwordInput.type = pwVisible ? "text" : "password";
+      pwToggle.classList.toggle("show", pwVisible);
+      pwToggle.setAttribute("aria-label", pwVisible ? "隐藏密码" : "显示密码");
+      pwToggle.setAttribute("aria-pressed", pwVisible ? "true" : "false");
+      schedulePeek();
+      render();
+    });
+  }
+
+  if (loginForm && loginBtn) {
+    loginForm.addEventListener("submit", function () {
+      loginBtn.disabled = true;
+      loginBtn.textContent = "登录中…";
+    });
+  }
+
+  if (!reduceMotion) {
+    scheduleBlink(purple);
+    scheduleBlink(black);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

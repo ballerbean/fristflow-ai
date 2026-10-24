@@ -27,10 +27,10 @@ class Article(models.Model):
         RESUME = "resume", "简历"
         WORK = "work", "工作"
         NOTES = "notes", "笔记"
-        LIFE = "life", "生活"
         PROJECT = "project", "项目"
         AI = "ai", "AI探索"
         ENGLISH = "english", "英语"
+        PORTFOLIO = "portfolio", "作品集"
 
     class Kind(models.TextChoices):
         ARTICLE = "article", "文章"
@@ -247,6 +247,7 @@ class AuditLog(models.Model):
 class SiteSetting(models.Model):
     key = models.CharField("键", max_length=100, primary_key=True)
     value = models.JSONField("值", default=dict, blank=True)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
 
     class Meta:
         db_table = "settings"

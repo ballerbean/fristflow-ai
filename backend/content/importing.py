@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 from django.utils.text import slugify
 
-CATEGORIES = frozenset({"resume", "work", "notes", "life", "project", "ai", "english"})
+CATEGORIES = frozenset({"resume", "work", "notes", "project", "ai", "english", "portfolio"})
 DEFAULT_CATEGORY = "notes"
 
 # 知识库自有分类 → 站点板块。键为 normalize_vault_category 归一化后的写法。

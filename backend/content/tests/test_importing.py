@@ -94,7 +94,7 @@ def test_invalid_front_matter_degrades_to_whole_text() -> None:
 def test_category_resolution() -> None:
     assert resolve_category({"category": "work"}) == "work"
     assert resolve_category({"category": "工作"}) == "notes"
-    assert resolve_category({"category": "work"}, "life") == "life"
+    assert resolve_category({"category": "work"}, "ai") == "ai"
     assert resolve_category({"category": "notes"}, "  ") == "notes"
     assert resolve_category({}) == "notes"
 
