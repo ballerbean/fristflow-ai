@@ -418,7 +418,17 @@ class SiteSettingForm(forms.ModelForm):
 @admin.register(SiteSetting)
 class SiteSettingAdmin(admin.ModelAdmin):
     form = SiteSettingForm
-    list_display = ("key",)
+    list_display = ("key", "updated_at")
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        # SiteSetting 编辑不走 services 状态机，在此补审计（操作人 + 键名）。
+        AuditLog.objects.create(
+            actor=request.user.get_username() or "admin",
+            action="site_setting_update" if change else "site_setting_create",
+            detail={"key": obj.key},
+        )
+
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = [(None, {"fields": ("key", "value")})]

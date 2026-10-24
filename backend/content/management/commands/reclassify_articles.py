@@ -8,8 +8,6 @@
 现状问题（2026-10-24 实测）：
 - `project` 下 9 篇全是 SAP 工作现场记录 → 应归 `work`
   （其中标题含「速查」「物料管理」的属知识点 → 归 `notes`）
-- `life` 下的错题本项目 → 应归 `project`
-- `life` 下的两本书拆解 → 应归 `notes`
 
 安全：只改 `category`，**不动发布状态与复核状态**；走 `update_article` 以便留下 ArchiveLog
 与 Revision 语义一致；默认演练，必须 `--apply` 才写库。
@@ -30,10 +28,6 @@ RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], str], ...] = (
     ("project", ("SAP", "SMR", "QM"), ("速查", "物料管理"), "work"),
     # 纯知识点：速查类归笔记
     ("project", ("速查", "物料管理"), (), "notes"),
-    # 个人自建项目（注意：标题里是「考公错题记录本」，"错题本"三个字不连续，故用「错题」）
-    ("life", ("错题",), ("拆解", "舆论"), "project"),
-    # 读书 / 拆解类归笔记
-    ("life", ("拆解", "舆论", "七个习惯"), (), "notes"),
 )
 
 

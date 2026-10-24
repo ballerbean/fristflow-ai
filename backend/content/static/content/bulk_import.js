@@ -18,6 +18,7 @@
     var CATEGORIES = [
         { value: "notes", label: "笔记" },
         { value: "project", label: "项目" },
+        { value: "portfolio", label: "作品集" },
         { value: "work", label: "工作" },
         { value: "ai", label: "AI探索" },
         { value: "english", label: "英语" },
