@@ -7,31 +7,8 @@
   padding-top: clamp(48px, 8vw, 120px);
 }
 
-/* 入场：只给静态头部（1.1s / 每项错峰 0.12s）；列表行不做入场动画——
-   96 行错峰要 11s 才走完，且每次改筛选都会重放，与检索节奏冲突。 */
-.head > * {
-  animation: atlas-in var(--dur-reveal) var(--ease) both;
-}
-
-.head > :nth-child(2) {
-  animation-delay: var(--stagger);
-}
-
-.head > :nth-child(3) {
-  animation-delay: calc(var(--stagger) * 2);
-}
-
-@keyframes atlas-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* 入场只给页头三件（1.1s / 每项错峰 0.12s），由 motion.css 的 .u-enter-item 提供；
+   检索区与结果列表另有安排，见下。keyframes 归 M01，本页不再自带。 */
 
 .kicker {
   color: var(--color-secondary);
@@ -163,8 +140,48 @@
   border-top: 1px solid var(--color-hairline);
 }
 
+/* 结果行做滚动揭示（motion.css 的 .u-reveal-item）。
+   列表由 browser.tsx 渲染，而 browser.tsx 不在本卡交付文件清单内，
+   故用 composes 从全局工具类取用：导出的 class 串会变成
+   "<hash>row u-reveal-item"，无需改 TSX 即可挂上动效。
+   检索区（搜索框与筛选组）不挂动效：交互控件必须即时反馈，不能有入场延迟。 */
 .row {
+  composes: u-reveal-item from global;
   border-bottom: 1px solid var(--color-hairline);
+}
+
+/* 错峰用纯 CSS 的 nth-child 给 --i：列表随筛选重排，序号在 TSX 里没有稳定位置。
+   取模 8 与全局 .u-reveal-item 的 40ms 步长对应，96 行也不会让末项等太久。 */
+.row:nth-child(8n + 1) {
+  --i: 0;
+}
+
+.row:nth-child(8n + 2) {
+  --i: 1;
+}
+
+.row:nth-child(8n + 3) {
+  --i: 2;
+}
+
+.row:nth-child(8n + 4) {
+  --i: 3;
+}
+
+.row:nth-child(8n + 5) {
+  --i: 4;
+}
+
+.row:nth-child(8n + 6) {
+  --i: 5;
+}
+
+.row:nth-child(8n + 7) {
+  --i: 6;
+}
+
+.row:nth-child(8n + 8) {
+  --i: 7;
 }
 
 .rowLink {
@@ -334,10 +351,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .head > * {
-    animation: none;
-  }
-
   .rowTitle,
   .clear span {
     transition: none;

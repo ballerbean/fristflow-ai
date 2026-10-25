@@ -10,22 +10,10 @@
   padding-top: clamp(40px, 6vw, 88px);
 }
 
-/* ===== 页头 ===== */
+/* ===== 页头 =====
+ * 入场动效由 motion.css 的 .u-enter-item 提供（keyframes 归 M01，本页不再自带）。 */
 .head {
   margin-top: var(--space-2xl);
-  animation: atlas-in var(--dur-reveal) var(--ease) both;
-}
-
-@keyframes atlas-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .meta {
@@ -115,6 +103,13 @@
 .copyBar svg {
   flex: 0 0 auto;
   transition: transform var(--dur-hover) var(--ease);
+}
+
+/* 复制反馈：只切状态，不做缩放或弹跳。
+   按钮反馈要即时、安静——只把下划线染成强调色，文案换字由组件负责，
+   走 --dur-fast（160ms）而不是入场那套 1.1s。 */
+.copyBar button[data-state="copied"] {
+  border-bottom-color: var(--color-accent-text);
 }
 
 /* 状态文案（已复制 / 复制失败）：小字强调一律用 accent-text 档 */
@@ -269,10 +264,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .head {
-    animation: none;
-  }
-
   .copyBar button,
   .copyBar svg,
   .pagerTitle,

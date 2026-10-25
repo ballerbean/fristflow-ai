@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import type { CSSProperties } from "react";
 import { ATLAS_CATEGORIES, ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
 import LibraryBrowser from "./browser";
 import styles from "./page.module.css";
@@ -28,12 +29,19 @@ export default function LibraryPage() {
   return (
     <div className="page">
       <div className="container">
+        {/* 页头三件依次错峰入场；检索区与结果列表的动效在 page.module.css 里（列表由 browser.tsx 渲染，不在本卡文件清单内） */}
         <header className={styles.head}>
-          <p aria-hidden="true" className={`u-label-latin ${styles.kicker}`}>
+          <p
+            aria-hidden="true"
+            className={`u-label-latin ${styles.kicker} u-enter-item`}
+            style={{ "--i": 0 } as CSSProperties}
+          >
             PROMPT ATLAS · LIBRARY
           </p>
-          <h1 className={`u-section ${styles.title}`}>书架</h1>
-          <p className={`u-meta ${styles.count}`}>
+          <h1 className={`u-section ${styles.title} u-enter-item`} style={{ "--i": 1 } as CSSProperties}>
+            书架
+          </h1>
+          <p className={`u-meta ${styles.count} u-enter-item`} style={{ "--i": 2 } as CSSProperties}>
             共 {ATLAS_PROMPTS.length} 条 · {ATLAS_CATEGORIES.length} 类
           </p>
         </header>

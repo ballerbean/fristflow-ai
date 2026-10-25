@@ -74,21 +74,9 @@
 .item {
   padding-top: var(--space-xl);
   border-top: 1px solid var(--color-hairline);
-  animation: atlas-in var(--dur-reveal) var(--ease) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
 }
 
-@keyframes atlas-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* 揭示动效由 motion.css 的 .u-reveal-item 提供（keyframes 归 M01，本页不再自带）。 */
 
 /* 整卡即链接：无底色、无阴影、直角。 */
 .card {
@@ -210,10 +198,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .item {
-    animation: none;
-  }
-
   .name,
   .dailyTitle,
   .browse span {

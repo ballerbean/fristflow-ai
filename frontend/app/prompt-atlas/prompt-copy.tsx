@@ -39,7 +39,7 @@ export default function PromptCopy({ text }: { text: string }) {
 
   return (
     <>
-      <button onClick={onCopy} type="button">
+      <button data-state={state} onClick={onCopy} type="button">
         {/* 文案随状态变化即按钮的可访问名变化，焦点仍在按钮上，不再另设 live 区避免重复播报 */}
         <span>{state === "copied" ? COPIED_LABEL : IDLE_LABEL}</span>
         <svg aria-hidden="true" height="14" viewBox="0 0 24 24" width="14">
