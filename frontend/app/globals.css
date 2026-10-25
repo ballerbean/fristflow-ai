@@ -1,3 +1,5 @@
+@import url("./styles/motion.css");
+
 :root {
   color-scheme: light;
 
@@ -3040,4 +3042,11 @@ h3 {
     transform: none;
     transition: none;
   }
+}
+/* ===== Z01 全局焦点基线（DESIGN.md v2：outline 2px solid tertiary / offset 3px）=====
+   统一 :focus-visible 表现，避免各页各写一份。:where() 零特异度，不覆盖既有组件规则。 ===== */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 0;
 }
