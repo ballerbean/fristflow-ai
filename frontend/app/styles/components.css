@@ -3,6 +3,35 @@
  * 本文件在 globals.css 之后加载，同名规则按层叠覆盖旧样式。
  */
 
+/* ===== M02 交互精修：绘制式下划线 =====
+ * 线条只用 currentColor 跟随文字色：1px、无阴影、不加粗。
+ * 块级标题（.article-row__title / .section-entry__title 等）用 width: fit-content
+ * 让线条贴在字宽上，不拉成贯通整列的规尺。
+ * 焦点态与 hover 分离：描边由 globals 的 :focus-visible 基线负责，
+ * 这里只让下划线在键盘焦点同样绘出，避免只有鼠标才有反馈。
+ */
+.link-draw {
+  position: relative;
+}
+
+.link-draw::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.link-draw:hover::after,
+.link-draw:focus-visible::after {
+  transform: scaleX(1);
+}
+
 /* ===== SiteNav ===== */
 .site-header {
   position: sticky;
@@ -150,6 +179,7 @@
 }
 
 .nav-search__submit {
+  position: relative;
   flex: 0 0 auto;
   padding: 4px 0;
   border: 0;
@@ -161,9 +191,23 @@
   cursor: pointer;
 }
 
-.nav-search__submit:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* M02：提交按钮的下划线由「出现」改为「绘制」（1px、currentColor、无阴影） */
+.nav-search__submit::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.nav-search__submit:hover::after,
+.nav-search__submit:focus-visible::after {
+  transform: scaleX(1);
 }
 
 /* 桌面端回车即可提交，按钮让位给输入框 */
@@ -237,6 +281,7 @@
   transition: color var(--dur-fast) var(--ease);
 }
 
+/* 页脚链接：保持 D02 既定「无下划线」的决定，不在本卡恢复 */
 .footer-links a::after {
   content: none;
 }
@@ -272,13 +317,16 @@
   border-radius: var(--radius-none);
   background: transparent;
   box-shadow: none;
-  transition: none;
+  transition: transform var(--dur-hover) var(--ease);
 }
 
+/* M02：条目 hover 只给位移 2px，零阴影（DESIGN v2）。
+ * 透明度只加在标题（墨色 13.23:1），不加在容器上——容器级的 .92 会把
+ * secondary 小字从 4.57:1 拉到 3.91:1，跌破 DESIGN 的 AA 底线。 */
 .article-card:hover {
   border-color: var(--color-hairline);
   box-shadow: none;
-  transform: none;
+  transform: translateY(-2px);
 }
 
 .article-card__link {
@@ -345,9 +393,9 @@
 }
 
 .article-card__title {
-  position: static;
+  position: relative;
   display: block;
-  width: auto;
+  width: fit-content;
   max-width: 100%;
   margin-top: var(--space-sm);
   color: var(--color-primary);
@@ -356,22 +404,35 @@
   font-weight: 500;
   line-height: 1.55;
   letter-spacing: 0;
-  text-decoration-line: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
   transition:
-    color var(--dur-hover) var(--ease),
-    text-decoration-color var(--dur-hover) var(--ease);
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    opacity var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
-
+/* M02：卡片标题在 .article-card__body（align-items: flex-start）里宽度贴合文字，
+ * 故绘制式 1px 线正好落在字宽上；用 currentColor，不新增颜色。
+ * hover 的极淡透明度也只落在这里（墨色 13.23:1，不动 secondary 小字）。 */
 .article-card__title::after {
-  content: none;
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
+.article-card__link:hover .article-card__title::after,
+.article-card__link:focus-visible .article-card__title::after {
+  transform: scaleX(1);
+}
+
+/* 保持既有 hover 文字色（盖掉 globals 的 accent-text），本卡不改颜色 */
 .article-card__link:hover .article-card__title {
   color: var(--color-primary);
-  text-decoration-color: var(--color-accent);
+  opacity: 0.92;
 }
 
 .article-card__summary {
@@ -451,7 +512,7 @@
   border-radius: var(--radius-none);
   background: transparent;
   box-shadow: none;
-  transition: none;
+  transition: transform var(--dur-hover) var(--ease);
 }
 
 .article-row + .article-row {
@@ -461,7 +522,7 @@
 .article-row:hover {
   border-color: var(--color-hairline);
   box-shadow: none;
-  transform: none;
+  transform: translateY(-2px);
 }
 
 .article-row__link {
@@ -489,9 +550,9 @@
 }
 
 .article-row__title {
-  position: static;
+  position: relative;
   display: block;
-  width: auto;
+  width: fit-content;
   max-width: 100%;
   margin-top: var(--space-sm);
   color: var(--color-primary);
@@ -500,22 +561,35 @@
   font-weight: 500;
   line-height: 1.55;
   letter-spacing: 0;
-  text-decoration-line: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
   transition:
-    color var(--dur-hover) var(--ease),
-    text-decoration-color var(--dur-hover) var(--ease);
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    opacity var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
+/* M02：行标题改为「绘制」式下划线——1px、currentColor、无阴影。
+ * width: fit-content 让线条贴在字宽上，而不是拉成贯通整列的规尺。 */
 .article-row__title::after {
-  content: none;
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
+.article-row__link:hover .article-row__title::after,
+.article-row__link:focus-visible .article-row__title::after {
+  transform: scaleX(1);
+}
+
+/* 保持 D02 既有的 hover 文字色（盖掉 globals 的 accent-text），本卡不改颜色 */
 .article-row__link:hover .article-row__title {
   color: var(--color-primary);
-  text-decoration-color: var(--color-accent);
+  opacity: 0.92;
 }
 
 .article-row__summary {
@@ -563,14 +637,16 @@
   color: var(--color-secondary);
   font-size: var(--text-body-sm);
   line-height: 1;
-  transition: color var(--dur-base) var(--ease);
+  transition:
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
 .article-row__link:hover .article-row__arrow {
   border: 0;
   background: transparent;
   color: var(--color-secondary);
-  transform: none;
+  transform: translateX(4px);
 }
 
 @media (max-width: 767px) {
@@ -603,7 +679,7 @@
   border-radius: var(--radius-none);
   background: transparent;
   box-shadow: none;
-  transition: none;
+  transition: transform var(--dur-hover) var(--ease);
 }
 
 .section-entry + .section-entry {
@@ -613,7 +689,22 @@
 .section-entry:hover {
   border-color: var(--color-hairline);
   box-shadow: none;
-  transform: none;
+  transform: translateY(-2px);
+}
+
+/* home.css 在本文件之后加载，会把 .section-entry 的过渡收窄成只有背景色、
+ * 并覆盖 .section-entry__arrow 的过渡；用双类权重补回（既有背景色过渡保留），
+ * 否则 hover 是硬跳、箭头不位移。 */
+.section-entries .section-entry {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    transform var(--dur-hover) var(--ease);
+}
+
+.section-entries .section-entry__arrow {
+  transition:
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
 /* 序号 01 起：用计数器渲染，原始篇数不再显示 */
@@ -644,13 +735,42 @@
 }
 
 .section-entry__title {
+  position: relative;
   display: block;
+  width: fit-content;
+  max-width: 100%;
   color: var(--color-primary);
   font-family: var(--font-display);
   font-size: var(--text-display-md);
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.01em;
+  transition:
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    opacity var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+/* M02：章节条目标题改为「绘制」式下划线——1px、currentColor、无阴影 */
+.section-entry__title::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.section-entry:hover .section-entry__title::after,
+.section-entry:focus-visible .section-entry__title::after {
+  transform: scaleX(1);
+}
+
+.section-entry:hover .section-entry__title {
+  opacity: 0.92;
 }
 
 .section-entry__description {
@@ -682,8 +802,8 @@
   font-size: var(--text-body-sm);
   line-height: 1;
   transition:
-    color var(--dur-base) var(--ease),
-    transform var(--dur-base) var(--ease);
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
 .section-entry:hover .section-entry__title {
@@ -727,6 +847,30 @@
   background: transparent;
   color: var(--color-primary);
   transform: none;
+}
+
+/* ===== M02 分页链接：下划线改为绘制 =====
+ * 同页脚链接：1px、currentColor、无阴影；焦点态由 globals :focus-visible 基线负责。 */
+.pagination__link {
+  position: relative;
+}
+
+.pagination__link::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.pagination__link:hover::after,
+.pagination__link:focus-visible::after {
+  transform: scaleX(1);
 }
 
 /* ===== Pagination ===== */
@@ -806,6 +950,66 @@
   font-size: var(--text-body-sm);
   font-weight: 600;
   line-height: 1.6;
+}
+
+/* ===== M02 按钮与 CTA 微反馈 =====
+ * globals 的 .button 已给 hover translateY(-1px)，这里只统一节奏并补 active，
+ * 不复用 hover 样式、不加回弹曲线。
+ * 注：globals 的 `.home-hero__links .button:hover { transform: none }` 权重更高，
+ * 首页 Hero 按钮保持 D02 既定的「不位移」，本卡不把它拉回来。
+ */
+.button {
+  transition:
+    background-color var(--dur-fast) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    border-color var(--dur-fast) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    color var(--dur-fast) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    transform var(--dur-fast) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* M02：首页 Hero CTA 微反馈。样式主体在 home.css（归别的卡，不碰），这里只补动效。 */
+.home-hero__cta {
+  transition: transform var(--dur-fast) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.home-hero__cta:hover {
+  transform: translateY(-1px);
+}
+
+.home-hero__cta:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* ===== M02 降低动态效果 =====
+ * globals 已把 transition/animation 时长压到 0.01ms；这里再撤掉位移本身，
+ * 避免「瞬时跳一下」的观感。 */
+@media (prefers-reduced-motion: reduce) {
+  .article-card:hover,
+  .article-row:hover,
+  .section-entry:hover,
+  .article-row__link:hover .article-row__arrow {
+    transform: none;
+  }
+
+  .article-card__link:hover .article-card__title,
+  .article-row__link:hover .article-row__title,
+  .section-entry:hover .section-entry__title {
+    opacity: 1;
+  }
+
+  .button:hover,
+  .button:active,
+  .home-hero__cta:hover,
+  .home-hero__cta:active {
+    transform: none;
+  }
 }
 
 /* ===== V04 列表页页头：28px 衬线 =====
