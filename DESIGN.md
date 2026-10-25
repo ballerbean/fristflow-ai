@@ -342,6 +342,47 @@ components:
 - **`ink-block-panel`**：深色块（页脚 / 章节锚点），纸白文字，上下 96px。
 - **`artifact-card`**：20px 圆角、1px 描边、零阴影；海报直角 11:13；hover 仅 `scale(1.02)`（600ms）。
 
+## Motion
+
+动效只做"从容"这一件事。实现集中在 `frontend/app/styles/motion.css`（工具类与 keyframes 的唯一来源），
+页面只负责挂类名与传 `--i`，**不自带 keyframes**。
+
+**令牌**
+
+| 令牌 | 值 | 用途 |
+|---|---|---|
+| `--ease` | `cubic-bezier(.45, 0, .15, 1)` | 入场、hover 等主曲线 |
+| `--ease-snap` | `cubic-bezier(.165, .84, .44, 1)` | 短促反馈（按钮按下、状态切换） |
+| `--dur-reveal` | `1100ms` | 首屏入场时长 |
+| `--dur-scroll` | `520ms` | 滚动揭示时长 |
+| `--dur-hover` | `600ms` | hover 位移时长 |
+| `--stagger` | `120ms` | 每项错峰间隔 |
+
+**四种机制**
+
+1. **首屏入场**：1.1s 淡入 + 上浮 16px，每项错峰 `--stagger`（0.12s）。
+   用 `.u-enter`（整块）与 `.u-enter-item`（逐项，配合 `style="--i: n"`）挂载。
+   `fill-mode: both`，动画结束停在终态，**不依赖 JS**。
+2. **滚动揭示**：`animation-timeline: view()` 渐进增强，y 位移 16px、520ms，
+   用 `.u-reveal` 与 `.u-reveal-item`（`--i` 步长 40ms）。
+   **不支持该特性的浏览器、爬虫、无 JS 环境一律内容默认可见**——基础态不设 `opacity: 0`。
+3. **页面转场**：`app/template.tsx` 包裹，App Router 每次导航重新挂载，
+   进入有动效、**离开无动画**（退出快于进入）。
+4. **reduced-motion 闸**：全局 `prefers-reduced-motion: reduce` 下动效全关
+   （时长压到 0.01ms、`animation-delay` 一并清零、过渡关闭），**内容完整可见**。
+
+**禁令**
+
+- ❌ 无限循环动画、视差、滚动劫持。
+- ❌ 逐字／逐段飞入（长页面里伤可读性；等宽正文块整体淡入即可）。
+- ❌ `transition: all`（逐属性写清，别偷懒）。
+- ❌ 动 `transform`、`opacity` 之外的属性（颜色、下边框等交给 `transition` 单独写）。
+- ❌ 交互控件（搜索框、筛选按钮）加入场延迟——控件反馈必须即时。
+
+**参考站手法落地**
+
+clip-path 擦除（`motion-wipe`）**只用于首页 hero 强调词一处**，别处不得使用。
+
 ## Do's and Don'ts
 
 **Do**
@@ -351,6 +392,7 @@ components:
 - 章节编号用身份色，**一章一色**；编号只是"章目"，不参与信息传递，故需 `aria-hidden`。
 - 描述块用 `min-height` 对齐；不要靠手写 `<br>` 凑高度。
 - 入场用 1.1s + 0.12s 错峰；hover 位移 4px / 600ms。
+- 滚动揭示用 `animation-timeline: view()`，并保证不支持的浏览器里内容默认可见。
 - 强调词用 `<strong>` + 朱橙，**且只在 ≥28px 的文字上**。
 - 中文正文 1.75 行高、720px 行宽。
 
@@ -361,6 +403,9 @@ components:
 - ❌ 用 `#EB5939` 做链接色、小图标、正文强调（3.17:1，AA 不过）。
 - ❌ 章节色铺背景、做大色块、做渐变。
 - ❌ 无限循环动画、视差滚动、滚动劫持、逐字飞入（长页面里）。
+- ❌ 逐段飞入、视差层、滚动劫持（正文与等宽块整块淡入即可）。
+- ❌ `transition: all`；❌ 动 `transform`、`opacity` 之外的属性。
+- ❌ 给交互控件加入场延迟（搜索、筛选、复制等按钮必须即时反馈）。
 - ❌ 卡片套卡片、满屏阴影、玻璃拟态、悬浮放大超过 1.02。
 - ❌ 把所有区块做成同一种竖直列表——章节制就是为了打破这种单调。
 

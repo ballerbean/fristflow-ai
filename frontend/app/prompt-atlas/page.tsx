@@ -40,19 +40,27 @@ export default function Page() {
   return (
     <div className="page">
       <div className="container">
+        {/* hero 四件套依次错峰入场（1.1s / 0.12s），与全站首屏节奏一致 */}
         <section className="category-hero">
           <p
             aria-hidden="true"
-            className="category-hero__number"
-            style={{ color: `var(--chapter-${tone})` }}
+            className="category-hero__number u-enter-item"
+            style={{ color: `var(--chapter-${tone})`, "--i": 0 } as CSSProperties}
           >
             {no}
           </p>
-          <p className="category-hero__label u-label-latin">{LATIN}</p>
-          <h1 className="category-hero__title u-chapter">{TITLE}</h1>
-          <p className="category-hero__lead">{LEAD}</p>
+          <p className="category-hero__label u-label-latin u-enter-item" style={{ "--i": 1 } as CSSProperties}>
+            {LATIN}
+          </p>
+          <h1 className="category-hero__title u-chapter u-enter-item" style={{ "--i": 2 } as CSSProperties}>
+            {TITLE}
+          </h1>
+          <p className="category-hero__lead u-enter-item" style={{ "--i": 3 } as CSSProperties}>
+            {LEAD}
+          </p>
         </section>
 
+        {/* 今日一签不做入场：内容按 UTC 日序现算，天天换的东西再配一次入场会互相抢注意力 */}
         <div className={styles.daily}>
           <span className={`u-label-cjk ${styles.dailyLabel}`}>今日一签</span>
           <Link className={styles.dailyLink} href={`/prompt-atlas/${daily.id}`}>
@@ -67,9 +75,9 @@ export default function Page() {
         <ul aria-label="提示词分类" className={styles.grid}>
           {ATLAS_CATEGORIES.map((cat, index) => (
             <li
-              className={styles.item}
+              className={`${styles.item} u-reveal-item`}
               key={cat.id}
-              style={{ "--i": index } as CSSProperties}
+              style={{ "--i": index % 8 } as CSSProperties}
             >
               <Link className={styles.card} href={`/prompt-atlas/library?cat=${cat.id}`}>
                 <span className={`u-meta ${styles.no}`}>{cat.code}</span>

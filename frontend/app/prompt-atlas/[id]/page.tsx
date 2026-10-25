@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import PromptCopy from "../prompt-copy";
 import {
   ATLAS_PROMPTS,
@@ -61,7 +62,7 @@ export default async function PromptPage({ params }: { params: Params }) {
           </nav>
 
           <header className={styles.head}>
-            <p className={`u-meta ${styles.meta}`}>
+            <p className={`u-meta ${styles.meta} u-enter-item`} style={{ "--i": 0 } as CSSProperties}>
               <span className={styles.metaId}>{prompt.id}</span>
               <span aria-hidden="true">·</span>
               <span>{category?.name ?? prompt.cat}</span>
@@ -69,12 +70,17 @@ export default async function PromptPage({ params }: { params: Params }) {
               <span>{prompt.level}</span>
             </p>
             {/* 页内唯一大字号：28px 衬线标题（正文条目字号一律无衬线） */}
-            <h1 className={`u-section ${styles.title}`}>{prompt.title}</h1>
-            <p className={styles.summary}>{prompt.summary}</p>
+            <h1 className={`u-section ${styles.title} u-enter-item`} style={{ "--i": 1 } as CSSProperties}>
+              {prompt.title}
+            </h1>
+            <p className={`${styles.summary} u-enter-item`} style={{ "--i": 2 } as CSSProperties}>
+              {prompt.summary}
+            </p>
           </header>
 
+          {/* 提示词正文块整块入场：等宽正文整体淡入上浮，不逐行飞入（DESIGN 禁止逐字飞入） */}
           <section aria-labelledby="atlas-prompt-heading" className={styles.block}>
-            <div className={styles.blockHead}>
+            <div className={`${styles.blockHead} u-enter-item`} style={{ "--i": 3 } as CSSProperties}>
               <p className={`u-label-cjk ${styles.blockLabel}`} id="atlas-prompt-heading">
                 提示词正文
               </p>
@@ -83,13 +89,14 @@ export default async function PromptPage({ params }: { params: Params }) {
               </div>
             </div>
             {/* 原文是多行文本，必须保格式：pre + code，横向滚动不折行 */}
-            <pre className={styles.pre}>
+            <pre className={`${styles.pre} u-enter-item`} style={{ "--i": 3 } as CSSProperties}>
               <code>{prompt.prompt}</code>
             </pre>
           </section>
 
+          {/* 心法：滚动揭示（u-reveal 由 motion.css 提供） */}
           {prompt.tip && (
-            <section aria-labelledby="atlas-tip-heading" className={styles.tip}>
+            <section aria-labelledby="atlas-tip-heading" className={`${styles.tip} u-reveal`}>
               <p className={`u-label-cjk ${styles.tipLabel}`} id="atlas-tip-heading">
                 心法
               </p>
