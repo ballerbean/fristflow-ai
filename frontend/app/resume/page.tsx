@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
 import PrintButton from "./PrintButton";
 import Prose from "@/components/Prose";
@@ -82,9 +82,23 @@ function ProfileHeader({ profile }: { profile: ResumeProfile }) {
         />
       )}
       <div className={styles.profileMain}>
-        <p className="eyebrow">RESUME / PROFILE</p>
-        <h1 className={styles.name}>{name}</h1>
-        {!isBlank(profile.headline) && <p className={styles.headline}>{profile.headline}</p>}
+        <p className="eyebrow u-enter-item" style={{ "--i": 0 } as CSSProperties}>
+          RESUME / PROFILE
+        </p>
+        <h1
+          className={`${styles.name} u-enter-item`}
+          style={{ "--i": 1 } as CSSProperties}
+        >
+          {name}
+        </h1>
+        {!isBlank(profile.headline) && (
+          <p
+            className={`${styles.headline} u-enter-item`}
+            style={{ "--i": 2 } as CSSProperties}
+          >
+            {profile.headline}
+          </p>
+        )}
         {!isBlank(profile.summary) && <p className={styles.summary}>{profile.summary}</p>}
         {hasContacts && (
           <div className={styles.contacts}>
@@ -123,8 +137,12 @@ function ExperienceSection({ items }: { items: ResumeExperience[] }) {
         工作经历
       </h2>
       <ol className={styles.timeline}>
-        {items.map((item) => (
-          <li className={`${styles.item} resume-entry`} key={item.id}>
+        {items.map((item, index) => (
+          <li
+            className={`${styles.item} resume-entry u-reveal-item`}
+            key={item.id}
+            style={{ "--i": index % 8 } as CSSProperties}
+          >
             <p className={styles.period}>{formatPeriod(item.start, item.end)}</p>
             <div className={styles.entry}>
               <div className={styles.entryHead}>
@@ -169,8 +187,12 @@ function SkillsSection({ skills }: { skills: ResumeSkill[] }) {
         技能矩阵
       </h2>
       <div className={`${styles.skillGroups} resume-skill-groups`}>
-        {[...groups.entries()].map(([group, items]) => (
-          <div className={`${styles.skillGroup} resume-skill-group`} key={group}>
+        {[...groups.entries()].map(([group, items], index) => (
+          <div
+            className={`${styles.skillGroup} resume-skill-group u-reveal-item`}
+            key={group}
+            style={{ "--i": index % 8 } as CSSProperties}
+          >
             <h3 className={styles.groupTitle}>{group}</h3>
             <ul className={styles.skillList}>
               {items.map((skill) => {
@@ -227,8 +249,12 @@ function EducationSection({ items }: { items: ResumeEducation[] }) {
         教育背景
       </h2>
       <ol className={styles.eduList}>
-        {items.map((item) => (
-          <li className={`${styles.eduItem} resume-edu-item`} key={item.id}>
+        {items.map((item, index) => (
+          <li
+            className={`${styles.eduItem} resume-edu-item u-reveal-item`}
+            key={item.id}
+            style={{ "--i": index % 8 } as CSSProperties}
+          >
             <div className={styles.eduMain}>
               <p className={styles.eduSchool}>{item.school}</p>
               <p className={styles.eduDetail}>{[item.degree, item.major].filter(Boolean).join(" · ")}</p>

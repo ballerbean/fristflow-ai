@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Article, Paginated } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
 import EmptyState from "@/components/EmptyState";
@@ -24,14 +25,29 @@ export default function CategoryListPage({ category, title, data }: Props) {
         <section className="category-hero">
           <p
             aria-hidden="true"
-            className="category-hero__number"
-            style={{ color: `var(--chapter-${tone})` }}
+            className="category-hero__number u-enter-item"
+            style={{ color: `var(--chapter-${tone})`, "--i": 0 } as CSSProperties}
           >
             {no}
           </p>
-          <p className="category-hero__label u-label-latin">{meta.latin}</p>
-          <h1 className="category-hero__title u-chapter">{title}</h1>
-          <p className="category-hero__lead">{overview || meta.description}</p>
+          <p
+            className="category-hero__label u-label-latin u-enter-item"
+            style={{ "--i": 1 } as CSSProperties}
+          >
+            {meta.latin}
+          </p>
+          <h1
+            className="category-hero__title u-chapter u-enter-item"
+            style={{ "--i": 2 } as CSSProperties}
+          >
+            {title}
+          </h1>
+          <p
+            className="category-hero__lead u-enter-item"
+            style={{ "--i": 3 } as CSSProperties}
+          >
+            {overview || meta.description}
+          </p>
         </section>
 
         <section className="category-archive">
@@ -45,8 +61,8 @@ export default function CategoryListPage({ category, title, data }: Props) {
           {articles.length > 0 ? (
             <>
               <div className="article-list">
-                {articles.map((article) => (
-                  <ArticleRow article={article} key={article.id} />
+                {articles.map((article, index) => (
+                  <ArticleRow article={article} key={article.id} revealIndex={index % 8} />
                 ))}
               </div>
               {data && (

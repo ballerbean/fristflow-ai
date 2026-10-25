@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import EmptyState from "@/components/EmptyState";
 import Heatmap from "@/components/Heatmap";
 import LineChart from "@/components/charts/LineChart";
@@ -105,10 +106,15 @@ function CourseProgress({ books }: { books: CourseBookProgress[] }) {
  * 共享组件 ArticleCard 依赖 lib/content.ts 的 CATEGORY_META，而后者尚未收录
  * english 分类（该文件本卡禁止改动），直接复用在真实数据下会抛错，故在此内联。
  */
-function EnglishArticleCard({ article }: { article: Article }) {
+function EnglishArticleCard({ article, index }: { article: Article; index: number }) {
   return (
     <article className="article-card">
-      <Link className="article-card__link" href={`/english/${article.slug}`}>
+      {/* 揭示挂在链接层：卡片根的 hover 位移会被动画的 fill-mode 覆盖。 */}
+      <Link
+        className="article-card__link u-reveal-item"
+        href={`/english/${article.slug}`}
+        style={{ "--i": index % 8 } as CSSProperties}
+      >
         <div className="article-card__media">
           {article.cover_image ? (
             <img alt={article.title} loading="lazy" src={article.cover_image} />
@@ -162,14 +168,29 @@ export default async function Page({
         <section className="category-hero">
           <p
             aria-hidden="true"
-            className="category-hero__number"
-            style={{ color: `var(--chapter-${tone})` }}
+            className="category-hero__number u-enter-item"
+            style={{ color: `var(--chapter-${tone})`, "--i": 0 } as CSSProperties}
           >
             {no}
           </p>
-          <p className="category-hero__label u-label-latin">{meta.latin}</p>
-          <h1 className="category-hero__title u-chapter">{meta.label}</h1>
-          <p className="category-hero__lead">{overview || meta.description}</p>
+          <p
+            className="category-hero__label u-label-latin u-enter-item"
+            style={{ "--i": 1 } as CSSProperties}
+          >
+            {meta.latin}
+          </p>
+          <h1
+            className="category-hero__title u-chapter u-enter-item"
+            style={{ "--i": 2 } as CSSProperties}
+          >
+            {meta.label}
+          </h1>
+          <p
+            className="category-hero__lead u-enter-item"
+            style={{ "--i": 3 } as CSSProperties}
+          >
+            {overview || meta.description}
+          </p>
         </section>
 
         <section className={styles.section} aria-labelledby="english-courses-title">
@@ -198,8 +219,8 @@ export default async function Page({
           {articleItems.length > 0 ? (
             <>
               <div className={styles.articleGrid}>
-                {articleItems.map((article) => (
-                  <EnglishArticleCard article={article} key={article.id} />
+                {articleItems.map((article, index) => (
+                  <EnglishArticleCard article={article} key={article.id} index={index} />
                 ))}
               </div>
               {articles && (

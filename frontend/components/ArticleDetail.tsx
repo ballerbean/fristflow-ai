@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Article } from "@/lib/api";
 import { CATEGORY_META, extractHeadings, formatDate } from "@/lib/content";
 import ArticleRow from "@/components/ArticleRow";
@@ -20,8 +21,16 @@ export default function ArticleDetail({ article }: { article: Article }) {
 
           <header className="article-detail__header">
             <p className="eyebrow">{category.label}</p>
-            <h1 className="article-detail__title">{article.title}</h1>
-            <div className="article-detail__meta">
+            <h1
+              className="article-detail__title u-enter-item"
+              style={{ "--i": 0 } as CSSProperties}
+            >
+              {article.title}
+            </h1>
+            <div
+              className="article-detail__meta u-enter-item"
+              style={{ "--i": 1 } as CSSProperties}
+            >
               <time dateTime={article.published_at ?? undefined}>
                 {formatDate(article.published_at)}
               </time>
@@ -51,7 +60,14 @@ export default function ArticleDetail({ article }: { article: Article }) {
             </details>
           )}
 
-          <div className="article-detail__body">
+          {/* 正文整块淡入上移，作为页头之后的第三拍（--i: 2）。
+              这里不用卡面写的 .u-reveal：正文是数千 px 的长块，滚动时间轴的行程是
+              「视口高 + 块高」，加载时只走到 30–60% 进度，正文会呈半透明、要滚 800px 以上才实。
+              正文顶部本就在首屏内，属「入场」而非「滚动揭示」，故改用同位移/同时长的时间轴入场。 */}
+          <div
+            className="article-detail__body u-enter-item"
+            style={{ "--i": 2 } as CSSProperties}
+          >
             <Prose content={article.content_md} />
           </div>
 
@@ -71,7 +87,7 @@ export default function ArticleDetail({ article }: { article: Article }) {
               </h2>
               <div className="article-detail__related-list">
                 {related.map((item) => (
-                  <ArticleRow article={item} key={item.slug} />
+                  <ArticleRow article={item} key={item.slug} revealIndex={null} />
                 ))}
               </div>
             </section>

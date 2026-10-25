@@ -21,14 +21,29 @@ export default function ProjectHeader({ active }: { active: ProjectTab }) {
     <section className="category-hero">
       <p
         aria-hidden="true"
-        className="category-hero__number"
-        style={{ color: `var(--chapter-${tone})` }}
+        className="category-hero__number u-enter-item"
+        style={{ color: `var(--chapter-${tone})`, "--i": 0 } as CSSProperties}
       >
         {no}
       </p>
-      <p className="category-hero__label u-label-latin">{meta.latin}</p>
-      <h1 className="category-hero__title u-chapter">{meta.label}</h1>
-      <p className="category-hero__lead">{overview || meta.description}</p>
+      <p
+        className="category-hero__label u-label-latin u-enter-item"
+        style={{ "--i": 1 } as CSSProperties}
+      >
+        {meta.latin}
+      </p>
+      <h1
+        className="category-hero__title u-chapter u-enter-item"
+        style={{ "--i": 2 } as CSSProperties}
+      >
+        {meta.label}
+      </h1>
+      <p
+        className="category-hero__lead u-enter-item"
+        style={{ "--i": 3 } as CSSProperties}
+      >
+        {overview || meta.description}
+      </p>
 
       <nav aria-label="项目二级目录" className="project-tabs" style={toneStyle}>
         {TABS.map((tab) => {

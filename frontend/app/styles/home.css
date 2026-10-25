@@ -331,3 +331,29 @@
   display: grid;
   gap: var(--space-3xl);
 }
+
+/* ===== M03 页面动效 ===== */
+
+/* hero 强调词擦除：motion-wipe 是 M01 为首页 hero 预留的 clip-path 擦除；
+   inline-block 让裁切作用在词本身，而不是整行标题。 */
+.home-hero__title strong {
+  display: inline-block;
+  animation: motion-wipe var(--dur-reveal) var(--ease) both;
+  /* 比标题晚两拍（240ms）：标题落定后词再擦出，避免两件事同时发生。 */
+  animation-delay: calc(var(--stagger) * 2);
+}
+
+/* 打印：分页媒体没有滚动时间轴，滚动揭示会停在 from 态（透明）。
+   统一退回终态，保证简历、文章打印不缺内容。 */
+@media print {
+  .u-enter,
+  .u-enter-item,
+  .u-reveal,
+  .u-reveal-item,
+  .home-hero__title strong {
+    animation: none;
+    clip-path: none;
+    opacity: 1;
+    transform: none;
+  }
+}

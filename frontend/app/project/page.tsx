@@ -35,8 +35,8 @@ export default async function Page({
           {articles.length > 0 ? (
             <>
               <div className="article-list">
-                {articles.map((article) => (
-                  <ArticleRow article={article} key={article.id} />
+                {articles.map((article, index) => (
+                  <ArticleRow article={article} key={article.id} revealIndex={index % 8} />
                 ))}
               </div>
               {data && (

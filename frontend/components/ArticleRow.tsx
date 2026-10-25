@@ -1,13 +1,33 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { ArticleTeaser } from "@/lib/api";
 import { articleHref, CATEGORY_META, formatDate } from "@/lib/content";
 
-export default function ArticleRow({ article }: { article: ArticleTeaser }) {
+interface Props {
+  article: ArticleTeaser;
+  /**
+   * 列表揭示序号：数字（调用方传 i % 8）→ u-reveal-item 错峰；不传 → u-reveal 整块揭示；
+   * 传 null → 不加动效（文章详情的相关阅读不参与揭示）。
+   */
+  revealIndex?: number | null;
+}
+
+export default function ArticleRow({ article, revealIndex }: Props) {
   const category = CATEGORY_META[article.category];
+  // 动效挂在链接层而非 .article-row 根：根元素承担 hover 位移，动画的 fill-mode
+  // 会覆盖同一元素上的 hover transform（M02 的 2px 抬升会失效）。
+  const revealClass =
+    revealIndex === null ? "" : revealIndex === undefined ? " u-reveal" : " u-reveal-item";
+  const revealStyle =
+    typeof revealIndex === "number" ? ({ "--i": revealIndex } as CSSProperties) : undefined;
 
   return (
     <article className="article-row">
-      <Link className="article-row__link" href={articleHref(article)}>
+      <Link
+        className={`article-row__link${revealClass}`}
+        href={articleHref(article)}
+        style={revealStyle}
+      >
         <div className="article-row__content">
           <div className="article-row__meta">
             <span className="article-row__category u-label-cjk">{category.label}</span>
