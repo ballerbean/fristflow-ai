@@ -13,7 +13,7 @@ export async function apiGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export type ArticleKind = "article" | "artifact" | "log";
+export type ArticleKind = "article" | "artifact" | "feature" | "log";
 
 /** 作品扩展元数据：仅 kind=artifact 的公开文章会返回。 */
 export interface ArtifactMeta {
@@ -23,6 +23,22 @@ export interface ArtifactMeta {
   tool_url?: string;
   demo_url?: string;
 }
+
+/** 功能状态：在线 / 建设中 / 归档。 */
+export type FeatureStatus = "online" | "building" | "archived";
+
+/** 功能扩展元数据：仅 kind=feature 的公开文章会返回。 */
+export interface FeatureMeta {
+  /** 功能入口：站内用 / 开头相对路径，外链用 http(s)。 */
+  entry_url?: string;
+  status?: FeatureStatus;
+  /** 技术栈短标签。 */
+  tech?: string[];
+  description?: string;
+}
+
+/** 公开接口按 kind 返回的扩展字段并集，未返回的键缺省。 */
+export type ArticleMeta = ArtifactMeta & FeatureMeta;
 
 /** 详情页相关文章条目：后端精简返回，绝不含正文。 */
 export type ArticleTeaser = Pick<
@@ -48,7 +64,7 @@ export interface Article {
   is_featured: boolean;
   tags: { name: string; slug: string }[];
   kind?: ArticleKind;
-  meta?: ArtifactMeta;
+  meta?: ArticleMeta;
   /** 详情端点内嵌的相关文章；列表端点与旧后端缺省，调用方按 [] 处理。 */
   related?: ArticleTeaser[];
 }

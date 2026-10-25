@@ -80,3 +80,223 @@
     gap: 8px;
   }
 }
+
+/* ===== PF02 项目二级目录：功能 / 文章 =====
+ * 发丝线 tab；选中态只把章节身份色给拉丁标签与 2px 指示线，
+ * 中文标签保持墨色，不做重色块，也不靠颜色单独传达状态。
+ */
+.project-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-lg) var(--space-2xl);
+  margin-top: clamp(36px, 6vw, 64px);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.project-tabs__link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-bottom: -1px;
+  padding: var(--space-sm) 0 var(--space-md);
+  border-bottom: 2px solid transparent;
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.project-tabs__label {
+  font-family: var(--font-text);
+  font-size: var(--text-body-md);
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+}
+
+.project-tabs__latin {
+  font-size: var(--text-meta);
+}
+
+.project-tabs__link:hover {
+  color: var(--color-primary);
+}
+
+.project-tabs__link[aria-current="page"] {
+  border-bottom-color: var(--project-tone, var(--color-primary));
+  color: var(--color-primary);
+}
+
+/* 章节身份色只落在 aria-hidden 的拉丁标签上，中文标签始终是墨色 */
+.project-tabs__link[aria-current="page"] .project-tabs__latin {
+  color: var(--project-tone, var(--color-secondary));
+}
+
+.project-tabs__link:focus-visible {
+  outline: 2px solid var(--color-tertiary);
+  outline-offset: 3px;
+}
+
+/* ===== PF02 功能卡片墙 ===== */
+.feature-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-lg);
+}
+
+.feature-card {
+  display: flex;
+  min-width: 0;
+  min-height: 200px;
+  flex-direction: column;
+  padding: var(--space-lg);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
+  box-shadow: none;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+/* 整卡可点：hover 抬 4px / 600ms；焦点态只描边，不复用 hover 位移 */
+.feature-card--link {
+  transition:
+    transform var(--dur-hover) var(--ease),
+    border-color var(--dur-hover) var(--ease);
+}
+
+.feature-card--link:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-4px);
+}
+
+.feature-card--link:focus-visible {
+  outline: 2px solid var(--color-tertiary);
+  outline-offset: 3px;
+  transform: none;
+}
+
+.feature-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.feature-card__title {
+  min-width: 0;
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 状态签：文字与圆点同时表达；颜色只是第二信号，不单独承载信息 */
+.feature-card__status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.feature-card__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.feature-card__status--online {
+  color: var(--color-primary);
+}
+
+.feature-card__status--building {
+  color: var(--color-accent-text);
+}
+
+.feature-card__status--archived {
+  color: var(--color-secondary);
+}
+
+.feature-card__summary {
+  margin-top: var(--space-sm);
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.feature-card__tech {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-sm);
+  margin-top: var(--space-md);
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+}
+
+.feature-card__tech li + li::before {
+  content: "·";
+  margin-right: var(--space-sm);
+  color: var(--color-hairline);
+}
+
+.feature-card__action {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: var(--space-lg);
+  color: var(--color-accent-text);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.feature-card__action span[aria-hidden="true"] {
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.feature-card--link:hover .feature-card__action span[aria-hidden="true"] {
+  transform: translateX(4px);
+}
+
+@media (max-width: 767px) {
+  .feature-card {
+    padding: var(--space-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-tabs__link,
+  .feature-card--link,
+  .feature-card__action span[aria-hidden="true"] {
+    transition: none;
+  }
+
+  .feature-card--link:hover,
+  .feature-card--link:hover .feature-card__action span[aria-hidden="true"] {
+    transform: none;
+  }
+}
