@@ -37,13 +37,16 @@
   border-radius: var(--radius-md);
   background: var(--color-surface-solid);
   box-shadow: none;
-  transition: none;
+  transition: transform var(--dur-hover) var(--ease);
 }
 
+/* M02：作品卡 hover 只给位移 2px；海报另有 scale(1.02)，不叠加位移。
+ * 透明度不加在卡片容器上——容器级 .92 会把 secondary 小字从 4.57:1 拉到
+ * 3.91:1，跌破 DESIGN 的 AA 底线，故只落在标题（墨色）上。 */
 .artifact-card:hover {
   border-color: var(--color-hairline);
   box-shadow: none;
-  transform: none;
+  transform: translateY(-2px);
 }
 
 /* 海报：直角、11:13、cover；容器裁切保证 scale 不出框 */
@@ -75,7 +78,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--dur-base) var(--ease);
+  transition: transform var(--dur-hover) var(--ease);
 }
 
 /* 6% 墨色遮罩只叠在海报上，不拦截点击 */
@@ -86,7 +89,7 @@
   background: #0D0D0D0F;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--dur-base) var(--ease);
+  transition: opacity var(--dur-hover) var(--ease);
 }
 
 .artifact-card:hover .artifact-gallery__item img,
@@ -126,22 +129,42 @@
 }
 
 .artifact-card__title {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
   color: var(--color-primary);
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
-  text-decoration-line: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  transition: text-decoration-color var(--dur-base) var(--ease);
+  transition:
+    color var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1)),
+    opacity var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
-.artifact-card:hover .artifact-card__title,
-.artifact-card:focus-within .artifact-card__title {
-  text-decoration-color: var(--color-accent);
+/* M02：作品卡标题下划线改为「绘制」——1px、currentColor、无阴影 */
+.artifact-card__title::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.artifact-card:hover .artifact-card__title::after,
+.artifact-card:focus-within .artifact-card__title::after {
+  transform: scaleX(1);
+}
+
+.artifact-card:hover .artifact-card__title {
+  opacity: 0.92;
 }
 
 .artifact-card__summary {
@@ -154,7 +177,7 @@
   -webkit-line-clamp: 2;
 }
 
-/* 工具 / Demo 外链：文字链接 + 朱橙下划线 */
+/* 工具 / Demo 外链：文字链接 + 朱橙下划线（保持既有色，1px） */
 .artifact-card__action {
   align-self: flex-start;
   margin-top: auto;
@@ -226,7 +249,11 @@
   text-underline-offset: 4px;
 }
 
-/* ===== 灯箱：遮罩 + 墨色内容区，唯一允许阴影的组件之一 ===== */
+/* ===== 灯箱：遮罩 + 墨色内容区，唯一允许阴影的组件之一 =====
+ * M02：进场 --dur-slow（600ms），退场压到进场的 2/3 以内（--dur-scroll 520ms 不够，
+ * 这里用 calc 无法做乘法，故退场单独给 360ms ≈ 进场的 60%），退出应比进入更快。
+ * prefers-reduced-motion 下 globals 已把 animation-duration 压到 0.01ms，两者皆近瞬时。
+ */
 .lightbox {
   position: fixed;
   inset: 0;
@@ -377,13 +404,16 @@
   }
 }
 
+/* 退场：时长压到进场的 2/3 以内（进场 600ms → 退场 360ms），退出比进入更快 */
 .lightbox--closing {
   pointer-events: none;
   animation-name: artifact-lightbox-fade-out;
+  animation-duration: 360ms;
 }
 
 .lightbox--closing .lightbox__dialog {
   animation-name: artifact-lightbox-rise-out;
+  animation-duration: 360ms;
 }
 
 /* ===== 板块页头：含作品网格的页面（/ai，及后续 /portfolio）===== */
@@ -414,7 +444,7 @@
 
 /* ===== Z3 站内入口卡（artifact-card--entry）=====
  * 只追加，不改写上方既有条目。语言沿用工具卡：发丝线、零阴影、纸面一档明度差。
- * 整卡是 <a>，故 hover 位移落在卡体本身（.artifact-card:hover 的 transform:none 会被下面覆盖）。
+ * 整卡是 <a>，故 hover 位移落在卡体本身（.artifact-card:hover 的位移会被下面覆盖）。
  */
 .artifact-card--entry {
   color: var(--color-primary);
@@ -425,7 +455,7 @@
 }
 
 .artifact-card--entry:hover {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
   border-color: var(--color-primary);
 }
 
@@ -442,9 +472,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .artifact-card--entry,
-  .artifact-card--entry:hover {
+  .artifact-card--entry:hover,
+  .artifact-card:hover,
+  .artifact-card--entry .artifact-card__action {
     transition: none;
     transform: none;
+  }
+
+  .artifact-card:hover .artifact-card__title {
+    opacity: 1;
   }
 }
 

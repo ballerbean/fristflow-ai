@@ -161,7 +161,10 @@
   text-decoration: none;
 }
 
-/* 整卡可点：hover 抬 4px / 600ms；焦点态只描边，不复用 hover 位移 */
+/* 整卡可点：hover 抬 2px / 600ms，零阴影（DESIGN v2）；
+ * 焦点态只描边，不复用 hover 位移。
+ * 透明度不加在卡片容器上——容器级 .92 会把 secondary 小字从 4.57:1 拉到
+ * 3.91:1，跌破 DESIGN 的 AA 底线。 */
 .feature-card--link {
   transition:
     transform var(--dur-hover) var(--ease),
@@ -170,7 +173,7 @@
 
 .feature-card--link:hover {
   border-color: var(--color-primary);
-  transform: translateY(-4px);
+  transform: translateY(-2px);
 }
 
 .feature-card--link:focus-visible {
@@ -272,10 +275,22 @@
   font-size: var(--text-body-sm);
   font-weight: 600;
   line-height: 1.8;
+  /* M02：CTA 微反馈——hover 抬 1px、active 压回并微缩，节奏走 --dur-fast */
+  transition: transform var(--dur-fast) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
+}
+
+.feature-card__action:hover {
+  transform: translateY(-1px);
+}
+
+/* 整卡是 <a>：按下时 :active 落在链接上，标题内的 span 自己不会匹配，故补一条整卡选择器 */
+.feature-card__action:active,
+.feature-card--link:active .feature-card__action {
+  transform: translateY(0) scale(0.99);
 }
 
 .feature-card__action span[aria-hidden="true"] {
-  transition: transform var(--dur-hover) var(--ease);
+  transition: transform var(--dur-base) var(--ease-snap, cubic-bezier(.165, .84, .44, 1));
 }
 
 .feature-card--link:hover .feature-card__action span[aria-hidden="true"] {
@@ -291,12 +306,16 @@
 @media (prefers-reduced-motion: reduce) {
   .project-tabs__link,
   .feature-card--link,
+  .feature-card__action,
   .feature-card__action span[aria-hidden="true"] {
     transition: none;
   }
 
   .feature-card--link:hover,
-  .feature-card--link:hover .feature-card__action span[aria-hidden="true"] {
+  .feature-card--link:hover .feature-card__action span[aria-hidden="true"],
+  .feature-card__action:hover,
+  .feature-card__action:active,
+  .feature-card--link:active .feature-card__action {
     transform: none;
   }
 }
