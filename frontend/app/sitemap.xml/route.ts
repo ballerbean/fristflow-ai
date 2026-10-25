@@ -1,13 +1,35 @@
 import { apiGet, type Article, type Paginated } from "@/lib/api";
+import { ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
-  const staticRoutes = ["", "/resume", "/work", "/notes", "/tags", "/search", "/about"];
+  // 公开页面清单：分类页、项目功能墙、提示词档案馆。
+  // /ledger 是私有应用（robots 已 Disallow），不进 sitemap。
+  const staticRoutes = [
+    "",
+    "/resume",
+    "/work",
+    "/project",
+    "/notes",
+    "/ai",
+    "/english",
+    "/project/features",
+    "/prompt-atlas",
+    "/prompt-atlas/library",
+    "/tags",
+    "/search",
+    "/about",
+  ];
   const urls = staticRoutes.map(
     (p) => `  <url><loc>${base}${p}</loc><lastmod>${new Date().toISOString()}</lastmod></url>`,
   );
+  for (const p of ATLAS_PROMPTS) {
+    urls.push(
+      `  <url><loc>${base}/prompt-atlas/${p.id}</loc><lastmod>${new Date().toISOString()}</lastmod></url>`,
+    );
+  }
   try {
     const data = await apiGet<Paginated<Article>>("/articles?page=1&page_size=50");
     for (const a of data.items) {
