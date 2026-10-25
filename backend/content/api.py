@@ -124,9 +124,14 @@ def article_dict(article: Article) -> dict:
         "tags": [{"name": tag.name, "slug": tag.slug} for tag in article.tags.all()],
         "kind": article.kind,
     }
-    # 仅作品类型返回扩展元数据，其他 kind 不暴露 meta。
-    if article.kind == Article.Kind.ARTIFACT:
-        payload["meta"] = article.meta
+    # 按 kind 白名单暴露 meta：避免把后台任意字段带到公开接口。
+    public_meta_keys = {
+        Article.Kind.ARTIFACT: ("gallery", "tool_url", "demo_url", "tech", "description"),
+        Article.Kind.FEATURE: ("entry_url", "status", "tech", "description"),
+    }.get(article.kind)
+    if public_meta_keys:
+        raw_meta = article.meta or {}
+        payload["meta"] = {k: raw_meta[k] for k in public_meta_keys if k in raw_meta}
     return payload
 
 

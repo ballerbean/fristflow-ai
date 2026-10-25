@@ -23,6 +23,14 @@ class PublishedArticleManager(models.Manager):
 
 
 class Article(models.Model):
+    """站点内容条目，kind 决定前台的消费形态。
+
+    meta 契约（不强制校验，由发布流程按 kind 自行约定）：
+    - kind=feature：entry_url 为功能入口，站内用相对路径（如 /ledger），外链用 https；
+      status 取 online | building | archived；tech 为技术栈短标签数组（可选）。
+    - kind=artifact：gallery / tool_url / demo_url / tech，见 ArticleAdminForm。
+    """
+
     class Category(models.TextChoices):
         RESUME = "resume", "简历"
         WORK = "work", "工作"
@@ -35,6 +43,7 @@ class Article(models.Model):
     class Kind(models.TextChoices):
         ARTICLE = "article", "文章"
         ARTIFACT = "artifact", "作品"
+        FEATURE = "feature", "功能"
         LOG = "log", "日志"
 
     class Status(models.TextChoices):
@@ -49,7 +58,16 @@ class Article(models.Model):
     kind = models.CharField(
         "内容类型", max_length=20, choices=Kind.choices, default=Kind.ARTICLE
     )
-    meta = models.JSONField("扩展元数据", default=dict, blank=True)
+    meta = models.JSONField(
+        "扩展元数据",
+        default=dict,
+        blank=True,
+        help_text=(
+            "kind=feature 时：entry_url 写功能入口（站内用 / 开头的相对路径，外链用 https）；"
+            "status 取 online / building / archived；tech 为技术栈短标签数组（可选）。"
+            "以上为约定，不强制校验。"
+        ),
+    )
     summary = models.TextField("摘要", blank=True, default="")
     content_md = models.TextField("Markdown 正文")
     cover_image = models.CharField("封面图", max_length=500, blank=True, default="")
