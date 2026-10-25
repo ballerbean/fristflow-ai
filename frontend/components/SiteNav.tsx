@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links: { href: string; label: string; hard?: boolean }[] = [
-  { href: "/ledger", label: "记账", hard: true },
+  // 记账不再占顶部导航：改由「项目 → 功能」的记账卡进入（C 方案），
+  // 真账本已开启读取保护，未解锁点击只会撞校验码门。
   { href: "/work", label: "工作" },
   { href: "/project", label: "项目" },
   { href: "/notes", label: "笔记" },

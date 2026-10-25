@@ -38,6 +38,8 @@ services:
       DATABASE_URL: postgresql://portal:${POSTGRES_PASSWORD}@db:5432/portal
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:3000}
       LEDGER_BASE_URL: ${LEDGER_BASE_URL:-http://ledger:8888}
+      # 账本读取保护开启后，只读代理凭此服务令牌放行（值在 .env，不进仓库）
+      LEDGER_SERVICE_TOKEN: ${LEDGER_SERVICE_TOKEN:-}
       DEMO_EMBED_ALLOWED_HOSTS: ${DEMO_EMBED_ALLOWED_HOSTS:-}
       # 容器内的图片库挂载点（只读）；上传池 media/_library 无需配置
       IMAGE_LIBRARY_DIR: /vault-img
