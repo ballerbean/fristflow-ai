@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import yaml
 from django.db.models import Case, Count, IntegerField, Q, When
@@ -1009,10 +1009,18 @@ def _ledger_unavailable() -> ApiError:
 
 
 def _ledger_get(path: str, params: dict[str, str | int]) -> object:
-    """GET 账本只读接口；连接失败、超时、非 200、响应非 JSON 一律收敛为 503。"""
+    """GET 账本只读接口；连接失败、超时、非 200、响应非 JSON 一律收敛为 503。
+
+    账本开启读取保护（LEDGER_READ_LOCK=1）后，读接口要求服务令牌：
+    这里用 X-Ledger-Token 头放行，令牌值来自环境变量 LEDGER_SERVICE_TOKEN，不进源码。
+    """
     url = f"{ledger_base_url()}{path}?{urlencode(params)}"
+    request = Request(url)
+    token = os.getenv("LEDGER_SERVICE_TOKEN", "")
+    if token:
+        request.add_header("X-Ledger-Token", token)
     try:
-        with urlopen(url, timeout=LEDGER_TIMEOUT_SECONDS) as response:
+        with urlopen(request, timeout=LEDGER_TIMEOUT_SECONDS) as response:
             if response.status != 200:
                 raise _ledger_unavailable()
             raw = response.read()
