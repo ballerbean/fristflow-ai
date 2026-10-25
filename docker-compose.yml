@@ -37,6 +37,8 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
       DATABASE_URL: postgresql://portal:${POSTGRES_PASSWORD}@db:5432/portal
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:3000}
+      # Django Admin 跳公开前台的基址；生产在 .env 覆盖
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
       LEDGER_BASE_URL: ${LEDGER_BASE_URL:-http://ledger:8888}
       # 账本读取保护开启后，只读代理凭此服务令牌放行（值在 .env，不进仓库）
       LEDGER_SERVICE_TOKEN: ${LEDGER_SERVICE_TOKEN:-}
@@ -65,6 +67,11 @@ services:
         condition: service_healthy
     environment:
       DJANGO_API_BASE_URL: http://backend:8000
+      # 浏览器可达的后台基址（私有区登录 302 跳转）；局域网/生产在 .env 覆盖
+      DJANGO_PUBLIC_BASE_URL: ${DJANGO_PUBLIC_BASE_URL:-http://localhost:8000}
+      # canonical 站点 URL（sitemap / rss 用）；上线前在 .env 填写。
+      # 默认取与代码一致的占位值，避免透传空串导致 `??` 兜底失效
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://example.com}
       NODE_ENV: production
     ports:
       - "3000:3000"
