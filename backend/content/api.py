@@ -127,7 +127,9 @@ def article_dict(article: Article) -> dict:
     # 按 kind 白名单暴露 meta：避免把后台任意字段带到公开接口。
     public_meta_keys = {
         # artifact：作品形态。entry_url 是站内入口（档案馆等），前端只放行以 / 开头的站内路径。
-        Article.Kind.ARTIFACT: ("gallery", "tool_url", "demo_url", "entry_url", "tech", "description"),
+        Article.Kind.ARTIFACT: (
+            "gallery", "tool_url", "demo_url", "entry_url", "tech", "description",
+        ),
         Article.Kind.FEATURE: ("entry_url", "status", "tech", "description"),
     }.get(article.kind)
     if public_meta_keys:
