@@ -100,3 +100,33 @@ def test_site_setting_change_writes_audit_log(client: Client, django_user_model)
     assert AuditLog.objects.filter(
         action="site_setting_update", detail__key="now", actor="auditor"
     ).exists()
+
+
+# ── meta 白名单 ──
+
+
+def test_artifact_meta_exposes_entry_url_and_hides_unknown_keys() -> None:
+    """作品（kind=artifact）的站内入口 entry_url 必须出现在公开接口；
+    白名单外的字段（如后台备注）不得外泄。"""
+    article = Article(
+        title="档案馆入口",
+        category=Article.Category.AI,
+        kind=Article.Kind.ARTIFACT,
+        content_md="正文",
+        meta={
+            "entry_url": "/prompt-atlas",
+            "tech": ["Obsidian"],
+            "internal_note": "这条不该外泄",
+        },
+    )
+    article = create_article(article, "tester")
+    article.reviewed = True
+    article.sensitive_scan_passed = True
+    article.status = Article.Status.PUBLISHED
+    article.save()
+
+    client = Client()
+    payload = client.get(f"/api/v1/public/articles/{article.slug}").json()
+    assert payload["meta"]["entry_url"] == "/prompt-atlas"
+    assert payload["meta"]["tech"] == ["Obsidian"]
+    assert "internal_note" not in payload["meta"]
