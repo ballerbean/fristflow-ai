@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { fetchArticles } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
 import ArtifactGrid from "@/components/ArtifactGrid";
@@ -38,14 +39,29 @@ export default async function Page({
         <section className="category-hero">
           <p
             aria-hidden="true"
-            className="category-hero__number"
-            style={{ color: `var(--chapter-${tone})` }}
+            className="category-hero__number u-enter-item"
+            style={{ color: `var(--chapter-${tone})`, "--i": 0 } as CSSProperties}
           >
             {no}
           </p>
-          <p className="category-hero__label u-label-latin">{meta.latin}</p>
-          <h1 className="category-hero__title u-chapter">{meta.label}</h1>
-          <p className="category-hero__lead">{overview || meta.description}</p>
+          <p
+            className="category-hero__label u-label-latin u-enter-item"
+            style={{ "--i": 1 } as CSSProperties}
+          >
+            {meta.latin}
+          </p>
+          <h1
+            className="category-hero__title u-chapter u-enter-item"
+            style={{ "--i": 2 } as CSSProperties}
+          >
+            {meta.label}
+          </h1>
+          <p
+            className="category-hero__lead u-enter-item"
+            style={{ "--i": 3 } as CSSProperties}
+          >
+            {overview || meta.description}
+          </p>
         </section>
 
         <section
@@ -61,8 +77,8 @@ export default async function Page({
           {articleItems.length > 0 ? (
             <>
               <div className="article-list">
-                {articleItems.map((article) => (
-                  <ArticleRow article={article} key={article.id} />
+                {articleItems.map((article, index) => (
+                  <ArticleRow article={article} key={article.id} revealIndex={index % 8} />
                 ))}
               </div>
               {articles && (

@@ -73,10 +73,29 @@ export default async function Page() {
     <>
       <section className="home-hero">
         <div className="container home-hero__inner">
-          <h1 className="home-hero__title u-hero">{renderTitle(hero.title)}</h1>
-          <p className="home-hero__tagline u-label-latin">{HERO_TAGLINE}</p>
-          <p className="home-hero__lead">{hero.description}</p>
-          <Link className="home-hero__cta" href={cta.href}>
+          <h1
+            className="home-hero__title u-hero u-enter-item"
+            style={{ "--i": 0 } as CSSProperties}
+          >
+            {renderTitle(hero.title)}
+          </h1>
+          <p
+            className="home-hero__tagline u-label-latin u-enter-item"
+            style={{ "--i": 1 } as CSSProperties}
+          >
+            {HERO_TAGLINE}
+          </p>
+          <p
+            className="home-hero__lead u-enter-item"
+            style={{ "--i": 2 } as CSSProperties}
+          >
+            {hero.description}
+          </p>
+          <Link
+            className="home-hero__cta u-enter-item"
+            href={cta.href}
+            style={{ "--i": 3 } as CSSProperties}
+          >
             {cta.label} <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -107,8 +126,12 @@ export default async function Page() {
                 </Link>
                 <p className="chapter__desc">{meta.description}</p>
                 <ul className="chapter__items">
-                  {chapter.recent.map((item) => (
-                    <li key={item.slug}>
+                  {chapter.recent.map((item, itemIndex) => (
+                    <li
+                      className="u-reveal-item"
+                      key={item.slug}
+                      style={{ "--i": itemIndex } as CSSProperties}
+                    >
                       <Link href={`/${chapter.category}/${item.slug}`}>
                         <span className="chapter__date u-meta">
                           {formatMonthDay(item.published_at)}

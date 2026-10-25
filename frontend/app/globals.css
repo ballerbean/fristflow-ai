@@ -690,32 +690,6 @@ h3 {
   letter-spacing: -0.025em;
 }
 
-.article-card__title::after,
-.article-row__title::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: -3px;
-  left: 0;
-  height: 1px;
-  background: var(--color-accent);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 150ms var(--ease-out);
-}
-
-.article-card__link:hover .article-card__title,
-.article-row__link:hover .article-row__title {
-  color: var(--color-accent-text);
-}
-
-.article-card__link:hover .article-card__title::after,
-.article-card__link:focus-visible .article-card__title::after,
-.article-row__link:hover .article-row__title::after,
-.article-row__link:focus-visible .article-row__title::after {
-  transform: scaleX(1);
-}
-
 .article-card__summary {
   display: -webkit-box;
   overflow: hidden;
