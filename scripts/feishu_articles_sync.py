@@ -98,7 +98,9 @@ def lark_cli() -> str:
 
 def call_lark(args: list[str]) -> dict:
     cmd = [lark_cli(), "base"] + args + ["--format", "json", "--as", IDENTITY]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
+                          stdin=subprocess.DEVNULL,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if proc.returncode != 0:
         raise RuntimeError((proc.stdout or "") + (proc.stderr or ""))
     try:
