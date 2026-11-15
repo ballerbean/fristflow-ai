@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设计令牌工作台 · 把「美观」拆成可改的数字</title>
+<style>
+  /* ===== 工作台自身外壳：固定，不随令牌变（只有右侧画布会变） ===== */
+  :root{
+    --chrome-bg:#FFFFFF; --chrome-card:#fff; --chrome-ink:#1B1A16;
+    --chrome-mut:#5F5A50; --chrome-fai:#746E5F; --chrome-line:#DED8CA;
+    --chrome-acc:#2F6D5B; --chrome-accsoft:#E4EDE6; --chrome-dang:#A8402F;
+    --sans:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC","Noto Serif CJK SC",Georgia,serif;
+    --mono:"JetBrains Mono","Cascadia Code",Consolas,"Liberation Mono",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--chrome-bg);color:var(--chrome-ink);font-family:var(--sans);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .shell{max-width:1340px;margin:0 auto;padding:0 22px 72px}
+
+  .mast{padding:44px 0 26px;border-bottom:1px solid var(--chrome-line)}
+  .mast .kick{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--chrome-acc);margin-bottom:14px}
+  .mast h1{font-family:var(--serif);font-size:clamp(26px,4.4vw,38px);font-weight:600;line-height:1.25}
+  .mast h1 em{font-style:normal;color:var(--chrome-acc)}
+  .mast p{margin-top:12px;max-width:56ch;color:var(--chrome-mut)}
+
+  /* ===== 主栅格：控制台 / 画布 ===== */
+  .stage{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;padding:26px 0 0;align-items:start}
+  @media (max-width:960px){.stage{grid-template-columns:1fr}}
+
+  .console{position:sticky;top:14px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 28px);overflow:auto;padding-right:2px}
+  @media (max-width:960px){.console{position:static;max-height:none;overflow:visible}}
+  .panel{background:var(--chrome-card);border:1px solid var(--chrome-line);border-radius:10px;padding:15px 16px 16px}
+  .panel>h2{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--chrome-fai);font-weight:500;margin-bottom:13px;display:flex;justify-content:space-between;align-items:center}
+  .panel>h2 .hint{font-family:var(--sans);font-size:11px;letter-spacing:0;text-transform:none;color:var(--chrome-fai)}
+
+  .ctrl{margin-bottom:14px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+  .ctrl label{font-size:13px;color:var(--chrome-ink);font-weight:500}
+  .ctrl .val{font-family:var(--mono);font-size:11.5px;color:var(--chrome-acc);background:var(--chrome-accsoft);padding:1px 7px;border-radius:4px;white-space:nowrap}
+  .ctrl .why{font-size:11.5px;color:var(--chrome-fai);line-height:1.5;margin-top:6px}
+  input[type=range]{width:100%;height:22px;accent-color:var(--chrome-acc);cursor:pointer;background:transparent}
+  input[type=range]:focus-visible{outline:2px solid var(--chrome-acc);outline-offset:3px;border-radius:3px}
+
+  .seg{display:flex;gap:0;border:1px solid var(--chrome-line);border-radius:7px;overflow:hidden}
+  .seg button{flex:1;min-width:0;min-height:34px;font:inherit;font-size:12px;border:0;background:transparent;color:var(--chrome-mut);cursor:pointer;transition:background .14s,color .14s;border-right:1px solid var(--chrome-line);padding:4px 2px}
+  .seg button:last-child{border-right:0}
+  .seg button:hover{background:#F7F6F2;color:var(--chrome-ink)}
+  .seg button[aria-pressed=true]{background:var(--chrome-acc);color:#fff;font-weight:600}
+  .seg button:focus-visible{outline:2px solid var(--chrome-acc);outline-offset:-2px}
+
+  .swatches{display:flex;gap:7px;flex-wrap:wrap}
+  .sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;position:relative;transition:transform .12s}
+  .sw:hover{transform:scale(1.1)}
+  .sw[aria-pressed=true]{border-color:var(--chrome-ink);box-shadow:0 0 0 2px var(--chrome-card) inset}
+  .sw:focus-visible{outline:2px solid var(--chrome-ink);outline-offset:3px}
+
+  /* AI 味 tells */
+  .tells{display:flex;flex-direction:column;gap:1px;background:var(--chrome-line);border:1px solid var(--chrome-line);border-radius:8px;overflow:hidden}
+  .tell{display:flex;align-items:center;gap:10px;background:var(--chrome-card);padding:9px 12px;cursor:pointer;user-select:none;transition:background .14s}
+  .tell:hover{background:#F7F6F2}
+  .tell input{appearance:none;min-width:16px;width:16px;height:16px;border:1.5px solid var(--chrome-fai);border-radius:4px;cursor:pointer;position:relative;transition:.14s}
+  .tell input:checked{background:var(--chrome-dang);border-color:var(--chrome-dang)}
+  .tell input:checked::after{content:"";position:absolute;left:4.5px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(40deg)}
+  .tell input:focus-visible{outline:2px solid var(--chrome-acc);outline-offset:2px}
+  .tell span{font-size:12.5px;color:var(--chrome-mut)}
+  .tell input:checked+span{color:var(--chrome-dang)}
+  .score{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--chrome-line)}
+  .score .k{font-size:12px;color:var(--chrome-fai)}
+  .score .v{font-family:var(--mono);font-size:17px;font-weight:600;color:var(--chrome-acc)}
+  .score .v.bad{color:var(--chrome-dang)}
+
+  .btnrow{display:flex;gap:8px;margin-top:12px}
+  .btn{flex:1;min-height:36px;font:inherit;font-size:12.5px;font-weight:500;border-radius:7px;border:1px solid var(--chrome-line);background:var(--chrome-card);color:var(--chrome-mut);cursor:pointer;transition:.14s}
+  .btn:hover{border-color:var(--chrome-acc);color:var(--chrome-acc)}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--chrome-acc);outline-offset:2px}
+  .btn.pri{background:var(--chrome-acc);border-color:var(--chrome-acc);color:#fff}
+  .btn.pri:hover{color:#fff;filter:brightness(1.12)}
+  .btn.ok{background:var(--chrome-acc);border-color:var(--chrome-acc);color:#fff}
+
+  /* ===== 画布 ===== */
+  .canvas-wrap{min-width:0}
+  .canvas-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--chrome-fai)}
+  .canvas{--unit:8px;--ratio:1.25;--r:10px;--measure:68ch;--pad:1;--elev:1;--acc:#2F6D5B;
+    --bg:#FFFFFF;--card:#fff;--ink:#1B1A16;--mut:#6D675C;--fai:#79735F;--line:#E0DACC;
+    background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:calc(var(--unit)*4);
+    font-size:16px;line-height:1.65;transition:background .2s,color .2s}
+  .canvas[data-temp=cool]{--bg:#F3F5F7;--card:#fff;--ink:#15181C;--mut:#5A6270;--fai:#767F8E;--line:#DDE2E8}
+  .canvas[data-temp=neutral]{--bg:#F5F5F4;--card:#fff;--ink:#191919;--mut:#5C5C5A;--fai:#7B7B79;--line:#E1E1DF}
+
+  /* 画布内部：全部只吃令牌 */
+  .cv-kick{font-family:var(--mono);font-size:calc(11px);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-bottom:calc(var(--unit)*1.5)}
+  .cv-h{font-family:var(--serif);font-weight:600;font-size:calc(16px*var(--ratio)*var(--ratio));line-height:1.2;margin-bottom:calc(var(--unit)*1)}
+  .cv-lead{font-size:calc(16px*var(--ratio));line-height:1.5;max-width:var(--measure);color:var(--mut);margin-bottom:calc(var(--unit)*3)}
+  .cv-body{max-width:var(--measure);color:var(--mut);font-size:16px;margin-bottom:calc(var(--unit)*4)}
+
+  .cv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--unit)*2);margin-bottom:calc(var(--unit)*4)}
+  @media (max-width:700px){.cv-grid{grid-template-columns:1fr}}
+  .cv-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(var(--unit)*3*var(--pad));transition:box-shadow .16s,transform .16s,border-color .16s}
+  .cv-card:hover{box-shadow:0 calc(1px*var(--elev)) calc(2px*var(--elev)) rgba(0,0,0,calc(.05*var(--elev))),0 calc(6px*var(--elev)) calc(16px*var(--elev)) rgba(0,0,0,calc(.07*var(--elev)));transform:translateY(-2px);border-color:var(--acc)}
+  .cv-card h3{font-family:var(--serif);font-size:calc(16px*var(--ratio));font-weight:600;margin-bottom:calc(var(--unit)*1)}
+  .cv-card .sub{font-size:calc(16px/var(--ratio));color:var(--fai);margin-bottom:calc(var(--unit)*1.5)}
+  .cv-card ul{list-style:none}
+  .cv-card li{font-size:calc(16px/var(--ratio));color:var(--mut);padding-left:14px;position:relative;line-height:1.7}
+  .cv-card li::before{content:"";position:absolute;left:0;top:.75em;width:6px;height:1px;background:var(--fai)}
+
+  .cv-code{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(var(--unit)*3*var(--pad));font-family:var(--mono);font-size:calc(13px);line-height:1.8;max-width:none;margin-bottom:calc(var(--unit)*4);position:relative;word-break:break-word}
+  .cv-code .lang{font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--fai);display:block;margin-bottom:calc(var(--unit)*1)}
+
+  .cv-form{display:flex;flex-direction:column;gap:calc(var(--unit)*2);margin-bottom:calc(var(--unit)*4)}
+  .cv-field label{display:block;font-size:calc(16px/var(--ratio));font-weight:600;margin-bottom:calc(var(--unit)*0.75)}
+  .cv-field input{width:100%;font:inherit;font-size:15px;padding:calc(var(--unit)*1.25*var(--pad)) calc(var(--unit)*1.5*var(--pad));border:1px solid var(--line);border-radius:calc(var(--r)*.7);background:var(--card);color:var(--ink);transition:border-color .14s,box-shadow .14s}
+  .cv-field input::placeholder{color:var(--fai)}
+  .cv-field input:hover{border-color:var(--fai)}
+  .cv-field input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+  .cv-field.err input{border-color:#B4453A}
+  .cv-field .msg{font-size:calc(16px/var(--ratio)/var(--ratio));margin-top:calc(var(--unit)*0.75);color:var(--fai)}
+  .cv-field.err .msg{color:#B4453A}
+
+  .cv-actions{display:flex;gap:calc(var(--unit)*1.5);flex-wrap:wrap;align-items:center;margin-bottom:calc(var(--unit)*4)}
+  .cv-b{font:inherit;font-size:15px;font-weight:500;padding:calc(var(--unit)*1.25*var(--pad)) calc(var(--unit)*2.5*var(--pad));border-radius:calc(var(--r)*.7);border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;transition:.14s;min-height:40px}
+  .cv-b:hover{filter:brightness(1.12);box-shadow:0 calc(3px*var(--elev)) calc(10px*var(--elev)) rgba(0,0,0,calc(.12*var(--elev)))}
+  .cv-b:active{transform:translateY(1px)}
+  .cv-b:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .cv-b.ghost{background:transparent;color:var(--acc)}
+  .cv-b.ghost:hover{background:color-mix(in srgb,var(--acc) 8%,transparent);box-shadow:none}
+  .cv-b:disabled{opacity:.45;cursor:not-allowed;filter:none;box-shadow:none;transform:none}
+  .cv-badge{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--acc);letter-spacing:.04em}
+
+  .cv-empty{border:1px dashed var(--line);border-radius:var(--r);padding:calc(var(--unit)*5*var(--pad));text-align:center;color:var(--fai);font-size:calc(16px/var(--ratio))}
+  .cv-empty b{display:block;color:var(--mut);font-weight:600;font-size:16px;margin-bottom:calc(var(--unit)*0.5)}
+
+  /* slop tells 的实际注入 */
+  .canvas.slop-grad .cv-card,.canvas.slop-grad .cv-h,.canvas.slop-grad .cv-b{background:linear-gradient(135deg,#5B6BD6,#8B5CF6 55%,#C084FC)!important;border-color:transparent!important;color:#fff!important}
+  .canvas.slop-grad .cv-card li,.canvas.slop-grad .cv-card .sub{color:rgba(255,255,255,.82)!important}
+  .canvas.slop-blur .cv-card{backdrop-filter:blur(14px);background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.7)!important;box-shadow:0 8px 32px rgba(0,0,0,.1)!important}
+  .canvas.slop-rail .cv-card{border-left:3px solid var(--acc)!important;border-radius:0 var(--r) var(--r) 0!important}
+  .canvas.slop-topper .cv-card h3::before{content:"◆";display:block;width:38px;height:38px;line-height:38px;text-align:center;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);border-radius:10px;font-size:15px;margin-bottom:12px}
+  .canvas.slop-topper .cv-card h3{display:flex;flex-direction:column}
+  .canvas.slop-equal .cv-grid{grid-template-columns:repeat(3,1fr)}
+  .canvas.slop-stat .cv-lead::after{content:"98%";display:block;font-family:var(--serif);font-size:calc(16px*var(--ratio)*var(--ratio)*var(--ratio)*1.6);line-height:1;color:var(--acc);margin-top:18px}
+  .canvas.slop-equal .cv-body{max-width:none!important}
+  .canvas.slop-equal .cv-lead,.canvas.slop-equal .cv-code,.canvas.slop-equal .cv-form{max-width:none!important}
+
+  /* ===== 输出：可复制的 :root ===== */
+  .out{margin-top:22px;background:#1B1A16;border-radius:12px;padding:18px 20px;position:relative}
+  .out h3{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8A9A90;font-weight:500;margin-bottom:12px}
+  .out pre{font-family:var(--mono);font-size:12px;line-height:1.85;color:#D6D2C6;overflow:auto;white-space:pre}
+  .out .copyout{position:absolute;top:14px;right:14px;font:inherit;font-family:var(--sans);font-size:12px;padding:6px 13px;border-radius:6px;border:1px solid #3A3B36;background:#242520;color:#B9B4A4;cursor:pointer;transition:.14s;min-height:32px}
+  .out .copyout:hover{border-color:#6FA88F;color:#8FD3B4}
+  .out .copyout:focus-visible{outline:2px solid #6FA88F;outline-offset:2px}
+
+  /* ===== 速查表 ===== */
+  .ref{margin-top:56px;padding-top:34px;border-top:1px solid var(--chrome-line)}
+  .ref>h2{font-family:var(--serif);font-size:clamp(22px,3.4vw,28px);font-weight:600;margin-bottom:8px}
+  .ref>.note{color:var(--chrome-mut);margin-bottom:26px;max-width:60ch}
+  .axis{display:grid;grid-template-columns:118px minmax(0,1fr);gap:0 22px;padding:17px 0;border-top:1px solid var(--chrome-line)}
+  .axis:last-of-type{border-bottom:1px solid var(--chrome-line)}
+  .axis .an{font-family:var(--serif);font-size:16px;font-weight:600}
+  .axis .an i{display:block;font-family:var(--mono);font-style:normal;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--chrome-fai);margin-top:3px}
+  .axis .terms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .axis .t{font-family:var(--mono);font-size:11.5px;padding:2px 9px;border:1px solid var(--chrome-line);border-radius:5px;background:var(--chrome-card);color:var(--chrome-ink);white-space:nowrap}
+  .axis .rule{font-size:13px;color:var(--chrome-mut);max-width:70ch}
+  .axis .rule b{color:var(--chrome-ink);font-weight:600}
+  @media (max-width:640px){.axis{grid-template-columns:1fr;gap:9px}}
+
+  /* ===== 指令句式 ===== */
+  .say{margin-top:46px}
+  .say>h2{font-family:var(--serif);font-size:clamp(22px,3.4vw,28px);font-weight:600;margin-bottom:6px}
+  .say>.note{color:var(--chrome-mut);margin-bottom:22px;max-width:60ch}
+  .say ul{list-style:none}
+  .say li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--chrome-line);align-items:baseline}
+  .say li:last-child{border-bottom:1px solid var(--chrome-line)}
+  .say .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--chrome-acc)}
+  .say .v{font-size:14.5px;color:var(--chrome-ink)}
+  .say .v q{color:var(--chrome-mut);font-style:normal}
+  @media (max-width:640px){.say li{grid-template-columns:1fr;gap:4px}}
+
+  .foot{margin-top:52px;padding-top:24px;border-top:1px solid var(--chrome-line);font-size:12.5px;color:var(--chrome-fai);line-height:1.85}
+
+  /* 窄屏：点击区补到 44px，输出区按钮改为流内以免压住代码 */
+  @media (max-width:640px){
+    .seg button{min-height:44px}
+    .sw{width:44px;height:44px}
+    .btn{min-height:44px}
+    .tell{min-height:44px}
+    .canvas .cv-b{min-height:44px}
+    .out .copyout{position:static;display:block;width:100%;margin:0 0 var(--sp-3,12px);min-height:44px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<header class="mast">
+  <div class="kick">Token Console · 设计令牌工作台</div>
+  <h1>把「美观」拆成<em>可改的数字</em></h1>
+  <p>左侧每拖一个滑块，右侧画布立刻按新令牌重绘。改完把底部的 <code>:root</code> 复制走，贴进任何页面就能复用这套判断。</p>
+</header>
+
+<div class="stage">
+
+  <!-- ============ 控制台 ============ -->
+  <aside class="console">
+
+    <div class="panel">
+      <h2>排版轴 <span class="hint">最值钱的一层</span></h2>
+      <div class="ctrl">
+        <div class="row"><label for="ratio">字阶比例 ratio</label><span class="val" id="ratioV">1.25</span></div>
+        <input type="range" id="ratio" min="1.05" max="1.6" step="0.025" value="1.25">
+        <p class="why">标题 = 正文 × ratioⁿ。1.2 稳、1.25 清楚、1.4+ 有编辑感。乱设字号是廉价感第一来源。</p>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label for="measure">正文行长 measure</label><span class="val" id="measureV">68ch</span></div>
+        <input type="range" id="measure" min="40" max="95" step="1" value="68">
+        <p class="why">45–75 字符最易读。拉宽到 90+ 眼睛追不回行首，像报纸分类广告。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>空间轴</h2>
+      <div class="ctrl">
+        <div class="row"><label for="unit">间距基数 unit</label><span class="val" id="unitV">8px</span></div>
+        <input type="range" id="unit" min="4" max="14" step="1" value="8">
+        <p class="why">所有间距都取自 unit 的整数倍（4/8/12/16/24/32/48）。13px、19px 这类野数字是"歪歪扭扭"的根因。</p>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label>密度 density</label><span class="val" id="padV">舒适</span></div>
+        <div class="seg" id="padSeg">
+          <button type="button" data-v="0.75" aria-pressed="false">紧凑</button>
+          <button type="button" data-v="1" aria-pressed="true">舒适</button>
+          <button type="button" data-v="1.4" aria-pressed="false">宽松</button>
+        </div>
+        <p class="why">同一套令牌，只换内边距倍率，就能从数据后台切到品牌页。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>表面轴</h2>
+      <div class="ctrl">
+        <div class="row"><label for="rad">圆角 radius</label><span class="val" id="radV">10px</span></div>
+        <input type="range" id="rad" min="0" max="22" step="1" value="10">
+        <p class="why">全站只留 2–3 个档位。0 锐利专业，12+ 亲和，混用则像没设计过。</p>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label for="elev">阴影层级 elevation</label><span class="val" id="elevV">1×</span></div>
+        <input type="range" id="elev" min="0" max="2.5" step="0.25" value="1">
+        <p class="why">阴影只表达 z 轴高度，0 表示靠描边分层。层级越多越脏。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>色彩轴</h2>
+      <div class="ctrl">
+        <div class="row"><label>主色 accent</label><span class="val" id="accV">墨绿</span></div>
+        <div class="swatches" id="accSw">
+          <button type="button" class="sw" data-v="#2F6D5B" data-n="墨绿" style="background:#2F6D5B" aria-pressed="true" title="墨绿"></button>
+          <button type="button" class="sw" data-v="#2A5CAA" data-n="钴蓝" style="background:#2A5CAA" aria-pressed="false" title="钴蓝"></button>
+          <button type="button" class="sw" data-v="#A65B33" data-n="赭石" style="background:#A65B33" aria-pressed="false" title="赭石"></button>
+          <button type="button" class="sw" data-v="#3D4451" data-n="石墨" style="background:#3D4451" aria-pressed="false" title="石墨"></button>
+          <button type="button" class="sw" data-v="#6B4E9B" data-n="AI 默认紫 · 慎用" style="background:#6B4E9B" aria-pressed="false" title="AI 默认紫 · 慎用"></button>
+        </div>
+        <p class="why">主色只用于「可点」与「当前项」，其余面积交给中性色阶。</p>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label>中性色温 ramp</label><span class="val" id="tempV">暖</span></div>
+        <div class="seg" id="tempSeg">
+          <button type="button" data-v="warm" aria-pressed="true">暖</button>
+          <button type="button" data-v="neutral" aria-pressed="false">中性</button>
+          <button type="button" data-v="cool" aria-pressed="false">冷</button>
+        </div>
+        <p class="why">色温决定气质：暖=纸/编辑部，冷=软件/控制台。混用会显得不干净。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>AI 味 tell <span class="hint">勾选即注入，看它怎么毁掉页面</span></h2>
+      <div class="tells" id="tells">
+        <label class="tell"><input type="checkbox" data-c="slop-grad"><span>科技渐变 · 铺满一切</span></label>
+        <label class="tell"><input type="checkbox" data-c="slop-blur"><span>玻璃拟态 · 无高度体系硬加模糊</span></label>
+        <label class="tell"><input type="checkbox" data-c="slop-rail"><span>卡片左侧彩色竖条</span></label>
+        <label class="tell"><input type="checkbox" data-c="slop-topper"><span>图标方块压在标题上</span></label>
+        <label class="tell"><input type="checkbox" data-c="slop-equal"><span>等宽三栏 · 行长约束全丢</span></label>
+        <label class="tell"><input type="checkbox" data-c="slop-stat"><span>超大装饰数字填空白</span></label>
+      </div>
+      <div class="score"><span class="k">当前 AI 味评分</span><span class="v" id="score">0 / 10</span></div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="resetTells">关掉全部</button>
+        <button type="button" class="btn" id="resetAll">令牌回默认</button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ============ 画布 ============ -->
+  <div class="canvas-wrap">
+    <div class="canvas-bar"><span>实时画布 · 只吃令牌</span><span id="canvasMeta">unit 8 · ratio 1.25 · r 10</span></div>
+
+    <div class="canvas" id="canvas" data-temp="warm">
+      <div class="cv-kick">Methodology · Sample Content</div>
+      <h2 class="cv-h">三阶段路线，每阶段三个练习项</h2>
+      <p class="cv-lead">顺序不可跳：每阶段以过关标准为准，达标才进下一阶段。</p>
+      <p class="cv-body">同一段内容，令牌不同就会读起来像两个产品。注意标题与正文的字号差、卡片内边距与卡片间距的比值、以及段落最大宽度——这三件事决定了你 80% 的观感，而不是配色或装饰。</p>
+
+      <div class="cv-grid">
+        <div class="cv-card">
+          <h3>课文精学</h3><div class="sub">Stage 01</div>
+          <ul><li>跟读模仿语音语调</li><li>背诵 72 篇对话</li></ul>
+        </div>
+        <div class="cv-card">
+          <h3>口头复述</h3><div class="sub">Stage 02</div>
+          <ul><li>限时 15 分钟讲故事</li><li>录音后自我评价</li></ul>
+        </div>
+        <div class="cv-card">
+          <h3>场景模拟</h3><div class="sub">Stage 03</div>
+          <ul><li>角色扮演对话</li><li>发散 / 拓展场景</li></ul>
+        </div>
+      </div>
+
+      <div class="cv-code"><span class="lang">Prompt · EN</span>Create a 30-day English study plan I can follow at home. Include movie/TV show recommendations, beginner YouTube channels, podcasts, daily speaking practice, shadowing exercises.</div>
+
+      <div class="cv-form">
+        <div class="cv-field">
+          <label for="f1">每日学习时长</label>
+          <input id="f1" type="text" value="45 分钟" placeholder="如 30 分钟">
+          <p class="msg">帮助文字：写在字段下方，用次要色</p>
+        </div>
+        <div class="cv-field err">
+          <label for="f2">起始日期</label>
+          <input id="f2" type="text" value="2026-13-40">
+          <p class="msg">错误态：日期无效，请用 YYYY-MM-DD</p>
+        </div>
+      </div>
+
+      <div class="cv-actions">
+        <button class="cv-b" type="button">主操作</button>
+        <button class="cv-b ghost" type="button">次操作</button>
+        <button class="cv-b" type="button" disabled>禁用态</button>
+        <span class="cv-badge">阶段 02</span>
+      </div>
+
+      <div class="cv-empty"><b>还没有学习计划</b>用提示词 04 生成一份 30 天计划</div>
+    </div>
+
+    <div class="out">
+      <h3>当前令牌 · 复制这段贴进任何页面的 :root</h3>
+      <button type="button" class="copyout" id="copyOut">复制</button>
+      <pre id="out"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 速查表 ============ -->
+<section class="ref">
+  <h2>七条轴的术语速查</h2>
+  <p class="note">这些词的共同点：每一个都能落到具体数值或一条可执行的禁令。形容词换成它们，返工次数会断崖式下降。</p>
+
+  <div class="axis"><div class="an">排版<i>Typography</i></div><div>
+    <div class="terms"><span class="t">字阶 type scale</span><span class="t">字族配对 pairing</span><span class="t">字重 weight</span><span class="t">行高 leading</span><span class="t">行长 measure</span><span class="t">字距 tracking</span></div>
+    <p class="rule">字阶用固定比例（<b>1.2 / 1.25</b>）；正文行高 <b>1.5–1.75</b>，标题 <b>1.1–1.25</b>；行长 <b>45–75 字符</b>；标题字距收紧（-0.01em），全大写标签字距放宽（0.12em）。<b>90% 的廉价感出在这一层。</b></p>
+  </div></div>
+
+  <div class="axis"><div class="an">空间<i>Space</i></div><div>
+    <div class="terms"><span class="t">间距体系 4/8pt</span><span class="t">留白 whitespace</span><span class="t">邻近 proximity</span><span class="t">密度 density</span><span class="t">栅格 grid</span><span class="t">基线 baseline</span></div>
+    <p class="rule">档位取 <b>4-8-12-16-24-32-48-64</b>；<b>组内间距 &lt; 组间间距</b>（邻近自动成组，觉得"散"几乎都是两者一样大）；区块之间用大档，不要靠加边框。</p>
+  </div></div>
+
+  <div class="axis"><div class="an">色彩<i>Color</i></div><div>
+    <div class="terms"><span class="t">中性色阶 neutral ramp</span><span class="t">主色 accent</span><span class="t">语义色</span><span class="t">对比度 WCAG</span><span class="t">饱和度纪律</span></div>
+    <p class="rule">中性色承担 <b>95%</b> 面积，主色只标可点与当前项；正文对比 <b>≥4.5:1</b>，大字与标签 ≥3:1；语义色（成功/警告/危险）只在真有状态时出现。彩虹配色 = 业余。</p>
+  </div></div>
+
+  <div class="axis"><div class="an">表面<i>Surface</i></div><div>
+    <div class="terms"><span class="t">圆角 radius</span><span class="t">描边 border</span><span class="t">高度 elevation</span><span class="t">分割线 divider</span><span class="t">z 轴层级</span></div>
+    <p class="rule">圆角全站 <b>2–3 档</b>；分层优先用描边，阴影只表达真实高度且分 3 级、越高扩散越大；分割线只用于表格与列表，不用来代替间距。</p>
+  </div></div>
+
+  <div class="axis"><div class="an">状态<i>States</i></div><div>
+    <div class="terms"><span class="t">hover</span><span class="t">focus-visible</span><span class="t">active</span><span class="t">disabled</span><span class="t">loading</span><span class="t">empty</span><span class="t">error</span><span class="t">success</span><span class="t">骨架屏 skeleton</span></div>
+    <p class="rule"><b>只画默认态是业余与专业的分水岭。</b>键盘焦点环必须存在（focus-visible，别用 outline:0 裸删）；空状态要给出下一步动作，不是一句"暂无数据"。</p>
+  </div></div>
+
+  <div class="axis"><div class="an">动效<i>Motion</i></div><div>
+    <div class="terms"><span class="t">时长 duration</span><span class="t">缓动 easing</span><span class="t">位移幅度</span><span class="t">交错 stagger</span><span class="t">减弱动效 reduced-motion</span></div>
+    <p class="rule">微交互 <b>120–200ms</b>，页面级 <b>250–400ms</b>；进场 <b>ease-out</b>、退场 <b>ease-in</b>；位移 2–8px 足够。<b>无限循环动画一律砍掉</b>——动效要服务于状态变化，不是表演。</p>
+  </div></div>
+
+  <div class="axis"><div class="an">一致性<i>System</i></div><div>
+    <div class="terms"><span class="t">设计令牌 design tokens</span><span class="t">组件复用</span><span class="t">约束式 scale</span><span class="t">命名规范</span></div>
+    <p class="rule"><b>总开关。</b>颜色/间距/字号/圆角全部写成变量，你调一个数字整站跟着变；直接改某一处就会不一致。令牌分三层：原始值（blue-500）→ 语义（--accent）→ 组件（--btn-bg）。</p>
+  </div></div>
+</section>
+
+<!-- ============ 指令句式 ============ -->
+<section class="say">
+  <h2>把形容词换成这三类指令</h2>
+  <p class="note">「再美观一点」AI 只能猜；下面每句都落在数值或禁令上，可以直接抄。</p>
+  <ul>
+    <li><span class="k">改令牌</span><span class="v">间距档位改成 <b>4/8/16/24/48</b>，字阶用 <b>1.25</b> 比例，圆角只留 <b>6 和 12</b> 两档。</span></li>
+    <li><span class="k">改层级</span><span class="v">标题与正文拉开到 <b>2 倍字号差</b>，卡片内边距 16→<b>24</b>，卡片之间留 <b>32</b>。</span></li>
+    <li><span class="k">补状态</span><span class="v">给所有可点元素加 <b>hover 和 focus-visible</b>，再补 <b>空状态</b>和<b>错误态</b>。</span></li>
+    <li><span class="k">借体系</span><span class="v">按 <b>shadcn/ui</b> 的中性灰阶 + 单主色重做配色；或参考 <b>Stripe 的密度</b>、<b>Carbon 的表格</b>、<b>瑞士风格</b>的栅格与留白。</span></li>
+    <li><span class="k">做减法</span><span class="v">这一屏只保留<b>一个视觉重点</b>，其余降一级字重和明度；去掉所有<b>渐变、模糊、左侧竖条</b>。</span></li>
+    <li><span class="k">验收</span><span class="v">正文对比度不低于 <b>4.5:1</b>；移动端点击区不小于 <b>44px</b>；<b>prefers-reduced-motion</b> 时关掉非必要动画。</span></li>
+  </ul>
+</section>
+
+<p class="foot">体系名速记：<b>shadcn/ui</b> 极简克制 · <b>Ant Design / Fluent / Carbon</b> 企业后台 · <b>Material 3</b> 高度体系+涟漪 · <b>瑞士风格</b> 栅格至上零装饰 · <b>Editorial</b> 衬线标题强字阶 · <b>Bento Grid</b> 不等宽拼贴 · <b>Dense Console</b> 等宽高密度 · <b>Monochrome + one accent</b> 最不容易翻车。</p>
+
+</div>
+
+<script>
+(function(){
+  var canvas=document.getElementById('canvas'), out=document.getElementById('out'), meta=document.getElementById('canvasMeta');
+  var S={unit:8,ratio:1.25,measure:68,radius:10,pad:1,elev:1,acc:'#2F6D5B',accN:'墨绿',temp:'warm'};
+  var KEY='token-console-v1';
+  try{var sv=JSON.parse(localStorage.getItem(KEY));if(sv)Object.assign(S,sv)}catch(e){}
+
+  function apply(){
+    canvas.style.setProperty('--unit',S.unit+'px');
+    canvas.style.setProperty('--ratio',S.ratio);
+    canvas.style.setProperty('--measure',S.measure+'ch');
+    canvas.style.setProperty('--r',S.radius+'px');
+    canvas.style.setProperty('--pad',S.pad);
+    canvas.style.setProperty('--elev',S.elev);
+    canvas.style.setProperty('--acc',S.acc);
+    canvas.setAttribute('data-temp',S.temp);
+    // readouts
+    document.getElementById('ratio').value=S.ratio;
+    document.getElementById('measure').value=S.measure;
+    document.getElementById('unit').value=S.unit;
+    document.getElementById('rad').value=S.radius;
+    document.getElementById('elev').value=S.elev;
+    document.getElementById('ratioV').textContent=(+S.ratio).toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+    document.getElementById('measureV').textContent=S.measure+'ch';
+    document.getElementById('unitV').textContent=S.unit+'px';
+    document.getElementById('radV').textContent=S.radius+'px';
+    document.getElementById('elevV').textContent=S.elev+'×';
+    document.getElementById('accV').textContent=S.accN;
+    document.getElementById('padV').textContent=S.pad<1?'紧凑':(S.pad>1?'宽松':'舒适');
+    document.getElementById('tempV').textContent=S.temp==='warm'?'暖':(S.temp==='cool'?'冷':'中性');
+    meta.textContent='unit '+S.unit+' · ratio '+S.ratio+' · r '+S.radius;
+    // press states
+    segPress('padSeg',String(S.pad)); segPress('tempSeg',S.temp);
+    Array.prototype.forEach.call(document.querySelectorAll('#accSw .sw'),function(b){
+      b.setAttribute('aria-pressed', b.dataset.v===S.acc ? 'true':'false');
+    });
+    renderOut();
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  }
+  function segPress(id,v){
+    Array.prototype.forEach.call(document.querySelectorAll('#'+id+' button'),function(b){
+      b.setAttribute('aria-pressed', b.dataset.v===v?'true':'false');
+    });
+  }
+  function renderOut(){
+    var u=S.unit, t={cool:{bg:'#F3F5F7',ink:'#15181C',mut:'#5A6270',fai:'#767F8E',line:'#DDE2E8'},
+                    neutral:{bg:'#F5F5F4',ink:'#191919',mut:'#5C5C5A',fai:'#7B7B79',line:'#E1E1DF'},
+                    warm:{bg:'#FFFFFF',ink:'#1B1A16',mut:'#6D675C',fai:'#79735F',line:'#E0DACC'}}[S.temp];
+    var r=S.ratio, b=16;
+    function px(n){return Math.round(n*100)/100}
+    out.textContent=
+':root{\n'+
+'  /* 空间 · 全部取自 unit 的整数倍 */\n'+
+'  --space-1: '+u+'px;      --space-2: '+(u*2)+'px;      --space-3: '+(u*3)+'px;\n'+
+'  --space-4: '+(u*4)+'px;  --space-6: '+(u*6)+'px;      --space-8: '+(u*8)+'px;\n'+
+'  --pad-mult: '+S.pad+';            /* 密度 */\n'+
+'  /* 排版 · ratio = '+r+' */\n'+
+'  --text-xs: '+px(b/r/r)+'px;    --text-sm: '+px(b/r)+'px;    --text-base: '+b+'px;\n'+
+'  --text-lg: '+px(b*r)+'px;      --text-xl: '+px(b*r*r)+'px;  --text-2xl: '+px(b*r*r*r)+'px;\n'+
+'  --leading-body: 1.65;  --leading-tight: 1.2;  --measure: '+S.measure+'ch;\n'+
+'  /* 色彩 · 中性承担面积，主色只标可点与当前项 */\n'+
+'  --surface: '+t.bg+';  --card: #FFFFFF;  --ink: '+t.ink+';\n'+
+'  --muted: '+t.mut+';    /* 正文次要色 · 对比达标 */\n'+
+'  --faint: '+t.fai+';    /* 仅用于标签与占位，不用于正文 */\n'+
+'  --border: '+t.line+';  --accent: '+S.acc+';\n'+
+'  /* 表面 */\n'+
+'  --radius: '+S.radius+'px;  --radius-sm: '+Math.round(S.radius*0.7)+'px;  --radius-pill: 999px;\n'+
+'  --elev: '+S.elev+';                /* 0 = 只用描边分层 */\n'+
+'}';
+  }
+
+  // sliders
+  [['ratio','ratio',1],['measure','measure',0],['unit','unit',0],['rad','radius',0],['elev','elev',0]]
+  .forEach(function(m){
+    var el=document.getElementById(m[0]);
+    el.addEventListener('input',function(){ S[m[1]] = m[2]? parseFloat(el.value) : parseInt(el.value,10); apply(); });
+  });
+  // segmented
+  document.getElementById('padSeg').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return; S.pad=parseFloat(b.dataset.v); apply();
+  });
+  document.getElementById('tempSeg').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return; S.temp=b.dataset.v; apply();
+  });
+  document.getElementById('accSw').addEventListener('click',function(e){
+    var b=e.target.closest('.sw'); if(!b)return; S.acc=b.dataset.v; S.accN=b.dataset.n; apply();
+  });
+  // tells
+  var scoreEl=document.getElementById('score');
+  function score(){
+    var n=document.querySelectorAll('#tells input:checked').length;
+    scoreEl.textContent=n+' / 10';
+    scoreEl.className='v'+(n>=3?' bad':'');
+  }
+  document.getElementById('tells').addEventListener('change',function(e){
+    var i=e.target; if(i.tagName!=='INPUT')return;
+    canvas.classList.toggle(i.dataset.c, i.checked); score();
+  });
+  document.getElementById('resetTells').addEventListener('click',function(){
+    document.querySelectorAll('#tells input').forEach(function(i){i.checked=false;canvas.classList.remove(i.dataset.c)});
+    score();
+  });
+  document.getElementById('resetAll').addEventListener('click',function(){
+    Object.assign(S,{unit:8,ratio:1.25,measure:68,radius:10,pad:1,elev:1,acc:'#2F6D5B',accN:'墨绿',temp:'warm'});
+    apply();
+  });
+  // copy output
+  document.getElementById('copyOut').addEventListener('click',function(){
+    var btn=this, txt=out.textContent;
+    function done(){btn.textContent='已复制';btn.classList.add('ok');setTimeout(function(){btn.textContent='复制';btn.classList.remove('ok')},1500)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fb(txt,done)})}else fb(txt,done);
+  });
+  function fb(t,cb){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.top='0';a.style.opacity='0';
+    document.body.appendChild(a);a.focus();a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a);cb()}
+
+  apply(); score();
+})();
+</script>
+</body>
+</html>

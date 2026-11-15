@@ -8,8 +8,8 @@
   --color-secondary: #6E6F71;
   --color-tertiary: #EB5939;     /* DESIGN.md colors.tertiary，与 --color-accent 同值 */
   --color-accent: #EB5939;
-  --color-accent-text: #B23A1E;   /* 小字专用：纸底 5.43:1，达 AA */
-  --color-canvas: #F5F4F0;
+  --color-accent-text: #B23A1E;   /* 小字专用：白底 5.97:1，达 AA */
+  --color-canvas: #FFFFFF;
   --color-surface-solid: #FFFFFF;
   --color-ink-block: #0D0D0D;
   --color-hairline: #D5D5D2;
@@ -28,7 +28,7 @@
   --chapter-butter: #BFAE72;
 
   /* 既有变量 -> 新值（别名，勿删） */
-  --color-bg: #F5F4F0;            /* 原 #f6f6f2 */
+  --color-bg: #FFFFFF;            /* 原 #f6f6f2 */
   --color-paper: #FFFFFF;         /* 原 #ffffff，保持 */
   --color-ink: #171717;           /* 原 #171a1c */
   --color-ink-soft: #6E6F71;      /* 原 #5f6569 */
@@ -37,7 +37,7 @@
   --color-accent-soft: #EB59391F;
   --color-line: #D5D5D2;          /* 原 #e2e4df */
   --color-line-strong: #BEBEBA;
-  --color-surface: #EFEEE9;       /* 原 #f1f2ee，作为比画布稍深的板块底 */
+  --color-surface: #F4F3EF;       /* 原 #f1f2ee，作为比画布稍深的板块底 */
 
   /* 字体（DESIGN.md typography） */
   --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
@@ -3023,4 +3023,53 @@ h3 {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
   border-radius: 0;
+}
+
+
+/* ===== S1-05 对比度修复 =====
+ * 小字不再使用朱橙底 + 白字（3.49:1）；主 CTA 回到文字 + 下划线。
+ * 本块追加在文件末尾，不改既有行（该文件混合行尾）。
+ */
+.button--primary {
+  min-height: auto;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+}
+
+.button--primary:hover {
+  background: transparent;
+  color: var(--color-accent-dark);
+}
+
+.search-form button {
+  height: 50px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+}
+
+.search-form button:hover {
+  border-color: currentColor;
+  background: transparent;
+  color: var(--color-accent-dark);
+}
+
+.search-form input::placeholder {
+  color: var(--color-secondary);
+  opacity: 1;
+}
+
+/* S1-09 字体自托管：General Sans / 朱雀仿宋未加载，改用已自托管与系统可用字体。 */
+:root {
+  --font-text: "Noto Sans SC", "MiSans", "PingFang SC", -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-text);
+  --font-label: "Bebas Neue", "Noto Sans SC", sans-serif;
+  --font-voice: "FangSong", "STFangsong", "Noto Serif SC", serif;
 }
