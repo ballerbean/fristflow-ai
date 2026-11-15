@@ -128,7 +128,13 @@ def article_dict(article: Article) -> dict:
     public_meta_keys = {
         # artifact：作品形态。entry_url 是站内入口（档案馆等），前端只放行以 / 开头的站内路径。
         Article.Kind.ARTIFACT: (
-            "gallery", "tool_url", "demo_url", "entry_url", "tech", "description",
+            "gallery",
+            "tool_url",
+            "demo_url",
+            "demo_path",
+            "entry_url",
+            "tech",
+            "description",
         ),
         Article.Kind.FEATURE: ("entry_url", "status", "tech", "description"),
     }.get(article.kind)
@@ -269,14 +275,28 @@ def public_tags(request: HttpRequest) -> list[dict]:
 
 
 @public.get("/search")
-def public_search(request: HttpRequest, q: str = "") -> dict:
+def public_search(
+    request: HttpRequest,
+    q: str = "",
+    page: int = 1,
+    page_size: int = 10,
+) -> dict:
     keyword = q.strip()
     if not keyword:
-        return paginate([], 1, 10)
-    rows = Article.published.filter(
-        title__icontains=keyword
-    ) | Article.published.filter(content_md__icontains=keyword)
-    return paginate([article_dict(item) for item in rows.distinct()], 1, 10)
+        return paginate([], page, page_size)
+    rows = (
+        Article.published.select_related()
+        .prefetch_related("tags")
+        .filter(
+            Q(title__icontains=keyword)
+            | Q(summary__icontains=keyword)
+            | Q(content_md__icontains=keyword)
+            | Q(tags__name__icontains=keyword)
+        )
+        .distinct()
+        .order_by("-published_at")
+    )
+    return paginate([article_dict(item) for item in rows], page, page_size)
 
 
 DEFAULT_HOME_HERO = {
@@ -393,7 +413,16 @@ def public_about(request: HttpRequest) -> dict:
     setting = SiteSetting.objects.filter(key="about").first()
     if not setting:
         raise ApiError(404, "not_found", "关于页尚未发布。")
-    return setting.value
+
+    # 历史上这个键存过裸字符串，也存过 {"content": "..."}；对外统一成固定形状。
+    value = setting.value
+    if isinstance(value, str):
+        content = value
+    elif isinstance(value, dict) and isinstance(value.get("content"), str):
+        content = value["content"]
+    else:
+        content = ""
+    return {"content": content, "updated_at": setting.updated_at.isoformat()}
 
 
 @admin.get("/articles", auth=django_auth)

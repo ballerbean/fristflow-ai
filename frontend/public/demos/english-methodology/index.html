@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流利英语口语 · 方法论</title>
+<style>
+  /* ============================================================
+     令牌层 · 4/8pt 间距 · 1.25 字阶 · 暖中性 + 单主色
+     层级靠尺度与留白表达，不靠颜色
+     ============================================================ */
+  :root{
+    /* 空间 */
+    --sp-1:4px;  --sp-2:8px;  --sp-3:12px; --sp-4:16px; --sp-5:20px;
+    --sp-6:24px; --sp-8:32px; --sp-12:48px; --sp-16:64px; --sp-24:96px;
+    /* 排版 · ratio 1.25, base 16 */
+    --text-xs:10.5px; --text-sm:12.8px; --text-base:16px;
+    --text-lg:20px; --text-xl:25px; --text-2xl:31px; --text-3xl:39px;
+    --leading-body:1.7; --leading-tight:1.22; --measure:66ch;
+    /* 色彩 */
+    --surface:#FFFFFF; --card:#FFFFFF;
+    --ink:#1B1A16; --muted:#615B50; --faint:#6E6859;
+    --border:#E0DACC; --border-strong:#CFC7B4;
+    --accent:#2F6D5B; --accent-ink:#255748; --accent-soft:#E6EEE9;
+    --seal:#A0522C; --seal-soft:#F3EAE2;
+    /* 表面 */
+    --r-sm:6px; --r-md:12px; --r-pill:999px;
+    --sh-1:0 1px 2px rgba(27,26,22,.05);
+    --sh-2:0 2px 4px rgba(27,26,22,.06),0 8px 20px rgba(27,26,22,.06);
+    /* 动效 */
+    --t-fast:140ms; --t-slow:260ms; --ease-out:cubic-bezier(.2,.7,.3,1);
+    /* 字体 */
+    --sans:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC","Noto Serif CJK SC","Source Han Serif SC",SimSun,Georgia,serif;
+    --mono:"JetBrains Mono","Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--surface);color:var(--ink);
+    font-family:var(--sans);font-size:var(--text-base);line-height:var(--leading-body);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  ::selection{background:var(--accent);color:#fff}
+  .wrap{max-width:920px;margin:0 auto;padding:0 var(--sp-8)}
+
+  /* ---------- 顶栏：进度 + 章节锚点 ---------- */
+  #topbar{
+    position:sticky;top:0;z-index:40;background:var(--surface);
+    border-bottom:1px solid transparent;transition:border-color var(--t-fast),box-shadow var(--t-fast);
+  }
+  #topbar.stuck{border-bottom-color:var(--border);box-shadow:var(--sh-1)}
+  #topbar .in{max-width:920px;margin:0 auto;padding:0 var(--sp-8);height:52px;display:flex;align-items:center;gap:var(--sp-6)}
+  #topbar .brand{font-family:var(--serif);font-size:15px;font-weight:600;white-space:nowrap}
+  #topbar nav{display:flex;gap:var(--sp-4);margin-left:auto;overflow:auto;scrollbar-width:none}
+  #topbar nav::-webkit-scrollbar{display:none}
+  #topbar nav a{
+    font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap;
+    padding:var(--sp-1) 0;border-bottom:2px solid transparent;transition:color var(--t-fast),border-color var(--t-fast);
+  }
+  #topbar nav a:hover{color:var(--ink)}
+  #topbar nav a.cur{color:var(--accent-ink);border-bottom-color:var(--accent);font-weight:600}
+  #topbar nav a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+  #bar{height:2px;width:0;background:var(--accent);transition:width 80ms linear}
+
+  /* ---------- 刊头 ---------- */
+  header.mast{padding:var(--sp-24) 0 var(--sp-12);border-bottom:1px solid var(--border)}
+  .kicker{
+    font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.22em;text-transform:uppercase;
+    color:var(--accent-ink);margin-bottom:var(--sp-6);display:flex;align-items:center;gap:var(--sp-3);
+  }
+  .kicker::before{content:"";width:28px;height:1px;background:var(--accent)}
+  h1{
+    font-family:var(--serif);font-weight:600;font-size:clamp(40px,7.4vw,var(--text-3xl));
+    line-height:var(--leading-tight);letter-spacing:-.01em;max-width:14em;
+  }
+  h1 .dot{color:var(--accent)}
+  .lede{margin-top:var(--sp-6);max-width:var(--measure);color:var(--muted);font-size:var(--text-lg);line-height:1.55}
+  .src{
+    margin-top:var(--sp-8);padding-top:var(--sp-4);border-top:1px solid var(--border);
+    font-size:13px;color:var(--faint);line-height:1.8;max-width:var(--measure);
+  }
+  .src b{font-weight:600;color:var(--muted)}
+
+  /* ---------- 章节骨架 ---------- */
+  section{padding:var(--sp-16) 0 0;scroll-margin-top:70px}
+  .sec-head{display:grid;grid-template-columns:var(--sp-12) 1fr;gap:0 var(--sp-4);align-items:baseline}
+  .sec-num{font-family:var(--mono);font-size:13px;color:var(--accent);padding-top:.4em;letter-spacing:.08em}
+  .sec-head h2{font-family:var(--serif);font-weight:600;font-size:var(--text-2xl);line-height:var(--leading-tight);letter-spacing:-.005em}
+  .sec-sub{grid-column:2;color:var(--muted);margin-top:var(--sp-2);max-width:var(--measure);font-size:15.5px}
+  .sec-body{margin-top:var(--sp-12)}
+
+  /* ---------- Ⅰ 三阶段 ---------- */
+  .stages{position:relative}
+  .stages::before{content:"";position:absolute;left:7px;top:10px;bottom:150px;width:1px;background:var(--border-strong)}
+  .stage{position:relative;padding:0 0 var(--sp-16) var(--sp-12)}
+  .stage:last-child{padding-bottom:var(--sp-2)}
+  .node{
+    position:absolute;left:0;top:6px;width:15px;height:15px;border-radius:50%;
+    background:var(--surface);border:2px solid var(--accent);transition:background var(--t-slow) var(--ease-out);
+  }
+  .stage.pass .node{background:var(--accent)}
+  .stage.pass .node::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#fff}
+  .stage-tag{font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+  .stage h3{font-family:var(--serif);font-size:var(--text-xl);font-weight:600;line-height:var(--leading-tight);margin-top:var(--sp-1)}
+  .stage h3 .src-book{font-family:var(--sans);font-size:13px;font-weight:500;color:var(--accent-ink);background:var(--accent-soft);padding:2px 10px;border-radius:var(--r-pill);vertical-align:3px;margin-left:var(--sp-3);white-space:nowrap}
+
+  .drills{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:var(--sp-3);margin:var(--sp-6) 0;
+  }
+  .drill{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);
+    padding:var(--sp-4) var(--sp-4) var(--sp-3);
+    transition:box-shadow var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out),border-color var(--t-fast);
+  }
+  .drill:hover{box-shadow:var(--sh-2);transform:translateY(-2px);border-color:var(--border-strong)}
+  .drill h4{
+    font-size:15px;font-weight:600;letter-spacing:.01em;padding-bottom:var(--sp-2);
+    margin-bottom:var(--sp-2);border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:var(--sp-2);
+  }
+  .drill h4 .idx{font-family:var(--mono);font-size:var(--text-xs);color:var(--accent);letter-spacing:.06em}
+  .drill ul{list-style:none}
+  .drill li{font-size:13.5px;color:var(--muted);line-height:1.6;padding-left:var(--sp-3);position:relative;margin-bottom:var(--sp-1)}
+  .drill li::before{content:"";position:absolute;left:0;top:.8em;width:7px;height:1px;background:var(--faint)}
+
+  .gate{
+    display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;
+    background:var(--seal-soft);border:1px solid #E4D3C4;border-radius:var(--r-md);
+    padding:var(--sp-3) var(--sp-4);font-size:14.5px;color:#5C4632;
+  }
+  .gate .lbl{
+    font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.16em;text-transform:uppercase;
+    color:var(--seal);font-weight:600;white-space:nowrap;
+  }
+  .gate b{font-weight:600;color:#3E2F20}
+  .pair{margin-top:var(--sp-3);font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.03em}
+  .pair a{color:var(--accent-ink);text-decoration:none;border-bottom:1px dotted var(--accent)}
+  .pair a:hover{border-bottom-style:solid}
+  .pair a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+
+  /* ---------- Ⅱ 提示词 ---------- */
+  .promptlist{border-top:1px solid var(--border)}
+  .prompt{
+    display:grid;grid-template-columns:var(--sp-12) minmax(0,1fr);gap:0 var(--sp-6);
+    padding:var(--sp-8) 0;border-bottom:1px solid var(--border);
+  }
+  .p-num{font-family:var(--serif);font-size:var(--text-xl);font-weight:600;color:var(--accent);line-height:1;padding-top:var(--sp-1)}
+  .p-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-3)}
+  .p-head h3{font-family:var(--serif);font-size:var(--text-lg);font-weight:600;line-height:1.3}
+  .p-en{font-family:var(--mono);font-size:12px;color:var(--faint)}
+  .p-stage{
+    font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--accent-ink);
+    background:var(--accent-soft);border:1px solid #CFE0D8;padding:1px 9px;border-radius:var(--r-pill);white-space:nowrap;
+  }
+  .p-zh{font-size:14.5px;color:var(--muted);margin:var(--sp-2) 0 var(--sp-4);max-width:var(--measure)}
+  .p-body{
+    position:relative;background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);
+    padding:var(--sp-12) var(--sp-6) var(--sp-5);
+    font-family:var(--mono);font-size:13.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word;
+    box-shadow:var(--sh-1);
+  }
+  .p-body::before{
+    content:"PROMPT · EN";position:absolute;top:var(--sp-4);left:var(--sp-6);
+    font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.16em;text-transform:uppercase;
+    color:var(--faint);line-height:1;
+  }
+  .p-body:focus-within{border-color:var(--accent)}
+  .copy{
+    position:absolute;top:var(--sp-3);right:var(--sp-3);
+    font-family:var(--sans);font-size:12.5px;font-weight:500;letter-spacing:.02em;
+    padding:6px 14px;min-height:32px;min-width:68px;border-radius:var(--r-sm);
+    border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);cursor:pointer;
+    transition:color var(--t-fast),border-color var(--t-fast),background var(--t-fast),transform var(--t-fast);
+  }
+  .copy:hover{color:var(--accent-ink);border-color:var(--accent);background:var(--accent-soft)}
+  .copy:active{transform:translateY(1px)}
+  .copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .copy.ok{color:#fff;background:var(--accent);border-color:var(--accent)}
+  .p-note{font-size:12.5px;color:var(--faint);margin-top:var(--sp-3);max-width:var(--measure)}
+  .p-note code{font-family:var(--mono);font-size:11.5px;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:0 5px}
+
+  /* ---------- Ⅲ 过关清单 ---------- */
+  .gates{border-top:1px solid var(--border)}
+  .gate-row{
+    display:grid;grid-template-columns:76px 22px minmax(0,1fr);gap:0 var(--sp-4);align-items:start;
+    padding:var(--sp-4) var(--sp-3);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;
+    border-radius:var(--r-sm);transition:background var(--t-fast);
+  }
+  .gate-row:hover{background:#F7F6F2}
+  .gate-row input{
+    appearance:none;width:20px;height:20px;min-width:20px;margin-top:4px;
+    border:1.5px solid var(--border-strong);border-radius:6px;background:var(--card);cursor:pointer;
+    position:relative;transition:border-color var(--t-fast),background var(--t-fast);
+  }
+  .gate-row input:hover{border-color:var(--accent)}
+  .gate-row input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .gate-row input:checked{background:var(--accent);border-color:var(--accent)}
+  .gate-row input:checked::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .gate-row .g-stage{font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding-top:8px}
+  .gate-row .g-text{font-size:15.5px;line-height:1.6}
+  .gate-row .g-text b{font-weight:600}
+  .gate-row .g-text .how{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  .gate-row input:checked ~ .g-text{color:var(--faint)}
+  .gate-row input:checked ~ .g-text b{font-weight:600}
+  .prog-wrap{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-6)}
+  .prog-track{flex:1;max-width:280px;height:4px;background:var(--border);border-radius:var(--r-pill);overflow:hidden}
+  .prog-fill{height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width var(--t-slow) var(--ease-out)}
+  .prog-txt{font-family:var(--mono);font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+  .prog-txt.done{color:var(--accent-ink);font-weight:600}
+
+  /* ---------- Ⅳ 纪律 ---------- */
+  .rules{list-style:none;border-top:1px solid var(--border)}
+  .rules li{
+    display:grid;grid-template-columns:var(--sp-12) minmax(0,1fr);gap:0 var(--sp-4);
+    padding:var(--sp-5,20px) 0;border-bottom:1px solid var(--border);font-size:15px;color:var(--muted);
+  }
+  .rules .rn{font-family:var(--mono);font-size:12.5px;color:var(--accent);padding-top:.35em}
+  .rules b{color:var(--ink);font-weight:600}
+
+  /* ---------- 页脚 ---------- */
+  footer{margin-top:var(--sp-24);padding:var(--sp-8) 0 var(--sp-16);border-top:1px solid var(--border)}
+  .foot-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-6);align-items:end}
+  footer p{font-size:12.5px;color:var(--faint);line-height:1.9;max-width:56ch}
+  .totop{
+    font:inherit;font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--border-strong);
+    border-radius:var(--r-sm);padding:8px 16px;cursor:pointer;transition:color var(--t-fast),border-color var(--t-fast);white-space:nowrap;
+  }
+  .totop:hover{color:var(--accent-ink);border-color:var(--accent)}
+  .totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:760px){
+    .drills{grid-template-columns:1fr}
+    .sec-head{grid-template-columns:1fr}
+    .sec-sub{grid-column:1}
+    .sec-num{padding-top:0;margin-bottom:var(--sp-1)}
+    .prompt{grid-template-columns:1fr;gap:var(--sp-2)}
+    .p-num{font-size:var(--text-lg)}
+    .gate-row{grid-template-columns:22px minmax(0,1fr)}
+    .gate-row .g-stage{display:none}
+    .rules li{grid-template-columns:1fr;gap:var(--sp-1)}
+    header.mast{padding:var(--sp-16) 0 var(--sp-8)}
+    .wrap{padding:0 var(--sp-5)}
+    #topbar .brand{display:none}
+    .foot-grid{grid-template-columns:1fr}
+    /* 移动端点击区 ≥44px */
+    #topbar .in{height:auto;min-height:52px;padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+    #topbar nav a{min-height:44px;display:flex;align-items:center;padding:0}
+    .copy{min-height:44px;padding:10px 16px}
+    .p-body{padding-top:var(--sp-16)}
+    .totop{min-height:44px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none!important;animation:none!important}
+  }
+  @media print{
+    #topbar,.copy,.totop{display:none}
+    body{background:#fff}
+    .drill,.p-body{box-shadow:none}
+    section{padding-top:var(--sp-8)}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 顶栏 ============ -->
+<div id="topbar">
+  <div class="in">
+    <span class="brand">流利英语口语</span>
+    <nav id="nav">
+      <a href="#roadmap">Ⅰ 路线</a>
+      <a href="#prompts">Ⅱ 提示词</a>
+      <a href="#gates">Ⅲ 过关</a>
+      <a href="#rules">Ⅳ 纪律</a>
+    </nav>
+  </div>
+  <div id="bar"></div>
+</div>
+
+<div class="wrap">
+
+<!-- ============ 刊头 ============ -->
+<header class="mast">
+  <div class="kicker">Methodology · Fluent English Speaking</div>
+  <h1>目标：流利英语口语<span class="dot">。</span></h1>
+  <p class="lede">一条三阶段主线——教材打底、表达扩展、真实语料，每阶段拆成三个练习项与具体练法；配六段可直接粘贴给 ChatGPT 的提示词，把路线落成每天的输出。</p>
+  <p class="src">
+    <b>来源 A</b> · X @benselinsu「6 个 ChatGPT 学英语提示词」串（2026-11-14，土耳其语原文经 Grok 翻译，本页照录英文译文）<br>
+    <b>来源 B</b> · 「流利英语口语」三阶段思维导图 · 整理 2026-11-15
+  </p>
+</header>
+
+<!-- ============ Ⅰ 三阶段路线 ============ -->
+<section id="roadmap">
+  <div class="sec-head">
+    <span class="sec-num">Ⅰ</span>
+    <h2>三阶段路线</h2>
+    <p class="sec-sub">顺序不可跳：每阶段以过关标准为准，达标才进下一阶段。提示词按阶段搭配使用。</p>
+  </div>
+
+  <div class="sec-body stages">
+    <div class="stage" id="stage1">
+      <span class="node"></span>
+      <div class="stage-tag">Stage 01 · 打基础</div>
+      <h3>新概念英语 1 册<span class="src-book">教材主线</span></h3>
+      <div class="drills">
+        <div class="drill"><h4>课文精学<span class="idx">A</span></h4><ul><li>跟读模仿语音语调</li><li>背诵 72 篇对话</li></ul></div>
+        <div class="drill"><h4>句型操练<span class="idx">B</span></h4><ul><li>反复替换练习</li><li>日常场景套用</li></ul></div>
+        <div class="drill"><h4>语音强化<span class="idx">C</span></h4><ul><li>音标系统学习</li><li>录音对比纠音</li></ul></div>
+      </div>
+      <div class="gate"><span class="lbl">过关标准</span><b>能脱口而出日常简单对话</b></div>
+      <p class="pair">→ 搭配 <a href="#p1">01 词汇</a> · <a href="#p2">02 对话</a> · <a href="#p3">03 语法</a></p>
+    </div>
+
+    <div class="stage" id="stage2">
+      <span class="node"></span>
+      <div class="stage-tag">Stage 02 · 扩展表达</div>
+      <h3>新概念英语 2 册<span class="src-book">教材主线</span></h3>
+      <div class="drills">
+        <div class="drill"><h4>课文精读<span class="idx">A</span></h4><ul><li>复述故事情节</li><li>积累地道表达</li></ul></div>
+        <div class="drill"><h4>口头复述<span class="idx">B</span></h4><ul><li>限时 15 分钟讲故事</li><li>录音后自我评价</li></ul></div>
+        <div class="drill"><h4>词汇活用<span class="idx">C</span></h4><ul><li>造句输出练习</li><li>场景化记忆</li></ul></div>
+      </div>
+      <div class="gate"><span class="lbl">过关标准</span><b>能流畅讲述 2 分钟以上的故事</b></div>
+      <p class="pair">→ 搭配 <a href="#p4">04 计划</a> · <a href="#p5">05 写作</a></p>
+    </div>
+
+    <div class="stage" id="stage3">
+      <span class="node"></span>
+      <div class="stage-tag">Stage 03 · 生活口语</div>
+      <h3>泛看美剧<span class="src-book">真实语料</span></h3>
+      <div class="drills">
+        <div class="drill"><h4>剧情跟读<span class="idx">A</span></h4><ul><li>影子跟读法</li><li>模仿语气情绪</li></ul></div>
+        <div class="drill"><h4>地道表达<span class="idx">B</span></h4><ul><li>收集口语句型</li><li>情景对话套用</li></ul></div>
+        <div class="drill"><h4>场景模拟<span class="idx">C</span></h4><ul><li>角色扮演对话</li><li>发散 / 拓展场景</li></ul></div>
+      </div>
+      <div class="gate"><span class="lbl">过关标准</span><b>能熟练进行日常对话</b></div>
+      <p class="pair">→ 搭配 <a href="#p6">06 真实口语模式</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ⅱ 提示词 ============ -->
+<section id="prompts">
+  <div class="sec-head">
+    <span class="sec-num">Ⅱ</span>
+    <h2>六段 ChatGPT 提示词</h2>
+    <p class="sec-sub">英文原文照录，粘贴给 ChatGPT 即可使用；圆括号处换成你自己的场景。</p>
+  </div>
+
+  <div class="sec-body promptlist">
+
+    <article class="prompt" id="p1">
+      <div class="p-num">01</div>
+      <div>
+        <div class="p-head"><h3>每日词汇构建</h3><span class="p-en">Daily Vocabulary Builder</span><span class="p-stage">阶段 01</span></div>
+        <p class="p-zh">按主题分类批量吃下高频词，每个词带发音、使用场合、例句和记忆点。</p>
+        <div class="p-body"><button class="copy" type="button">复制</button>Teach me the 200 most commonly used English words in everyday conversations. Organize them into categories: greetings, food, asking for directions, questions, time, emotions. For each one, include pronunciation, when to use it, an example sentence, and memorable tips.</div>
+      </div>
+    </article>
+
+    <article class="prompt" id="p2">
+      <div class="p-num">02</div>
+      <div>
+        <div class="p-head"><h3>以说带学</h3><span class="p-en">Learning by Speaking</span><span class="p-stage">阶段 01</span></div>
+        <p class="p-zh">与 AI 全英文对话，即时纠错、简单解释、给出更地道的说法——对应「句型操练 / 日常场景套用」。</p>
+        <div class="p-body"><button class="copy" type="button">复制</button>Have an English conversation with me about something like (ordering food / asking for directions / meeting someone). I'll write in English. You reply in English, correct my mistakes right away, explain them simply, and suggest more natural alternatives.</div>
+        <p class="p-note">括号内可替换为任意场景：点餐 / 问路 / 初见某人……</p>
+      </div>
+    </article>
+
+    <article class="prompt" id="p3">
+      <div class="p-num">03</div>
+      <div>
+        <div class="p-head"><h3>简明语法</h3><span class="p-en">Simple and Clear Grammar</span><span class="p-stage">阶段 01</span></div>
+        <p class="p-zh">只学口语真正用得上的语法，拒绝复杂规则。</p>
+        <div class="p-body"><button class="copy" type="button">复制</button>Teach me the English grammar I'll need for conversation. I don't want complicated rules. Focus on everyday expressions, simple explanations, practical conjugations, and the most common mistakes.</div>
+      </div>
+    </article>
+
+    <article class="prompt" id="p4">
+      <div class="p-num">04</div>
+      <div>
+        <div class="p-head"><h3>30 天在家学习计划</h3><span class="p-en">30-Day Home Study Plan</span><span class="p-stage">阶段 02</span></div>
+        <p class="p-zh">让 AI 排一份可执行的家庭学习日程：影视、频道、播客、每日口语、跟读全覆盖。</p>
+        <div class="p-body"><button class="copy" type="button">复制</button>Create a 30-day English study plan I can follow at home. Include movie/TV show recommendations, beginner YouTube channels, podcasts, daily speaking practice, shadowing exercises, and…</div>
+        <p class="p-note">原推此条被「Show more」折叠截断，末尾省略号为原文状态；使用时自行补完，如接 <code>a weekly review routine</code>。</p>
+      </div>
+    </article>
+
+    <article class="prompt" id="p5">
+      <div class="p-num">05</div>
+      <div>
+        <div class="p-head"><h3>提升写作</h3><span class="p-en">Improving Writing Skills</span><span class="p-stage">阶段 02</span></div>
+        <p class="p-zh">30 天写作计划：每日任务、造句练习、常见错误、短写作、小测闭环——对应「造句输出练习」。</p>
+        <div class="p-body"><button class="copy" type="button">复制</button>Create a plan to improve my English writing skills within 30 days. Include daily tasks, sentence-building exercises, common mistakes, short writing tasks, and mini tests.</div>
+      </div>
+    </article>
+
+    <article class="prompt" id="p6">
+      <div class="p-num">06</div>
+      <div>
+        <div class="p-head"><h3>真实口语模式</h3><span class="p-en">Real Speech Patterns</span><span class="p-stage">阶段 03</span></div>
+        <p class="p-zh">100 个生活化表达：寒暄、连接词、语气填充词、俚语、正式与随意语体对比——对应「收集口语句型」。</p>
+        <div class="p-body"><button class="copy" type="button">复制</button>Give me 100 English expressions used in everyday life. Include casual greetings, conjunctions, filler words, slang expressions, the difference between formal and casual language, and answers to frequently asked questions.</div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ Ⅲ 过关清单 ============ -->
+<section id="gates">
+  <div class="sec-head">
+    <span class="sec-num">Ⅲ</span>
+    <h2>过关清单</h2>
+    <p class="sec-sub">三条全部过关即达目标。勾选进度只存在本机浏览器，路线图上同步点亮。</p>
+  </div>
+
+  <div class="sec-body">
+    <div class="gates">
+      <label class="gate-row"><span class="g-stage">Stage 01</span><input type="checkbox" data-k="s1"><span class="g-text"><b>能脱口而出日常简单对话</b><span class="how">问候、点餐、问路、时间、情绪，不卡壳、不需要先在脑中翻译</span></span></label>
+      <label class="gate-row"><span class="g-stage">Stage 02</span><input type="checkbox" data-k="s2"><span class="g-text"><b>能流畅讲述 2 分钟以上的完整故事</b><span class="how">录音回听：无明显停顿、无中式直译、时态基本正确</span></span></label>
+      <label class="gate-row"><span class="g-stage">Stage 03</span><input type="checkbox" data-k="s3"><span class="g-text"><b>能熟练进行日常对话</b><span class="how">跟得上美剧场景，并完成角色扮演与拓展场景输出</span></span></label>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      <span class="prog-txt" id="progTxt">0 / 3 过关</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ⅳ 执行纪律 ============ -->
+<section id="rules">
+  <div class="sec-head">
+    <span class="sec-num">Ⅳ</span>
+    <h2>四条执行纪律</h2>
+    <p class="sec-sub">路线谁都会抄，拉开差距的是这四条有没有真的执行。</p>
+  </div>
+
+  <ol class="sec-body rules">
+    <li><span class="rn">01</span><span><b>先口语后语法。</b>语法只学到「够用」（提示词 03），省下的时间全部还给对话与跟读。</span></li>
+    <li><span class="rn">02</span><span><b>一切练习都录音。</b>音标纠音、口头复述、影子跟读全靠回听发现问题——不录音等于白练。</span></li>
+    <li><span class="rn">03</span><span><b>纠错闭环当天完成。</b>对话练习要求 AI 即时改错并给更自然的说法（提示词 02），错误过夜就固化。</span></li>
+    <li><span class="rn">04</span><span><b>30 天一个周期。</b>用提示词 04 / 05 生成计划，周期末对照过关清单自评；未达标原地再跑一周期，不跳级。</span></li>
+  </ol>
+</section>
+
+<footer>
+  <div class="foot-grid">
+    <p>提示词英文原文逐字照录自截图；思维导图三级结构（阶段 → 练习项 → 具体练法）完整保留。本页为单文件，可离线打开、可打印。配色与排版基于 4/8pt 间距体系与 1.25 字阶比例，暖中性色 + 单一主色。</p>
+    <button class="totop" id="totop" type="button">↑ 回到顶部</button>
+  </div>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  /* 滚动进度 + 顶栏状态 */
+  var bar=document.getElementById('bar'),topbar=document.getElementById('topbar');
+  function prog(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';
+    topbar.classList.toggle('stuck',h.scrollTop>10);
+  }
+  addEventListener('scroll',prog,{passive:true});prog();
+
+  /* 章节高亮 */
+  var links=Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function spy(){
+    var y=scrollY+90,cur=0;
+    secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('cur',i===cur)});
+  }
+  addEventListener('scroll',spy,{passive:true});spy();
+
+  /* 复制提示词 */
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      var body=btn.parentElement;
+      var text=Array.prototype.filter.call(body.childNodes,function(n){return n.nodeType===3})
+                 .map(function(n){return n.textContent}).join('').trim();
+      function done(){btn.textContent='已复制';btn.classList.add('ok');
+        setTimeout(function(){btn.textContent='复制';btn.classList.remove('ok')},1600)}
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done,function(){fallback(text,done)});
+      }else fallback(text,done);
+    });
+  });
+  function fallback(text,cb){
+    var ta=document.createElement('textarea');ta.value=text;
+    ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{document.execCommand('copy')}catch(e){}
+    document.body.removeChild(ta);cb();
+  }
+
+  /* 过关清单 ↔ 路线图节点 */
+  var KEY='eng-f…y-v2',saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+  function sync(){
+    ['s1','s2','s3'].forEach(function(k,i){
+      var st=document.getElementById('stage'+(i+1));
+      if(st)st.classList.toggle('pass',!!saved[k]);
+    });
+    var n=['s1','s2','s3'].filter(function(k){return saved[k]}).length;
+    document.getElementById('progFill').style.width=(n/3*100)+'%';
+    var t=document.getElementById('progTxt');
+    t.textContent=n===3?'3 / 3 · 目标达成':n+' / 3 过关';
+    t.classList.toggle('done',n===3);
+  }
+  document.querySelectorAll('.gate-row input').forEach(function(inp){
+    inp.checked=!!saved[inp.dataset.k];
+    inp.addEventListener('change',function(){
+      saved[inp.dataset.k]=inp.checked;
+      try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+      sync();
+    });
+  });
+  sync();
+
+  /* 回到顶部 */
+  document.getElementById('totop').addEventListener('click',function(){
+    scrollTo({top:0,behavior:getComputedStyle(document.documentElement).scrollBehavior});
+  });
+})();
+</script>
+</body>
+</html>

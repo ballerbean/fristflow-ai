@@ -50,3 +50,37 @@ describe("ArtifactCard 站内入口形态", () => {
     expect(html).not.toContain(String(value));
   });
 });
+
+describe("ArtifactCard 站内演示形态", () => {
+  it("合法 demo_path 优先于 tool_url，渲染沙箱演示卡", () => {
+    const html = renderToStaticMarkup(
+      <ArtifactCard
+        article={{
+          ...artifact(),
+          meta: { demo_path: "/demos/design-token-console/", tool_url: "https://example.com" },
+        }}
+      />,
+    );
+
+    expect(html).toContain("artifact-card--demo");
+    expect(html).toContain('src="/demos/design-token-console/"');
+    expect(html).toContain('href="/demos/design-token-console/"');
+    expect(html).toContain("在新窗口打开演示");
+    expect(html).toContain('sandbox="allow-scripts"');
+    expect(html).not.toContain("打开工具");
+  });
+
+  it.each([
+    ["协议相对地址", "//evil.com"],
+    ["伪协议", "javascript:alert(1)"],
+    ["外部 URL", "https://evil.com/x"],
+  ])("非法 demo_path（%s）回退普通卡", (_label, value) => {
+    const html = renderToStaticMarkup(
+      <ArtifactCard article={{ ...artifact(), meta: { demo_path: value } }} />,
+    );
+
+    expect(html).not.toContain("artifact-card--demo");
+    expect(html).toContain("artifact-card--plain");
+    expect(html).not.toContain(String(value));
+  });
+});

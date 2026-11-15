@@ -145,6 +145,7 @@ export default function ArtifactCard({ article }: { article: Article }) {
   const meta = article.meta ?? {};
   const gallery: string[] = Array.isArray(meta.gallery) ? meta.gallery.filter(sitePath) : [];
   const entryUrl = sitePath(meta.entry_url) ? meta.entry_url : null;
+  const demoPath = sitePath(meta.demo_path) ? meta.demo_path : null;
   const toolUrl = externalUrl(meta.tool_url);
   const demoUrl = externalUrl(meta.demo_url);
 
@@ -153,6 +154,9 @@ export default function ArtifactCard({ article }: { article: Article }) {
   }
   if (entryUrl) {
     return <EntryCard article={article} href={entryUrl} />;
+  }
+  if (demoPath) {
+    return <DemoCard article={article} url={demoPath} />;
   }
   if (toolUrl) {
     return <ToolCard article={article} url={toolUrl} />;

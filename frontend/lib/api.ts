@@ -22,6 +22,8 @@ export interface ArtifactMeta {
   entry_url?: string;
   tool_url?: string;
   demo_url?: string;
+  /** 站内演示路径（如 /demos/slug/），只接受 / 开头的站内绝对路径。 */
+  demo_path?: string;
 }
 
 /** 功能状态：在线 / 建设中 / 归档。 */

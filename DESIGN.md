@@ -1,14 +1,15 @@
 ---
 version: alpha
 name: Fristflow Chaptered Editorial
-description: 章节制的纸感编辑版面 —— 暖纸底、墨黑正文、中文衬线做章节标题、无衬线承担条目与正文；层级靠字阶分工与巨大留白，强调靠标题内的强调词而非装饰。
+description: 章节制的纸感编辑版面 —— 白底、墨黑正文、中文衬线做章节标题、无衬线承担条目与正文；层级靠字阶分工与巨大留白，强调靠标题内的强调词而非装饰。
 colors:
   primary: "#171717"
   secondary: "#6E6F71"
   tertiary: "#EB5939"
   accent-text: "#B23A1E"
-  neutral: "#F5F4F0"
+  neutral: "#FFFFFF"
   surface: "#FFFFFF"
+  surface-muted: "#F4F3EF"
   ink-block: "#0D0D0D"
   hairline: "#D5D5D2"
   greige: "#B7AB98"
@@ -37,25 +38,25 @@ typography:
     lineHeight: 1.2
     letterSpacing: "-0.01em"
   item-title:
-    fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", \"Noto Sans SC\", sans-serif"
+    fontFamily: "\"Noto Sans SC\", \"MiSans\", \"PingFang SC\", -apple-system, \"Segoe UI\", sans-serif"
     fontSize: 1.0313rem
     fontWeight: 500
     lineHeight: 1.55
     letterSpacing: "0em"
   body-lg:
-    fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", \"Noto Sans SC\", sans-serif"
+    fontFamily: "\"Noto Sans SC\", \"MiSans\", \"PingFang SC\", -apple-system, \"Segoe UI\", sans-serif"
     fontSize: 1.125rem
     fontWeight: 400
     lineHeight: 1.75
     letterSpacing: "0em"
   body-md:
-    fontFamily: "\"General Sans\", \"MiSans\", \"PingFang SC\", \"Noto Sans SC\", sans-serif"
+    fontFamily: "\"Noto Sans SC\", \"MiSans\", \"PingFang SC\", -apple-system, \"Segoe UI\", sans-serif"
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.75
     letterSpacing: "0em"
   label-latin:
-    fontFamily: "\"Bebas Neue\", \"General Sans\", sans-serif"
+    fontFamily: "\"Bebas Neue\", \"Noto Sans SC\", sans-serif"
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.2
@@ -67,13 +68,13 @@ typography:
     lineHeight: 1.2
     letterSpacing: "0.22em"
   meta-date:
-    fontFamily: "\"Bebas Neue\", \"General Sans\", sans-serif"
+    fontFamily: "\"Bebas Neue\", \"Noto Sans SC\", sans-serif"
     fontSize: 0.7813rem
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: "0.12em"
   voice:
-    fontFamily: "\"Zhuque Fangsong (technical preview)\", \"FangSong\", \"STFangsong\", \"Noto Serif SC\", serif"
+    fontFamily: "\"FangSong\", \"STFangsong\", \"Noto Serif SC\", serif"
     fontSize: 1.25rem
     fontWeight: 400
     lineHeight: 1.8
@@ -199,6 +200,10 @@ components:
   hairline-divider:
     backgroundColor: "{colors.hairline}"
     height: 1px
+  surface-muted-panel:
+    backgroundColor: "{colors.surface-muted}"
+    typography: "{typography.body-md}"
+    padding: "{spacing.lg}"
 ---
 
 ## Overview
@@ -228,20 +233,21 @@ components:
 
 纸墨打底 + 章节身份色 + 单一强调色。
 
-- **Primary `#171717`（墨）**：所有正文与标题。纸底 16.3:1（AAA）。
-- **Neutral `#F5F4F0`（雾纸）**：画布。暖白降低长读眩光。
-- **Surface `#FFFFFF`（纸面）**：卡片与浮层，与画布只差一档，层次靠发丝线。
-- **Secondary `#6E6F71`（注）**：描述、日期、元信息。4.57:1（AA）。
-- **Tertiary `#EB5939`（朱橙）**：**只用于 ≥28px 的强调词与图形**。纸底仅 3.17:1，
+- **Primary `#171717`（墨）**：所有正文与标题。白底 17.9:1（AAA）。
+- **Neutral `#FFFFFF`（白）**：画布。纯白底，层次交给发丝线与板块浅灰。
+- **Surface `#FFFFFF`（纸面）**：卡片与浮层；与画布同为白色，靠 1px 发丝线区分。
+  需要"比画布深一档的板块底"时用 **surface-muted `#F4F3EF`**（浅暖灰）。
+- **Secondary `#6E6F71`（注）**：描述、日期、元信息。白底 5.03:1（AA）。
+- **Tertiary `#EB5939`（朱橙）**：**只用于 ≥28px 的强调词与图形**。白底 3.49:1，
   大字（≥24px 粗体）才达 AA，故**永不用于正文、小图标、小号链接**。
-- **accent-text `#B23A1E`（深橙）**：所有**小字**强调（链接、当前导航、章末 CTA）。5.43:1（AA）。
-- **Ink-block `#0D0D0D`**：局部深色块（页脚、章节锚点段落、灯箱底）。与纸白 17.7:1。
+- **accent-text `#B23A1E`（深橙）**：所有**小字**强调（链接、当前导航、章末 CTA）。5.97:1（AA）。
+- **Ink-block `#0D0D0D`**：局部深色块（页脚、章节锚点段落、灯箱底）。与纸白 19.4:1。
 - **Hairline `#D5D5D2`**：1px 分隔线与卡片描边；承担全部层次感，替代阴影。
 - **Greige `#B7AB98`**：深色块上的次级文字（8.6:1）。
 - **章节身份色 `chapter-*`**：`sky #8FB6CC` / `pink #C98F98` / `lilac #A78FB8` /
   `mint #8FB3A4` / `butter #BFAE72`。**只用于章节编号与拉丁标签**，
   **绝不铺背景、绝不做渐变**。取参考站的做法：编号换色即换章节身份，读者靠颜色记位置。
-  这些色对纸底的对比度只有约 2:1，**因此编号必须 `aria-hidden`，章名必须在正文里可见**。
+  这些色对白底的对比度只有约 2.2–2.9:1，**因此编号必须 `aria-hidden`，章名必须在正文里可见**。
 
 ## Typography
 
@@ -284,7 +290,7 @@ components:
 
 ## Elevation & Depth
 
-**默认零阴影。** 层次顺序：① 1px 发丝线 → ② 纸面明度差（`#F5F4F0` ↔ `#FFFFFF`）→ ③ 反相墨块。
+**默认零阴影。** 层次顺序：① 1px 发丝线 → ② 纸面明度差（`#F4F3EF` ↔ `#FFFFFF`）→ ③ 反相墨块。
 
 例外仅两处：**作品灯箱**与**移动端抽屉**，可用
 `0 24px 64px rgba(13,13,13,0.18)` 单层阴影。其余任何阴影都算违规。
