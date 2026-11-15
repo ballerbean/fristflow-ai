@@ -132,6 +132,7 @@ def article_dict(article: Article) -> dict:
             "tool_url",
             "demo_url",
             "demo_path",
+            "cover",
             "entry_url",
             "tech",
             "description",

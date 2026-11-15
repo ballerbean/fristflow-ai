@@ -215,6 +215,31 @@
   border: 0;
 }
 
+/* 封面图预览：整页 demo 用截图代替 iframe，避免 16:9 框里只剩顶部一条 */
+.artifact-card__demo--cover {
+  display: block;
+  background: var(--color-surface-solid);
+}
+
+.artifact-card__demo--cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.artifact-card:hover .artifact-card__demo--cover img {
+  transform: scale(1.015);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artifact-card:hover .artifact-card__demo--cover img {
+    transform: none;
+  }
+}
+
 /* ===== 作品元信息：两列小表 ===== */
 .artifact-meta {
   display: grid;
