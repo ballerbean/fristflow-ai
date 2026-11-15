@@ -100,17 +100,38 @@ function EntryCard({ article, href }: { article: Article; href: string }) {
   );
 }
 
-function DemoCard({ article, url }: { article: Article; url: string }) {
+function DemoCard({
+  article,
+  url,
+  cover,
+}: {
+  article: Article;
+  url: string;
+  cover?: string | null;
+}) {
   return (
     <article className="artifact-card artifact-card--demo">
-      <div className="artifact-card__demo">
-        <iframe
-          loading="lazy"
-          sandbox="allow-scripts"
-          src={url}
-          title={`${article.title} 在线演示`}
-        />
-      </div>
+      {/* 有封面图时用截图预览：整页 demo 在 16:9 框里用 iframe 只会露出顶部一条。 */}
+      {cover ? (
+        <a
+          aria-label={`打开演示：${article.title}`}
+          className="artifact-card__demo artifact-card__demo--cover"
+          href={url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <img alt={`${article.title} 界面预览`} loading="lazy" src={cover} />
+        </a>
+      ) : (
+        <div className="artifact-card__demo">
+          <iframe
+            loading="lazy"
+            sandbox="allow-scripts"
+            src={url}
+            title={`${article.title} 在线演示`}
+          />
+        </div>
+      )}
       <div className="artifact-card__body">
         <p className="artifact-card__kicker u-label-cjk">演示</p>
         <h3 className="artifact-card__title">{article.title}</h3>
@@ -146,6 +167,7 @@ export default function ArtifactCard({ article }: { article: Article }) {
   const gallery: string[] = Array.isArray(meta.gallery) ? meta.gallery.filter(sitePath) : [];
   const entryUrl = sitePath(meta.entry_url) ? meta.entry_url : null;
   const demoPath = sitePath(meta.demo_path) ? meta.demo_path : null;
+  const demoCover = sitePath(meta.cover) ? meta.cover : null;
   const toolUrl = externalUrl(meta.tool_url);
   const demoUrl = externalUrl(meta.demo_url);
 
@@ -156,7 +178,7 @@ export default function ArtifactCard({ article }: { article: Article }) {
     return <EntryCard article={article} href={entryUrl} />;
   }
   if (demoPath) {
-    return <DemoCard article={article} url={demoPath} />;
+    return <DemoCard article={article} cover={demoCover} url={demoPath} />;
   }
   if (toolUrl) {
     return <ToolCard article={article} url={toolUrl} />;
