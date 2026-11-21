@@ -1,0 +1,85 @@
+{
+ "material_total": 4502,
+ "bom_rows": 5305,
+ "parents": 3344,
+ "components": 1904,
+ "top_level": 1933,
+ "multi_level_parents": 1411,
+ "leaf_items": 493,
+ "bom_missing_material": {
+  "parents_missing": 27,
+  "components_missing": 6,
+  "sample": [
+   "M4503",
+   "M4504",
+   "M4505",
+   "M4506",
+   "M4507",
+   "M4508",
+   "M4509",
+   "M4510",
+   "M4511",
+   "M4512"
+  ]
+ },
+ "material_without_bom_or_routing": 1185,
+ "proc_type": {
+  "E": 3317,
+  "F": 1185
+ },
+ "inhouse_without_routing": 0,
+ "inhouse_without_bom": 0,
+ "inhouse_without_bom_and_rtg": 0,
+ "purchased_with_bom": 0,
+ "mrp_type": {
+  "PD": 4216,
+  "ND": 286
+ },
+ "batch_mgmt": {
+  "X": 4216,
+  "(空)": 286
+ },
+ "missing_desc": 42,
+ "null_or_zero_weight": 0,
+ "status_empty": 4502,
+ "product_hierarchy": [
+  "28"
+ ],
+ "routing_rows": 6802,
+ "routing_null_setup": 6802,
+ "routing_null_machine": 6802,
+ "routing_null_labor": 369,
+ "lead_time": {
+  "min": 0,
+  "max": 30,
+  "avg": 12.6
+ },
+ "sales_mats": 4223,
+ "sales_without_material": 0,
+ "matl_type": {
+  "YFET": 1280,
+  "YROH": 906,
+  "YLAG": 279,
+  "YHAL": 2037
+ },
+ "uom": {
+  "M": 3320,
+  "KG": 921,
+  "EA": 259,
+  "L": 2
+ },
+ "bom_uom": {
+  "KG": 1969,
+  "M": 3336
+ },
+ "scrap_used": 2046,
+ "depth_histogram": {
+  "2": 8,
+  "3": 123,
+  "4": 636,
+  "5": 453,
+  "6": 769,
+  "7": 745,
+  "8": 610
+ }
+}

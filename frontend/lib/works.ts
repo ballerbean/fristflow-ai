@@ -35,4 +35,24 @@ export const WORKS: readonly WorkEntry[] = [
     href: "/ai/works/design-token-console",
     tech: ["设计系统", "交互演示"],
   },
+  {
+    slug: "sap-data-health",
+    title: "SAP 主数据体检报告",
+    latin: "MASTER DATA AUDIT",
+    description:
+      "4,502 个物料、5,305 行 BOM、6,802 行路由的结构体检：三类会让 MRP 与成本失真的问题，附业务影响与修复动作。",
+    cover: "/covers/sap-data-health.jpg",
+    href: "/ai/works/sap-data-health",
+    tech: ["SAP", "主数据", "数据审计"],
+  },
+  {
+    slug: "sap-cost-rollup",
+    title: "多级 BOM 展开与用量滚加",
+    latin: "BOM EXPLOSION",
+    description:
+      "8 层深的真实结构逐层折算单件用量与废品率，汇总到叶料用量表；成本按演示假设单价折算。",
+    cover: "/covers/sap-cost-rollup.jpg",
+    href: "/ai/works/sap-cost-rollup",
+    tech: ["SAP", "BOM", "成本滚加"],
+  },
 ] as const;
