@@ -6,7 +6,7 @@ import styles from "./works.module.css";
 
 export const metadata: Metadata = pageMetadata({
   title: "作品",
-  description: "可以直接打开的两件作品：英语口语方法论与设计令牌工作台。",
+  description: "可以直接在站内打开的作品：英语口语方法论、设计令牌工作台，以及 SAP 主数据体检与多级 BOM 展开。",
   path: "/ai/works",
 });
 
@@ -18,8 +18,8 @@ export default function Page() {
           <p className={`u-label-latin ${styles.label}`}>WORKS · INTERACTIVE</p>
           <h1 className={`u-section ${styles.title}`}>作品</h1>
           <p className={styles.lede}>
-            两件可以直接在站内使用的作品：一份把英语口语拆成可执行路线的笔记，
-            一个把设计令牌拆成可拖动参数的实时工作台。
+            四件可以直接在站内使用的作品：把英语口语拆成可执行路线的笔记、把设计令牌拆成可拖参数的实时工作台，
+            以及基于 SAP 演示数据集的两次真实分析——主数据体检与多级 BOM 展开。
           </p>
         </header>
 
