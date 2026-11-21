@@ -84,16 +84,16 @@ function ToolCard({ article, url }: { article: Article; url: string }) {
 function EntryCard({ article, href }: { article: Article; href: string }) {
   return (
     <a
-      aria-label={`进入档案馆：${article.title}`}
+      aria-label={`打开作品：${article.title}`}
       className="artifact-card artifact-card--entry"
       href={href}
     >
       <div className="artifact-card__body">
-        <p className="artifact-card__kicker u-label-cjk">档案</p>
+        <p className="artifact-card__kicker u-label-cjk">作品</p>
         <h3 className="artifact-card__title">{article.title}</h3>
         {article.summary && <p className="artifact-card__summary">{article.summary}</p>}
         <span className="artifact-card__action">
-          进入档案馆<span aria-hidden="true"> →</span>
+          打开作品<span aria-hidden="true"> →</span>
         </span>
       </div>
     </a>

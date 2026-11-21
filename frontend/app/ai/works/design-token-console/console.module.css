@@ -1,0 +1,919 @@
+/* 设计令牌工作台：外壳走站点令牌；右侧「实时画布」是唯一的例外区，
+ * 它自己维护 --unit / --ratio / --r / --pad / --elev / --acc，用来演示令牌变化。 */
+.page {
+  padding: clamp(40px, 6vw, 72px) 0 clamp(96px, 12vw, 140px);
+}
+
+.masthead {
+  max-width: 820px;
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.kicker {
+  color: var(--color-accent-text);
+}
+
+.title {
+  margin-top: var(--space-sm);
+  color: var(--color-primary);
+}
+
+/* 强调词在 44px 标题内，允许使用朱橙。 */
+.titleAccent {
+  color: var(--color-accent);
+}
+
+.lede {
+  max-width: var(--reading-max);
+  margin-top: var(--space-md);
+  color: var(--color-secondary);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.lede code {
+  padding: 0 5px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* ===== 主栅格 ===== */
+.stage {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-lg);
+  margin-top: var(--space-xl);
+}
+
+.console {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  max-height: calc(100vh - 104px);
+  flex-direction: column;
+  gap: var(--space-sm);
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.panel {
+  padding: var(--space-md);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+}
+
+.panelTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-sm);
+  color: var(--color-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.panelHint {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ctrl + .ctrl {
+  margin-top: var(--space-md);
+}
+
+.ctrlRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: 6px;
+}
+
+.ctrlLabel {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.value {
+  padding: 0 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.why {
+  margin-top: 6px;
+  color: var(--color-secondary);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.slider {
+  width: 100%;
+  height: 22px;
+  accent-color: var(--color-accent-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ===== 分段控件 ===== */
+.seg {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.seg button {
+  min-width: 0;
+  min-height: 34px;
+  flex: 1;
+  padding: 4px 2px;
+  border: 0;
+  border-right: 1px solid var(--color-hairline);
+  background: transparent;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-control, 240ms) var(--ease),
+    color var(--dur-control, 240ms) var(--ease);
+}
+
+.seg button:last-child {
+  border-right: 0;
+}
+
+.seg button:hover {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.seg button.segPressed {
+  background: var(--color-primary);
+  color: var(--color-canvas);
+  font-weight: 600;
+}
+
+/* ===== 主色色板 ===== */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.swatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-canvas) inset;
+}
+
+/* ===== AI 味开关 ===== */
+.tells {
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.tell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px var(--space-sm);
+  background: var(--color-canvas);
+  color: var(--color-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background-color var(--dur-control, 240ms) var(--ease);
+}
+
+.tell + .tell {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.tell:hover {
+  background: var(--color-surface);
+}
+
+.tell input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: var(--color-accent-text);
+  cursor: pointer;
+}
+
+.score {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+
+.scoreValue {
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.scoreBad {
+  color: var(--color-accent-text);
+}
+
+.btnRow {
+  display: flex;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.btn {
+  min-height: 36px;
+  flex: 1;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-control, 240ms) var(--ease),
+    color var(--dur-control, 240ms) var(--ease);
+}
+
+.btn:hover {
+  border-color: var(--color-accent-text);
+  color: var(--color-accent-text);
+}
+
+/* ===== 实时画布（例外区：令牌由组件内联注入） ===== */
+.canvasWrap {
+  min-width: 0;
+}
+
+.canvasBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: 10px;
+  color: var(--color-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.canvas {
+  --unit: 8px;
+  --ratio: 1.25;
+  --r: 10px;
+  --measure: 68ch;
+  --pad: 1;
+  --elev: 1;
+  --acc: #b23a1e;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --ink: #171717;
+  --mut: #6e6f71;
+  --fai: #8a8b8d;
+  --line: #d5d5d2;
+  padding: calc(var(--unit) * 4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.65;
+  transition:
+    background-color var(--dur-base) var(--ease),
+    color var(--dur-base) var(--ease);
+}
+
+.canvas[data-temp="neutral"] {
+  --bg: #f4f3ef;
+  --ink: #171717;
+  --mut: #5c5c5a;
+  --fai: #7b7b79;
+  --line: #e1e1df;
+}
+
+.canvas[data-temp="cool"] {
+  --bg: #f3f5f7;
+  --ink: #15181c;
+  --mut: #5a6270;
+  --fai: #767f8e;
+  --line: #dde2e8;
+}
+
+/* 画布内部的字号全部由 --ratio 推导；这是演示对象本身，不套站点字阶。 */
+.cvKick {
+  margin-bottom: calc(var(--unit) * 1.5);
+  color: var(--acc);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.cvH {
+  margin-bottom: calc(var(--unit) * 1);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: calc(16px * var(--ratio) * var(--ratio));
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cvLead {
+  max-width: var(--measure);
+  margin-bottom: calc(var(--unit) * 3);
+  color: var(--mut);
+  font-size: calc(16px * var(--ratio));
+  line-height: 1.5;
+}
+
+.cvBody {
+  max-width: var(--measure);
+  margin-bottom: calc(var(--unit) * 4);
+  color: var(--mut);
+  font-size: 16px;
+}
+
+.cvGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--unit) * 2);
+  margin-bottom: calc(var(--unit) * 4);
+}
+
+.cvCard {
+  padding: calc(var(--unit) * 3 * var(--pad));
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  transition:
+    box-shadow 160ms var(--ease),
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.cvCard:hover {
+  border-color: var(--acc);
+  box-shadow:
+    0 calc(1px * var(--elev)) calc(2px * var(--elev)) rgba(0, 0, 0, calc(.05 * var(--elev))),
+    0 calc(6px * var(--elev)) calc(16px * var(--elev)) rgba(0, 0, 0, calc(.07 * var(--elev)));
+  transform: translateY(-2px);
+}
+
+.cvCard h3 {
+  margin-bottom: calc(var(--unit) * 1);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: calc(16px * var(--ratio));
+  font-weight: 600;
+}
+
+.cvSub {
+  margin-bottom: calc(var(--unit) * 1.5);
+  color: var(--fai);
+  font-size: calc(16px / var(--ratio));
+}
+
+.cvCard ul {
+  padding: 0;
+  list-style: none;
+}
+
+.cvCard li {
+  position: relative;
+  padding-left: 14px;
+  color: var(--mut);
+  font-size: calc(16px / var(--ratio));
+  line-height: 1.7;
+}
+
+.cvCard li::before {
+  content: "";
+  position: absolute;
+  top: 0.75em;
+  left: 0;
+  width: 6px;
+  height: 1px;
+  background: var(--fai);
+}
+
+.cvCode {
+  margin-bottom: calc(var(--unit) * 4);
+  padding: calc(var(--unit) * 3 * var(--pad));
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.cvLang {
+  display: block;
+  margin-bottom: calc(var(--unit) * 1);
+  color: var(--fai);
+  font-family: var(--font-text);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cvForm {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 2);
+  margin-bottom: calc(var(--unit) * 4);
+}
+
+.cvField label {
+  display: block;
+  margin-bottom: calc(var(--unit) * 0.75);
+  color: var(--ink);
+  font-size: calc(16px / var(--ratio));
+  font-weight: 600;
+}
+
+.cvField input {
+  width: 100%;
+  padding: calc(var(--unit) * 1.25 * var(--pad)) calc(var(--unit) * 1.5 * var(--pad));
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r) * .7);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  transition:
+    border-color 140ms var(--ease),
+    box-shadow 140ms var(--ease);
+}
+
+.cvField input::placeholder {
+  color: var(--fai);
+}
+
+.cvField input:hover {
+  border-color: var(--fai);
+}
+
+.cvField input:focus {
+  border-color: var(--acc);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent);
+}
+
+.cvFieldErr input {
+  border-color: var(--color-accent-text);
+}
+
+.cvMsg {
+  margin-top: calc(var(--unit) * 0.75);
+  color: var(--fai);
+  font-size: calc(16px / var(--ratio) / var(--ratio));
+}
+
+.cvFieldErr .cvMsg {
+  color: var(--color-accent-text);
+}
+
+.cvActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--unit) * 1.5);
+  margin-bottom: calc(var(--unit) * 4);
+}
+
+.cvB {
+  min-height: 40px;
+  padding: calc(var(--unit) * 1.25 * var(--pad)) calc(var(--unit) * 2.5 * var(--pad));
+  border: 1px solid var(--acc);
+  border-radius: calc(var(--r) * .7);
+  background: var(--acc);
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    box-shadow 140ms var(--ease),
+    filter 140ms var(--ease);
+}
+
+.cvB:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 calc(3px * var(--elev)) calc(10px * var(--elev)) rgba(0, 0, 0, calc(.12 * var(--elev)));
+}
+
+.cvB:disabled {
+  opacity: .45;
+  box-shadow: none;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.cvGhost {
+  background: transparent;
+  color: var(--acc);
+}
+
+.cvGhost:hover {
+  background: color-mix(in srgb, var(--acc) 8%, transparent);
+  box-shadow: none;
+}
+
+.cvBadge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--acc) 13%, transparent);
+  color: var(--acc);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.cvEmpty {
+  padding: calc(var(--unit) * 5 * var(--pad));
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  color: var(--fai);
+  font-size: calc(16px / var(--ratio));
+  text-align: center;
+}
+
+.cvEmpty b {
+  display: block;
+  margin-bottom: calc(var(--unit) * 0.5);
+  color: var(--mut);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ===== AI 味注入：只作用于画布，用来演示「这些做法如何毁掉页面」，不是站点样式 ===== */
+.canvas.slopGrad .cvCard,
+.canvas.slopGrad .cvH,
+.canvas.slopGrad .cvB {
+  border-color: transparent !important;
+  background: linear-gradient(135deg, #5b6bd6, #8b5cf6 55%, #c084fc) !important;
+  color: #ffffff !important;
+}
+
+.canvas.slopGrad .cvCard li,
+.canvas.slopGrad .cvCard .cvSub {
+  color: rgba(255, 255, 255, .82) !important;
+}
+
+.canvas.slopBlur .cvCard {
+  border-color: rgba(255, 255, 255, .7) !important;
+  background: rgba(255, 255, 255, .55) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .1) !important;
+  backdrop-filter: blur(14px);
+}
+
+.canvas.slopRail .cvCard {
+  border-left: 3px solid var(--acc) !important;
+  border-radius: 0 var(--r) var(--r) 0 !important;
+}
+
+.canvas.slopTopper .cvCard h3 {
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas.slopTopper .cvCard h3::before {
+  content: "◆";
+  display: block;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+  color: var(--acc);
+  font-size: 15px;
+  line-height: 38px;
+  text-align: center;
+}
+
+.canvas.slopEqual .cvGrid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.canvas.slopEqual .cvBody,
+.canvas.slopEqual .cvLead,
+.canvas.slopEqual .cvCode,
+.canvas.slopEqual .cvForm {
+  max-width: none !important;
+}
+
+.canvas.slopStat .cvLead::after {
+  content: "98%";
+  display: block;
+  margin-top: 18px;
+  color: var(--acc);
+  font-family: var(--font-display);
+  font-size: calc(16px * var(--ratio) * var(--ratio) * var(--ratio) * 1.6);
+  line-height: 1;
+}
+
+/* ===== 输出：深色墨块 ===== */
+.out {
+  position: relative;
+  margin-top: var(--space-lg);
+  padding: var(--space-lg);
+  border-radius: var(--radius-sm);
+  background: var(--color-ink-block);
+}
+
+.outTitle {
+  max-width: 70%;
+  margin-bottom: var(--space-sm);
+  color: var(--color-greige);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.outPre {
+  margin: 0;
+  color: var(--color-canvas);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.8;
+  overflow: auto;
+  white-space: pre;
+}
+
+.outCopy {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  min-height: 32px;
+  padding: 6px 13px;
+  border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-greige);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-control, 240ms) var(--ease),
+    color var(--dur-control, 240ms) var(--ease);
+}
+
+.outCopy:hover {
+  border-color: var(--color-greige);
+  color: var(--color-canvas);
+}
+
+.outCopyDone,
+.outCopyDone:hover {
+  border-color: var(--color-greige);
+  background: var(--color-greige);
+  color: var(--color-ink-block);
+}
+
+/* ===== 速查表 ===== */
+.ref {
+  margin-top: clamp(56px, 8vw, 88px);
+  padding-top: var(--space-2xl);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.refTitle {
+  color: var(--color-primary);
+}
+
+.refNote {
+  max-width: var(--reading-max);
+  margin-top: var(--space-xs);
+  margin-bottom: var(--space-lg);
+  color: var(--color-secondary);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+}
+
+.axis {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  column-gap: var(--space-lg);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.axis:last-of-type {
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.axisName {
+  color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.axisLatin {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-style: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.axisTerms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.axisTerm {
+  padding: 2px 9px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.axisRule {
+  max-width: 70ch;
+  color: var(--color-secondary);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.axisRule b {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* ===== 指令句式 ===== */
+.say {
+  margin-top: clamp(48px, 7vw, 72px);
+}
+
+.sayList {
+  padding: 0;
+  list-style: none;
+}
+
+.sayList li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.sayList li:last-child {
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.sayKey {
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sayText {
+  color: var(--color-primary);
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+
+.sayText b {
+  font-weight: 600;
+}
+
+.foot {
+  max-width: var(--reading-max);
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-secondary);
+  font-size: 12.5px;
+  line-height: 1.85;
+}
+
+.foot b {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.back {
+  margin-top: var(--space-lg);
+}
+
+.back a {
+  color: var(--color-accent-text);
+  font-size: var(--text-body-sm);
+  text-decoration: none;
+}
+
+.back a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+
+  .console {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 700px) {
+  .cvGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .seg button,
+  .btn,
+  .tell {
+    min-height: 44px;
+  }
+
+  .swatch {
+    width: 44px;
+    height: 44px;
+  }
+
+  .outTitle {
+    max-width: 100%;
+    padding-right: 0;
+  }
+
+  .outCopy {
+    position: static;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: var(--space-sm);
+  }
+
+  .axis,
+  .sayList li {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-2xs);
+  }
+}
