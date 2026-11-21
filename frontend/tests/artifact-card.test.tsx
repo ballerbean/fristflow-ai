@@ -33,8 +33,9 @@ describe("ArtifactCard 站内入口形态", () => {
 
     expect(html).toContain("artifact-card--entry");
     expect(html).toContain('href="/prompt-atlas"');
-    expect(html).toContain("进入档案馆");
-    expect(html).toContain("档案");
+    expect(html).toContain("打开作品");
+    expect(html).toContain("作品");
+    expect(html).not.toContain("进入档案馆");
   });
 
   it.each([
@@ -45,7 +46,7 @@ describe("ArtifactCard 站内入口形态", () => {
     const html = renderToStaticMarkup(<ArtifactCard article={artifact({ entry_url: value })} />);
 
     expect(html).not.toContain("artifact-card--entry");
-    expect(html).not.toContain("进入档案馆");
+    expect(html).not.toContain("打开作品");
     expect(html).toContain("artifact-card--plain");
     expect(html).not.toContain(String(value));
   });
