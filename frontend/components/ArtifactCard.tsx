@@ -81,13 +81,27 @@ function ToolCard({ article, url }: { article: Article; url: string }) {
 }
 
 /** 站内入口卡：整卡可点，链接只接受站内绝对路径（复用 sitePath 的 // 与协议过滤）。 */
-function EntryCard({ article, href }: { article: Article; href: string }) {
+function EntryCard({
+  article,
+  href,
+  cover,
+}: {
+  article: Article;
+  href: string;
+  cover?: string | null;
+}) {
   return (
     <a
       aria-label={`打开作品：${article.title}`}
       className="artifact-card artifact-card--entry"
       href={href}
     >
+      {/* 有封面就带上：入口卡本身只是文字块，没有图时整格会显得单薄。 */}
+      {cover && (
+        <span className="artifact-card__demo artifact-card__demo--cover">
+          <img alt={`${article.title} 界面预览`} loading="lazy" src={cover} />
+        </span>
+      )}
       <div className="artifact-card__body">
         <p className="artifact-card__kicker u-label-cjk">作品</p>
         <h3 className="artifact-card__title">{article.title}</h3>
@@ -175,7 +189,7 @@ export default function ArtifactCard({ article }: { article: Article }) {
     return <GalleryCard article={article} images={gallery} />;
   }
   if (entryUrl) {
-    return <EntryCard article={article} href={entryUrl} />;
+    return <EntryCard article={article} cover={demoCover} href={entryUrl} />;
   }
   if (demoPath) {
     return <DemoCard article={article} cover={demoCover} url={demoPath} />;
