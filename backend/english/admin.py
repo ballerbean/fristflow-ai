@@ -32,6 +32,17 @@ class LessonScriptAdmin(admin.ModelAdmin):
     list_filter = ("is_public",)
     search_fields = ("article__title", "text_en", "text_zh")
     autocomplete_fields = ("article",)
+    actions = ("make_public", "make_private")
+
+    @admin.action(description="设为对公众可见（版权内容，上公网前请确认已授权）")
+    def make_public(self, request, queryset: QuerySet[LessonScript]) -> None:
+        updated = queryset.update(is_public=True)
+        self.message_user(request, f"已将 {updated} 课课文设为公开。")
+
+    @admin.action(description="设为仅自己可见")
+    def make_private(self, request, queryset: QuerySet[LessonScript]) -> None:
+        updated = queryset.update(is_public=False)
+        self.message_user(request, f"已将 {updated} 课课文改为仅自己可见。")
     fieldsets = (
         (None, {"fields": ("article",)}),
         ("课文内容", {"fields": ("text_en", "text_zh")}),
