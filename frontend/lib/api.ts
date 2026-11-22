@@ -13,7 +13,7 @@ export async function apiGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export type ArticleKind = "article" | "artifact" | "feature" | "log";
+export type ArticleKind = "article" | "artifact" | "feature" | "log" | "lesson";
 
 /** 作品扩展元数据：仅 kind=artifact 的公开文章会返回。 */
 export interface ArtifactMeta {
@@ -41,8 +41,19 @@ export interface FeatureMeta {
   description?: string;
 }
 
+/** 课程笔记扩展元数据：仅 kind=lesson 的公开文章会返回（除正文外的最小定位信息）。 */
+export interface LessonMeta {
+  book?: string;
+  /** 站内课次序号（1 起），用于排序与上一课/下一课。 */
+  unit_no?: number;
+  lesson_no?: number;
+  lesson_end?: number;
+  title_en?: string;
+  grammar_focus?: string;
+}
+
 /** 公开接口按 kind 返回的扩展字段并集，未返回的键缺省。 */
-export type ArticleMeta = ArtifactMeta & FeatureMeta;
+export type ArticleMeta = ArtifactMeta & FeatureMeta & LessonMeta;
 
 /** 详情页相关文章条目：后端精简返回，绝不含正文。 */
 export type ArticleTeaser = Pick<

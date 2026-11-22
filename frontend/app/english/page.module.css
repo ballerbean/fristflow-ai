@@ -1,6 +1,7 @@
 /* ===== C04 /english 页面 =====
  * 令牌事实源：DESIGN.md（纸墨配色 / 中文衬线标题 / 1px 发丝线 / 零阴影）。
- * 图表配色只从令牌取：主数据线 accent、辅助 secondary、网格 hairline。 */
+ * 本页三块内容：教材进度（细进度轨）、课程笔记索引（按册的课次列表）、方法笔记（文章流）。
+ * 打卡热力图 / 词汇量曲线 / 口语记录已移除，对应的图表样式一并删除。 */
 
 .section {
   margin-top: var(--space-3xl);
@@ -38,241 +39,124 @@
   gap: var(--space-lg);
 }
 
-/* 看板 */
-.blocks {
+/* ===== 课程笔记索引 =====
+ * 版式依据：参考站把课次目录做成常驻侧栏；站内章节制不用侧栏，
+ * 改为「按册分组的双栏课次表」——课次号走等宽数字、英文课名走条目字阶、
+ * 语法点降为注色小字，三者靠字阶与颜色分层，不加卡片外框。 */
+.lessonGroups {
   display: grid;
-  gap: var(--space-md);
+  gap: var(--space-xl);
 }
 
-/* 统计卡与热力图容器：20px 圆角 + 1px 发丝线 + 纸面底，零阴影 */
-.block {
-  min-width: 0;
-  padding: var(--space-lg);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-solid);
-}
-
-.blockHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2xs) var(--space-md);
-  margin-bottom: var(--space-md);
-}
-
-.blockTitle {
-  color: var(--color-primary);
-  font-family: var(--font-display);
-  font-size: var(--text-body-lg);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-}
-
-.blockMeta {
-  color: var(--color-secondary);
-  font-size: var(--text-label);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 连续打卡：40px 大数字（≥28px，可用朱橙承载强调）+ 单位 + 累计 */
-.streakLine {
+.lessonGroupTitle {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2xs) var(--space-sm);
-  margin: 0;
-}
-
-.streakNumber {
-  color: var(--color-accent);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-primary);
   font-family: var(--font-text);
-  font-size: 40px;
-  font-weight: 650;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.streakUnit {
-  color: var(--color-primary);
-  font-size: var(--text-body-sm);
-}
-
-.streakTotal {
-  margin-left: auto;
-}
-
-/* 图表文字与网格：覆盖全局默认值，确保只落在 DESIGN.md 令牌上 */
-.block :global(.chart__label) {
-  fill: var(--color-secondary);
-}
-
-.block :global(.chart__value) {
-  fill: var(--color-primary);
-}
-
-.block :global(.chart__axis) {
-  fill: var(--color-secondary);
-}
-
-.block :global(.chart__grid) {
-  stroke: var(--color-hairline);
-}
-
-.block :global(.chart__legend-item) {
-  color: var(--color-secondary);
-}
-
-/* 打卡热力图 */
-.heatmap {
-  --heat-cell: 12px;
-  --heat-gap: 3px;
-}
-
-.heatmapViewport {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding-bottom: var(--space-2xs);
-}
-
-.heatmapGrid {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(7, var(--heat-cell));
-  grid-auto-columns: var(--heat-cell);
-  gap: var(--heat-gap);
-  width: max-content;
-}
-
-.heatmapCell {
-  display: block;
-  width: var(--heat-cell);
-  height: var(--heat-cell);
-  border-radius: 2px;
-  background: var(--color-surface-solid);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
-}
-
-/* 5 档色阶：朱橙 8% / 20% / 40% / 70% / 100%，不引入第二种彩色 */
-.heatmapCell[data-level="0"] {
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  box-shadow: none;
-}
-
-.heatmapCell[data-level="1"] {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
-  box-shadow: none;
-}
-
-.heatmapCell[data-level="2"] {
-  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
-  box-shadow: none;
-}
-
-.heatmapCell[data-level="3"] {
-  background: color-mix(in srgb, var(--color-accent) 70%, transparent);
-  box-shadow: none;
-}
-
-.heatmapCell[data-level="4"] {
-  background: var(--color-accent);
-  box-shadow: none;
-}
-
-.heatmapCell[data-future="true"] {
-  background: transparent;
-  box-shadow: none;
-}
-
-.heatmapCell[data-today="true"] {
-  box-shadow: inset 0 0 0 1px var(--color-secondary);
-}
-
-.heatmapLegend {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  margin-top: var(--space-sm);
-  color: var(--color-secondary);
-  font-size: var(--text-label);
-}
-
-.heatmapLegend .heatmapCell {
-  width: 10px;
-  height: 10px;
-}
-
-/* 口语记录表 */
-.tableScroll {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-body-sm);
-  table-layout: fixed;
-}
-
-.table th {
-  padding: 0 var(--space-sm) var(--space-xs) 0;
-  border-bottom: 1px solid var(--color-hairline);
-  color: var(--color-secondary);
-  font-size: var(--text-label);
+  font-size: var(--text-body-lg);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-align: left;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
-.table td {
-  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
-  border-bottom: 1px solid var(--color-hairline);
-  color: var(--color-primary);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  vertical-align: top;
-}
-
-.table tr:last-child td {
-  border-bottom: 0;
-}
-
-.table th:nth-child(1) {
-  width: 88px;
-}
-
-.table th:nth-child(3) {
-  width: 68px;
-}
-
-.table th:nth-child(4) {
-  width: 52px;
-}
-
-.table th.numeric,
-.table td.numeric {
-  padding-right: 0;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.dateCell {
+.lessonGroupCount {
+  margin-left: auto;
   color: var(--color-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+/* 双栏：宽屏两列，窄屏一列；列间用 gap 留白，不画竖线（发丝线只做横分隔）。 */
+.lessonList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-2xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lessonItem {
+  min-width: 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.lessonLink {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.lessonLink:hover {
+  transform: translateX(4px);
+}
+
+.lessonNo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 进度标记沿用参考站的空心圈语言：未开始不画，学习中画细圈，已完成填实朱橙。
+   纯图形信息不承载语义（旁边课次号已可点进笔记），故 aria-hidden。 */
+.lessonMark {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-secondary);
+}
+
+.lessonMark[data-status="not_started"] {
+  border-color: transparent;
+}
+
+.lessonMark[data-status="done"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.lessonTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-sm);
+  min-width: 0;
+}
+
+/* 条目字阶 = 16.5px 无衬线（DESIGN.md 第 1 条：文章标题与条目一律无衬线） */
+.lessonTitleEn {
+  min-width: 0;
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 语法点：小字强调用朱橙深档（5.97:1），不用 12.5px 的原朱橙 */
+.lessonFocus {
+  color: var(--color-accent-text);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
 @media (max-width: 900px) {
   .articleGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lessonList {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -281,8 +165,9 @@
     grid-template-columns: 1fr;
   }
 
-  .block {
-    padding: var(--space-md);
+  .lessonLink {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2xs);
   }
 }
 

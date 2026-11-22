@@ -40,8 +40,9 @@ export const CATEGORY_META = {
     label: "英语学习",
     short: "英",
     latin: "ENGLISH PRACTICE",
-    description: "英语打卡、词汇量与口语练习记录。",
-    overview: "英语打卡、词汇量与口语练习的长期记录。用连续数据和阶段复盘观察进步，而不是只看单次成绩。",
+    description: "《新概念英语》课次学习笔记与教材进度。",
+    overview:
+      "按课次整理的学习笔记：先看词汇与课文理解，再落到语法结构与句型替换，最后用一条习语收尾。进度自己记，课文与音频留在教材站。",
   },
 } as const satisfies Record<
   Article["category"],
@@ -69,7 +70,16 @@ export function categoryChapter(category: Article["category"]): { no: string; to
   };
 }
 
+/** 只有这些分类存在 /<category>/<slug> 详情路由；sitemap/RSS 必须据此过滤。 */
+export const ARTICLE_DETAIL_CATEGORIES = ["notes", "work", "project", "ai", "english"] as const;
+
+export function hasArticleDetailPage(category: string): boolean {
+  return (ARTICLE_DETAIL_CATEGORIES as readonly string[]).includes(category);
+}
+
 export function articleHref(article: Pick<Article, "category" | "slug">): string {
+  // 简历没有详情页，列表/搜索结果统一回落到 /resume，避免死链。
+  if (!hasArticleDetailPage(article.category)) return `/${article.category}`;
   return `/${article.category}/${article.slug}`;
 }
 
