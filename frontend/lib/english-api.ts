@@ -1,5 +1,8 @@
 import { apiGet, type Article, type Paginated } from "@/lib/api";
 
+/** 与 lib/api.ts 同源的后端基址；本文件有几处需要带上登录态直连。 */
+const API_BASE = process.env.DJANGO_API_BASE_URL ?? "http://localhost:8000";
+
 /** 课程笔记索引条目：后端 /english/lessons 返回的精简字段，绝不含正文。 */
 export interface LessonIndexItem {
   slug: string;
@@ -15,6 +18,8 @@ export interface LessonIndexItem {
   grammar_focus: string;
   /** 教材进度状态：来自后台自记的课次状态，未记为 not_started。 */
   status: "not_started" | "learning" | "done";
+  /** 该课是否已录入课文原文（正文本身不经索引接口出站）。 */
+  has_script: boolean;
   published_at: string | null;
 }
 
@@ -28,6 +33,43 @@ export interface LessonIndex {
 export function fetchEnglishLessons(book?: string): Promise<LessonIndex> {
   const query = book ? `?book=${encodeURIComponent(book)}` : "";
   return apiGet<LessonIndex>(`/english/lessons${query}`);
+}
+
+/**
+ * 课文原文与译文：先试私有接口（带登录态），没登录或该课未对公众开放则退回公开接口。
+ * 两条路都 404 时返回 null，由页面决定不渲染该区块。
+ */
+export async function fetchLessonScript(
+  slug: string,
+  sessionId?: string,
+): Promise<LessonScript | null> {
+  const encoded = encodeURIComponent(slug);
+  const privateUrl = `${API_BASE}/api/v1/me/english/lessons/${encoded}/script`;
+  const publicUrl = `${API_BASE}/api/v1/public/english/lessons/${encoded}/script`;
+
+  if (sessionId) {
+    const res = await fetch(privateUrl, {
+      cache: "no-store",
+      headers: { Accept: "application/json", Cookie: `sessionid=${sessionId}` },
+    }).catch(() => null);
+    if (res?.ok) return (await res.json()) as LessonScript;
+  }
+  const res = await fetch(publicUrl, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  }).catch(() => null);
+  return res?.ok ? ((await res.json()) as LessonScript) : null;
+}
+
+/** 课文原文与中文译文：教材课文属版权内容，默认只对登录管理员返回。 */
+export interface LessonScript {
+  slug: string;
+  title: string;
+  text_en: string;
+  text_zh: string;
+  /** 作者是否已把该课课文对公众开放。 */
+  is_public: boolean;
+  updated_at: string;
 }
 
 const LESSON_NUMBER_PAD = 3;

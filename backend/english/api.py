@@ -10,7 +10,14 @@ from ninja.security import django_auth
 
 from content.models import Article
 
-from .models import COURSE_TOTALS, CourseBook, CourseLesson, EnglishLog, VocabSnapshot
+from .models import (
+    COURSE_TOTALS,
+    CourseBook,
+    CourseLesson,
+    EnglishLog,
+    LessonScript,
+    VocabSnapshot,
+)
 
 english_api = NinjaAPI(
     title="Fristflow English API",
@@ -27,6 +34,16 @@ def require_staff(request: HttpRequest) -> None:
         raise HttpError(401, "请先登录。")
     if not request.user.is_staff:
         raise HttpError(403, "仅管理员可用。")
+
+
+@english_api.get("/lessons/{slug}/script", auth=django_auth)
+def lesson_script_private(
+    request: HttpRequest, response: HttpResponse, slug: str
+) -> dict:
+    """课文原文与中文译文：版权内容，只给登录管理员对照学习。"""
+    require_staff(request)
+    response["Cache-Control"] = "no-store"
+    return _build_script(slug, public_only=False)
 
 
 @english_api.get("/stats", auth=django_auth)
@@ -52,6 +69,15 @@ def public_courses(request: HttpRequest, response: HttpResponse) -> dict:
     return {"books": _build_course_books()}
 
 
+@english_api_public.get("/lessons/{slug}/script")
+def public_lesson_script(
+    request: HttpRequest, response: HttpResponse, slug: str
+) -> dict:
+    """课文原文与译文：教材课文属版权内容，默认不对公众返回（404）。"""
+    response["Cache-Control"] = "no-store"
+    return _build_script(slug, public_only=True)
+
+
 @english_api_public.get("/lessons")
 def public_lessons(request: HttpRequest, response: HttpResponse, book: str = "") -> dict:
     """课程笔记索引：按册返回已发布的课次笔记条目（不含正文）。
@@ -72,6 +98,8 @@ def public_lessons(request: HttpRequest, response: HttpResponse, book: str = "")
         (item.book, item.lesson_no): item.status
         for item in CourseLesson.objects.all().only("book", "lesson_no", "status")
     }
+    # 只暴露"这一课是否已录入课文"，正文与译文一律不经此接口出站。
+    script_articles = set(LessonScript.objects.values_list("article_id", flat=True))
     items: list[dict] = []
     for article in rows:
         meta = article.meta or {}
@@ -95,6 +123,7 @@ def public_lessons(request: HttpRequest, response: HttpResponse, book: str = "")
                 "status": status_by_lesson.get(
                     (book_code, lesson_no), CourseLesson.Status.NOT_STARTED
                 ),
+                "has_script": article.pk in script_articles,
                 "published_at": article.published_at.isoformat()
                 if article.published_at
                 else None,
@@ -102,6 +131,32 @@ def public_lessons(request: HttpRequest, response: HttpResponse, book: str = "")
         )
     items.sort(key=lambda item: (item["book"], item["unit_no"]))
     return {"items": items, "total": len(items)}
+
+
+def _build_script(slug: str, *, public_only: bool) -> dict:
+    """按笔记 slug 取课文原文与译文。
+
+    public_only=True 时只认 is_public 且笔记已发布的条目；其余一律 404，
+    避免版权内容在公网侧被猜 slug 读到。
+    """
+    article = Article.objects.filter(slug=slug, category=Article.Category.ENGLISH).first()
+    if article is None:
+        raise HttpError(404, "课次不存在。")
+    if public_only and article.status != Article.Status.PUBLISHED:
+        raise HttpError(404, "课次不存在。")
+    script = LessonScript.objects.filter(article=article).first()
+    if script is None or not script.is_filled:
+        raise HttpError(404, "本课还没有录入课文原文。")
+    if public_only and not script.is_public:
+        raise HttpError(404, "本课的课文原文仅作者可见。")
+    return {
+        "slug": article.slug,
+        "title": article.title,
+        "text_en": script.text_en,
+        "text_zh": script.text_zh,
+        "is_public": script.is_public,
+        "updated_at": script.updated_at.isoformat(),
+    }
 
 
 def _as_int(value: object) -> int | None:

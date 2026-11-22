@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Article } from "@/lib/api";
 import { CATEGORY_META, extractHeadings, formatDate } from "@/lib/content";
-import { formatLessonNumber } from "@/lib/english-api";
+import { formatLessonNumber, type LessonScript } from "@/lib/english-api";
 import Prose from "@/components/Prose";
 import TagPill from "@/components/TagPill";
 import styles from "./LessonDetail.module.css";
@@ -21,6 +21,69 @@ interface LessonDetailProps {
   bookLabel: string;
   prev: LessonNavItem | null;
   next: LessonNavItem | null;
+  /** 课文原文与译文；未录入或未对访客开放时为 null。 */
+  script?: LessonScript | null;
+  /** 是否已录入课文：已录入但当前访客看不到时给一句提示。 */
+  hasScript?: boolean;
+}
+
+/** 按空行切段；单行内的换行也是一个语义行（对话体一行一句）。 */
+function splitBlocks(text: string): string[] {
+  return text
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+}
+
+/**
+ * 课文原文 + 中文译文：逐段左右对照。
+ * 中英段数不一致时（译者合并了句子）退化为上下两栏，避免错位配对。
+ */
+function ScriptBlock({ script }: { script: LessonScript }) {
+  const enBlocks = splitBlocks(script.text_en);
+  const zhBlocks = splitBlocks(script.text_zh);
+  const paired = enBlocks.length > 0 && enBlocks.length === zhBlocks.length;
+
+  return (
+    <section className={styles.script} aria-labelledby="lesson-script-title">
+      <div className={styles.scriptHead}>
+        <h2 className={styles.scriptTitle} id="lesson-script-title">
+          课文原文 · 中文译文
+        </h2>
+        <span className={styles.scriptBadge}>
+          {script.is_public ? "公开" : "仅自己可见"}
+        </span>
+      </div>
+      {paired ? (
+        <ol className={styles.scriptPairs}>
+          {enBlocks.map((block, index) => (
+            <li className={styles.scriptPair} key={index}>
+              <p className={styles.scriptEn}>{block}</p>
+              <p className={styles.scriptZh}>{zhBlocks[index]}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className={styles.scriptColumns}>
+          <div className={styles.scriptColumn}>
+            {enBlocks.map((block, index) => (
+              <p className={styles.scriptEn} key={index}>
+                {block}
+              </p>
+            ))}
+          </div>
+          <div className={styles.scriptColumn}>
+            {zhBlocks.map((block, index) => (
+              <p className={styles.scriptZh} key={index}>
+                {block}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }
 
 /** 上一课 / 下一课：与参考站的翻页条同构，只用发丝线与箭头，不做按钮。 */
@@ -52,7 +115,14 @@ function LessonNav({ prev, next }: { prev: LessonNavItem | null; next: LessonNav
   );
 }
 
-export default function LessonDetail({ article, bookLabel, prev, next }: LessonDetailProps) {
+export default function LessonDetail({
+  article,
+  bookLabel,
+  prev,
+  next,
+  script = null,
+  hasScript = false,
+}: LessonDetailProps) {
   const category = CATEGORY_META[article.category];
   const headings = extractHeadings(article.content_md);
   const grammar = article.meta?.grammar_focus ?? "";
@@ -115,8 +185,18 @@ export default function LessonDetail({ article, bookLabel, prev, next }: LessonD
             </details>
           )}
 
+          {script ? (
+            <ScriptBlock script={script} />
+          ) : (
+            hasScript && (
+              <p className={styles.scriptHint}>
+                本课已录入课文原文与译文，仅作者登录后可见。
+              </p>
+            )
+          )}
+
           <div
-            className="article-detail__body u-enter-item"
+            className={`article-detail__body u-enter-item ${styles.body}`}
             style={{ "--i": 2 } as CSSProperties}
           >
             <Prose content={article.content_md} />

@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { apiGet, type Article } from "@/lib/api";
 import ArticleDetail from "@/components/ArticleDetail";
 import LessonDetail, { type LessonNavItem } from "@/components/LessonDetail";
 import { articlePageMetadata } from "@/lib/article-page-meta";
 import { decodeRouteSegment } from "@/lib/content";
-import { fetchEnglishCourses, fetchEnglishLessons } from "@/lib/english-api";
+import {
+  fetchEnglishCourses,
+  fetchEnglishLessons,
+  fetchLessonScript,
+} from "@/lib/english-api";
 
 export async function generateMetadata({
   params,
@@ -51,12 +56,16 @@ export default async function Page({
   // 课程笔记：取同册课次索引算出上一课/下一课，并解析教材名。
   if (article.kind === "lesson") {
     const book = article.meta?.book ?? "";
-    const [lessons, courses] = await Promise.all([
+    // 课文原文与译文是版权内容：带登录态才走私有接口，未登录只能读到公开过的那部分。
+    const sessionId = (await cookies()).get("sessionid")?.value;
+    const [lessons, courses, script] = await Promise.all([
       fetchEnglishLessons(book || undefined).catch(() => null),
       fetchEnglishCourses().catch(() => null),
+      fetchLessonScript(article.slug, sessionId).catch(() => null),
     ]);
     const items = lessons?.items ?? [];
     const index = items.findIndex((item) => item.slug === article.slug);
+    const hasScript = index >= 0 ? Boolean(items[index].has_script) : false;
     const bookLabel =
       courses?.books.find((entry) => entry.book === book)?.label || "课程笔记";
     return (
@@ -65,6 +74,8 @@ export default async function Page({
         bookLabel={bookLabel}
         prev={index > 0 ? toNavItem(items[index - 1]) : null}
         next={index >= 0 && index < items.length - 1 ? toNavItem(items[index + 1]) : null}
+        script={script}
+        hasScript={hasScript}
       />
     );
   }

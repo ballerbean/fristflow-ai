@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.db import models
 
-# 各教材总课数：课数只用于进度分母，课文内容一律外链，不复制进本站。
+# 各教材总课数：课数只用于进度分母。课文原文与译文存 LessonScript，默认仅登录可见。
 COURSE_TOTALS: dict[str, int] = {
     "nce1": 72,
     "nce2": 96,
@@ -63,7 +63,7 @@ class VocabSnapshot(models.Model):
 
 
 class CourseLesson(models.Model):
-    """教材课时索引：只存课号、我的标题、我的进度与笔记链接，课文与音频一律外链。"""
+    """教材课时索引：存课号、我的标题、我的进度与笔记链接；课文与音频默认外链。"""
 
     class Status(models.TextChoices):
         NOT_STARTED = "not_started", "未开始"
@@ -99,3 +99,40 @@ class CourseLesson(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_book_display()} 第 {self.lesson_no} 课"
+
+
+class LessonScript(models.Model):
+    """课文原文与中文译文。
+
+    版权约束：教材课文属外研社引进版版权内容，默认 is_public=False，
+    只经私有接口给登录管理员看（自己对照学习）；公开接口在 is_public 打开前
+    一律 404，避免公网站点转载课文。
+    """
+
+    article = models.OneToOneField(
+        "content.Article",
+        on_delete=models.CASCADE,
+        related_name="lesson_script",
+        verbose_name="关联笔记",
+    )
+    text_en = models.TextField("课文原文", blank=True, default="")
+    text_zh = models.TextField("中文译文", blank=True, default="")
+    is_public = models.BooleanField(
+        "对公众可见",
+        default=False,
+        help_text="课文属版权内容；打开后公开接口才会返回原文与译文。",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "lesson_scripts"
+        verbose_name = "课文原文与译文"
+        verbose_name_plural = "课文原文与译文"
+        ordering = ("-updated_at",)
+
+    def __str__(self) -> str:
+        return f"课文：{self.article.title}" if self.article_id else "课文（未关联）"
+
+    @property
+    def is_filled(self) -> bool:
+        return bool(self.text_en.strip() or self.text_zh.strip())
