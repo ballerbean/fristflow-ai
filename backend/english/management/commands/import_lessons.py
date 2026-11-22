@@ -13,7 +13,7 @@ from content.services import (
     review_article,
     set_article_tags,
 )
-from english.models import CourseLesson
+from english.models import CourseLesson, LessonScript
 
 # 写入 meta 的字段白名单：只允许课次定位与语法标签，避免把 JSONL 里的任意键带进真相源。
 META_FIELDS = ("unit_no", "lesson_no", "lesson_end", "title_en", "grammar_focus")
@@ -53,6 +53,21 @@ class Command(BaseCommand):
             "--dry-run",
             action="store_true",
             help="只校验不落库，打印将导入的课次清单。",
+        )
+        parser.add_argument(
+            "--scripts",
+            type=Path,
+            default=None,
+            help=(
+                "可选：课文原文与译文 JSONL，一行一课 "
+                '{"lesson_no":1,"text_en":"...","text_zh":"..."}。'
+                "落库后默认仅登录可见（is_public=False）。"
+            ),
+        )
+        parser.add_argument(
+            "--publish-scripts",
+            action="store_true",
+            help="把 --scripts 导入的课文标为对公众可见（版权内容，慎用）。",
         )
 
     def handle(self, *args, **options):
@@ -130,6 +145,53 @@ class Command(BaseCommand):
                 f"导入完成：新增 {created}，更新 {updated}，发布 {published}，共 {len(rows)} 课。"
             )
         )
+
+        scripts_path = options.get("scripts")
+        if scripts_path is not None:
+            self._import_scripts(
+                Path(scripts_path).resolve(),
+                book=book,
+                publish=bool(options.get("publish_scripts")),
+            )
+
+    def _import_scripts(self, path: Path, *, book: str, publish: bool) -> None:
+        """灌课文原文与译文：按 lesson_no 关联课次笔记。
+
+        默认 is_public=False——教材课文属版权内容，只给登录管理员对照学习。
+        """
+        if not path.is_file():
+            raise CommandError("课文文件不存在。")
+        rows = self._read_rows(path)
+        saved = 0
+        missing: list[int] = []
+        for row in rows:
+            lesson_no = row.get("lesson_no")
+            if lesson_no is None:
+                continue
+            article = Article.objects.filter(
+                kind=Article.Kind.LESSON,
+                meta__book=book,
+                meta__lesson_no=int(lesson_no),
+            ).first()
+            if article is None:
+                missing.append(int(lesson_no))
+                continue
+            LessonScript.objects.update_or_create(
+                article=article,
+                defaults={
+                    "text_en": str(row.get("text_en") or ""),
+                    "text_zh": str(row.get("text_zh") or ""),
+                    "is_public": publish,
+                },
+            )
+            saved += 1
+        self.stdout.write(
+            self.style.SUCCESS(f"课文导入：{saved} 课（公开={publish}）。")
+        )
+        if missing:
+            self.stderr.write(
+                self.style.WARNING(f"这些课次还没有笔记，课文未挂上：{missing}")
+            )
 
     def _sync_course_lesson(
         self, book: str, row: dict, meta: dict, article: Article

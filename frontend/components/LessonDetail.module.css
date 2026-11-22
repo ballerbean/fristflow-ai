@@ -73,3 +73,117 @@
     display: none;
   }
 }
+
+/* ===== 课文原文 · 中文译文 =====
+ * 版权内容默认仅作者可见，故区块自带可见性标记。版式沿用发丝线分隔、
+ * 中英左右对照：英文走条目字阶（16.5px 无衬线），中文降一档做释义侧。 */
+.script {
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.scriptHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.scriptTitle {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* 可见性标记：小字强调走深档朱橙，保证 12.5px 也有 5.97:1 */
+.scriptBadge {
+  color: var(--color-accent-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.scriptPairs {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 逐段左右对照：英左中右，窄屏堆叠为一列 */
+.scriptPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-md) var(--space-2xl);
+  align-items: baseline;
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.scriptPair:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.scriptColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2xl);
+}
+
+.scriptColumn {
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+}
+
+.scriptEn {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.scriptZh {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 已录入但访客看不到时的提示：小字注色，不加边框，避免变成卡片 */
+.scriptHint {
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.75;
+}
+
+.body {
+  margin-top: var(--space-2xl);
+}
+
+@media (max-width: 720px) {
+  .scriptPair,
+  .scriptColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
+
+  .scriptPair {
+    padding-bottom: var(--space-md);
+  }
+}

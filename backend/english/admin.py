@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.db.models import QuerySet
 from django.utils import timezone
 
-from .models import CourseLesson, EnglishLog, VocabSnapshot
+from .models import CourseLesson, EnglishLog, LessonScript, VocabSnapshot
 
 
 @admin.register(EnglishLog)
@@ -22,6 +22,21 @@ class VocabSnapshotAdmin(admin.ModelAdmin):
     list_editable = ("known_words", "source")
     list_filter = ("date",)
     ordering = ("-date",)
+
+
+@admin.register(LessonScript)
+class LessonScriptAdmin(admin.ModelAdmin):
+    """课文原文与译文：后台粘贴录入；is_public 前的条目只有登录管理员能读。"""
+
+    list_display = ("__str__", "is_public", "updated_at")
+    list_filter = ("is_public",)
+    search_fields = ("article__title", "text_en", "text_zh")
+    autocomplete_fields = ("article",)
+    fieldsets = (
+        (None, {"fields": ("article",)}),
+        ("课文内容", {"fields": ("text_en", "text_zh")}),
+        ("可见性", {"fields": ("is_public",)}),
+    )
 
 
 @admin.register(CourseLesson)
