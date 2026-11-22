@@ -45,6 +45,8 @@ class Article(models.Model):
         ARTIFACT = "artifact", "作品"
         FEATURE = "feature", "功能"
         LOG = "log", "日志"
+        # 课程笔记：教材课次的结构化学习笔记（英语板块），与普通文章分开索引。
+        LESSON = "lesson", "课程笔记"
 
     class Status(models.TextChoices):
         DRAFT = "draft", "草稿"

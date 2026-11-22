@@ -37,7 +37,7 @@ def english_stats(request: HttpRequest, response: HttpResponse) -> dict:
     return _build_stats()
 
 
-# ── 公开只读接口：供公开板块 /english 的学习看板使用（无敏感字段） ──
+# ── 公开只读接口：供公开板块 /english 的教材进度与课程笔记索引使用（无敏感字段） ──
 english_api_public = NinjaAPI(
     title="Fristflow English Public API",
     version="1.0",
@@ -45,18 +45,74 @@ english_api_public = NinjaAPI(
 )
 
 
-@english_api_public.get("/stats")
-def english_stats_public(request: HttpRequest, response: HttpResponse) -> dict:
-    """公开学习看板数据：仅打卡日期、词汇量序列、口语时长/材料/评分，不含备注与音频。"""
-    response["Cache-Control"] = "public, max-age=60"
-    return _build_stats()
-
-
 @english_api_public.get("/courses")
 def public_courses(request: HttpRequest, response: HttpResponse) -> dict:
     """教材进度索引：只给聚合计数与最近完成的少量条目，不含课时明细、课文与音频。"""
     response["Cache-Control"] = "no-store"
     return {"books": _build_course_books()}
+
+
+@english_api_public.get("/lessons")
+def public_lessons(request: HttpRequest, response: HttpResponse, book: str = "") -> dict:
+    """课程笔记索引：按册返回已发布的课次笔记条目（不含正文）。
+
+    真相源是 kind=lesson 且 meta.book 匹配的已发布文章；课次序号取 meta.unit_no，
+    缺失时按 lesson_no 兜底排序，保证索引顺序稳定。
+    """
+    response["Cache-Control"] = "public, max-age=60"
+    rows = (
+        Article.published.filter(
+            category=Article.Category.ENGLISH, kind=Article.Kind.LESSON
+        )
+        .only("id", "slug", "title", "summary", "published_at", "meta")
+        .order_by("published_at")
+    )
+    # 课次状态来自自己记的教材进度；用一次查询取回，避免逐条查库。
+    status_by_lesson = {
+        (item.book, item.lesson_no): item.status
+        for item in CourseLesson.objects.all().only("book", "lesson_no", "status")
+    }
+    items: list[dict] = []
+    for article in rows:
+        meta = article.meta or {}
+        if book and str(meta.get("book", "")) != book:
+            continue
+        lesson_no = _as_int(meta.get("lesson_no"))
+        if lesson_no is None:
+            continue
+        book_code = str(meta.get("book", ""))
+        items.append(
+            {
+                "slug": article.slug,
+                "title": article.title,
+                "summary": article.summary,
+                "book": book_code,
+                "unit_no": _as_int(meta.get("unit_no")) or lesson_no,
+                "lesson_no": lesson_no,
+                "lesson_end": _as_int(meta.get("lesson_end")) or lesson_no,
+                "title_en": str(meta.get("title_en", ""))[:200],
+                "grammar_focus": str(meta.get("grammar_focus", ""))[:60],
+                "status": status_by_lesson.get(
+                    (book_code, lesson_no), CourseLesson.Status.NOT_STARTED
+                ),
+                "published_at": article.published_at.isoformat()
+                if article.published_at
+                else None,
+            }
+        )
+    items.sort(key=lambda item: (item["book"], item["unit_no"]))
+    return {"items": items, "total": len(items)}
+
+
+def _as_int(value: object) -> int | None:
+    """meta 里的数字可能被写成字符串；非数字一律返回 None 而不是抛错。"""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return None
 
 
 def _build_course_books() -> list[dict]:

@@ -1,7 +1,37 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { apiGet, type Article } from "@/lib/api";
 import ArticleDetail from "@/components/ArticleDetail";
+import LessonDetail, { type LessonNavItem } from "@/components/LessonDetail";
+import { articlePageMetadata } from "@/lib/article-page-meta";
 import { decodeRouteSegment } from "@/lib/content";
+import { fetchEnglishCourses, fetchEnglishLessons } from "@/lib/english-api";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug: rawSlug } = await params;
+  return articlePageMetadata(decodeRouteSegment(rawSlug), "english");
+}
+
+/** 课次条目 → 翻页条数据；只带渲染需要的字段。 */
+function toNavItem(item: {
+  slug: string;
+  title: string;
+  lesson_no: number;
+  lesson_end: number;
+  title_en: string;
+}): LessonNavItem {
+  return {
+    slug: item.slug,
+    title: item.title,
+    lesson_no: item.lesson_no,
+    lesson_end: item.lesson_end,
+    title_en: item.title_en,
+  };
+}
 
 export default async function Page({
   params,
@@ -17,6 +47,27 @@ export default async function Page({
     article = null;
   }
   if (!article || article.category !== "english") notFound();
+
+  // 课程笔记：取同册课次索引算出上一课/下一课，并解析教材名。
+  if (article.kind === "lesson") {
+    const book = article.meta?.book ?? "";
+    const [lessons, courses] = await Promise.all([
+      fetchEnglishLessons(book || undefined).catch(() => null),
+      fetchEnglishCourses().catch(() => null),
+    ]);
+    const items = lessons?.items ?? [];
+    const index = items.findIndex((item) => item.slug === article.slug);
+    const bookLabel =
+      courses?.books.find((entry) => entry.book === book)?.label || "课程笔记";
+    return (
+      <LessonDetail
+        article={article}
+        bookLabel={bookLabel}
+        prev={index > 0 ? toNavItem(items[index - 1]) : null}
+        next={index >= 0 && index < items.length - 1 ? toNavItem(items[index + 1]) : null}
+      />
+    );
+  }
 
   return <ArticleDetail article={article} />;
 }

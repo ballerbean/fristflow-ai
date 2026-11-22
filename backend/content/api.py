@@ -138,6 +138,15 @@ def article_dict(article: Article) -> dict:
             "description",
         ),
         Article.Kind.FEATURE: ("entry_url", "status", "tech", "description"),
+        # 课程笔记：课次定位与语法标签，详情页据此渲染课次头与上一课/下一课。
+        Article.Kind.LESSON: (
+            "book",
+            "unit_no",
+            "lesson_no",
+            "lesson_end",
+            "title_en",
+            "grammar_focus",
+        ),
     }.get(article.kind)
     if public_meta_keys:
         raw_meta = article.meta or {}
