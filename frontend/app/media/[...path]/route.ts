@@ -14,6 +14,12 @@ const API_BASE = process.env.DJANGO_API_BASE_URL ?? "http://localhost:8000";
 
 export const dynamic = "force-dynamic";
 
+/** 撤稿必须即时生效：图片与 404 都不进浏览器/CDN 缓存。 */
+const NO_STORE_HEADERS = {
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+};
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
@@ -21,19 +27,22 @@ export async function GET(
   const { path } = await params;
 
   if (path.some((segment) => segment === ".." || segment.includes("\\"))) {
-    return new Response("Not found", { status: 404 });
+    return new Response("Not found", { status: 404, headers: NO_STORE_HEADERS });
   }
 
   const upstream = await fetch(`${API_BASE}/media/${path.join("/")}`, { cache: "no-store" });
   if (!upstream.ok || !upstream.body) {
-    return new Response("Not found", { status: upstream.status === 200 ? 404 : upstream.status });
+    return new Response("Not found", {
+      status: upstream.status === 200 ? 404 : upstream.status,
+      headers: NO_STORE_HEADERS,
+    });
   }
 
   return new Response(upstream.body, {
     status: 200,
     headers: {
+      ...NO_STORE_HEADERS,
       "content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
-      "cache-control": "public, max-age=3600",
     },
   });
 }
