@@ -31,7 +31,11 @@ def serve_published_media(request, path: str):
         raise Http404("文件不存在。")
     if not resolved.is_file():
         raise Http404("文件不存在。")
-    return FileResponse(resolved.open("rb"), content_type=image.content_type)
+    response = FileResponse(resolved.open("rb"), content_type=image.content_type)
+    # 撤稿/归档须即时失效：直连 :8000 也不让浏览器沿用旧图。
+    response["Cache-Control"] = "no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 IMAGE_STORE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024

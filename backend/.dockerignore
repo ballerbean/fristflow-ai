@@ -1,0 +1,27 @@
+# 进入镜像的只应是运行所需源码；依赖/缓存/密钥/测试产物一律挡在构建上下文外
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# 密钥严禁进入镜像（compose 用 ${VAR} 注入，不靠 COPY）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 构建时由 collectstatic 重新生成；测试媒体与本地数据不入镜像
+staticfiles/
+test-media/
+media/
+
+# 文档与编辑器
+*.md
+.vscode/
+.idea/
