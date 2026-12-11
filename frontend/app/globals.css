@@ -9,6 +9,11 @@
   --color-tertiary: #EB5939;     /* DESIGN.md colors.tertiary，与 --color-accent 同值 */
   --color-accent: #EB5939;
   --color-accent-text: #B23A1E;   /* 小字专用：白底 5.97:1，达 AA */
+  /* 语义状态色（DESIGN.md colors 表已定义，此前未落成变量）：
+     danger 与 accent-text 同值但语义不同——错误与严重度文案专用；
+     success 用于「达标 / 一致性检查通过」，白底 6.14:1 达 AA。 */
+  --color-state-danger: #B23A1E;
+  --color-state-success: #3E6B4F;
   --color-canvas: #FFFFFF;
   --color-surface-solid: #FFFFFF;
   --color-ink-block: #0D0D0D;
