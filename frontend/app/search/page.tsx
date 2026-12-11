@@ -1,18 +1,31 @@
+import type { Metadata } from "next";
 import { apiGet, type Article, type Paginated } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
 import EmptyState from "@/components/EmptyState";
+import Pagination from "@/components/Pagination";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "搜索",
+  description: "在当前公开内容中查找文章标题、摘要、正文与标签。",
+  path: "/search",
+  noindex: true,
+});
 
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q = "" } = await searchParams;
+  const { q = "", page = "1" } = await searchParams;
   const keyword = q.trim();
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
   let data: Paginated<Article> | null = null;
   if (keyword) {
     try {
-      data = await apiGet<Paginated<Article>>(`/search?q=${encodeURIComponent(keyword)}`);
+      data = await apiGet<Paginated<Article>>(
+        `/search?q=${encodeURIComponent(keyword)}&page=${pageNum}&page_size=10`,
+      );
     } catch {
       data = null;
     }
@@ -24,7 +37,7 @@ export default async function SearchPage({
         <header className="page-header">
           <p className="eyebrow">SEARCH / ARCHIVE</p>
           <h1 className="page-title">搜索</h1>
-          <p className="page-description">在当前公开内容中查找文章标题、摘要与正文。</p>
+          <p className="page-description">在当前公开内容中查找文章标题、摘要、正文与标签。</p>
         </header>
 
         <form className="search-form" method="GET" action="/search">
@@ -41,17 +54,39 @@ export default async function SearchPage({
           </div>
         </form>
 
-        {keyword && data && data.total > 0 && (
+        {keyword && data && data.total > 0 && data.items.length > 0 && (
           <>
             <p className="search-status">
               找到 <strong>{data.total}</strong> 条与「{keyword}」相关的结果
+              {data.items.length > 0 && (
+                <>
+                  （第 {(data.page - 1) * data.page_size + 1}–
+                  {(data.page - 1) * data.page_size + data.items.length} 条）
+                </>
+              )}
             </p>
             <div className="article-list">
               {data.items.map((article) => (
                 <ArticleRow article={article} key={article.id} />
               ))}
             </div>
+            <Pagination
+              basePath="/search"
+              page={data.page}
+              pageSize={data.page_size}
+              query={{ q: keyword }}
+              total={data.total}
+            />
           </>
+        )}
+
+        {keyword && data && data.total > 0 && data.items.length === 0 && (
+          <EmptyState
+            actionHref={`/search?q=${encodeURIComponent(keyword)}`}
+            actionLabel="回到第一页"
+            description="页码超出了结果范围，回到第一页继续浏览。"
+            title="这一页没有结果"
+          />
         )}
 
         {keyword && data && data.total === 0 && (
