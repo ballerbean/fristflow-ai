@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { fetchArticles } from "@/lib/api";
 import EmptyState from "@/components/EmptyState";
+import { pageMetadata } from "@/lib/metadata";
 import FeatureCard from "./feature-card";
 import ProjectHeader from "../project-header";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "项目功能",
   description: "已上线与建设中的功能入口、技术栈一览。",
-};
+  path: "/project/features",
+});
 
 export default async function Page() {
   const data = await fetchArticles({
@@ -18,6 +20,7 @@ export default async function Page() {
   }).catch(() => null);
   const features = data?.items ?? [];
   const total = data?.total ?? features.length;
+  const isError = data === null;
 
   return (
     <div className="page">
@@ -37,11 +40,18 @@ export default async function Page() {
               className="category-archive__count u-meta u-enter-item"
               style={{ "--i": 1 } as CSSProperties}
             >
-              {total} 个
+              {isError ? "—" : `${total} 个`}
             </span>
           </div>
 
-          {features.length > 0 ? (
+          {isError ? (
+            <EmptyState
+              actionHref="/project/features"
+              actionLabel="重试"
+              description="请检查服务是否启动，或稍后重试。"
+              title="内容暂时无法读取"
+            />
+          ) : features.length > 0 ? (
             <div className="feature-grid">
               {features.map((feature, index) => (
                 /**
