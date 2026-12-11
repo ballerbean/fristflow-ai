@@ -10,9 +10,11 @@ interface Props {
    * 传 null → 不加动效（文章详情的相关阅读不参与揭示）。
    */
   revealIndex?: number | null;
+  /** 在单分类归档页中隐藏重复的分类标签。 */
+  hideCategory?: boolean;
 }
 
-export default function ArticleRow({ article, revealIndex }: Props) {
+export default function ArticleRow({ article, revealIndex, hideCategory = false }: Props) {
   const category = CATEGORY_META[article.category];
   // 动效挂在链接层而非 .article-row 根：根元素承担 hover 位移，动画的 fill-mode
   // 会覆盖同一元素上的 hover transform（M02 的 2px 抬升会失效）。
@@ -30,7 +32,9 @@ export default function ArticleRow({ article, revealIndex }: Props) {
       >
         <div className="article-row__content">
           <div className="article-row__meta">
-            <span className="article-row__category u-label-cjk">{category.label}</span>
+            {!hideCategory && (
+              <span className="article-row__category u-label-cjk">{category.label}</span>
+            )}
             <span>{article.reading_minutes} 分钟阅读</span>
           </div>
           <h2 className="article-row__title">{article.title}</h2>
@@ -41,7 +45,7 @@ export default function ArticleRow({ article, revealIndex }: Props) {
             {formatDate(article.published_at)}
           </time>
           <span className="article-row__arrow" aria-hidden="true">
-            ↗
+            →
           </span>
         </div>
       </Link>

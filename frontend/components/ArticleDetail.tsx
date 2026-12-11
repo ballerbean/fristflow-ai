@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Article } from "@/lib/api";
 import { CATEGORY_META, extractHeadings, formatDate } from "@/lib/content";
+import ArticleReadingChrome from "@/components/ArticleReadingChrome";
 import ArticleRow from "@/components/ArticleRow";
 import Prose from "@/components/Prose";
 import TagPill from "@/components/TagPill";
@@ -12,31 +13,69 @@ export default function ArticleDetail({ article }: { article: Article }) {
   const related = article.related ?? [];
 
   return (
-    <div className="article-detail">
+    <div className="article-detail" id="article-top">
+      <ArticleReadingChrome headings={headings} />
       <div className="container article-detail__inner">
         <div className="article-detail__main">
-          <Link className="back-link" href={`/${article.category}`}>
-            <span aria-hidden="true">←</span> 返回{category.label}
-          </Link>
+          <nav aria-label="面包屑导航" className="article-breadcrumb">
+            <Link className="article-breadcrumb__link" href="/">
+              首页
+            </Link>
+            <span aria-hidden="true" className="article-breadcrumb__sep">
+              /
+            </span>
+            <Link className="article-breadcrumb__link" href={`/${article.category}`}>
+              {category.label}
+            </Link>
+            <span aria-hidden="true" className="article-breadcrumb__sep">
+              /
+            </span>
+            <span aria-current="page" className="article-breadcrumb__current">
+              正文
+            </span>
+          </nav>
 
           <header className="article-detail__header">
-            <p className="eyebrow">{category.label}</p>
+            <p className="article-detail__latin u-label-latin">{category.latin}</p>
             <h1
               className="article-detail__title u-enter-item"
               style={{ "--i": 0 } as CSSProperties}
             >
               {article.title}
             </h1>
-            <div
-              className="article-detail__meta u-enter-item"
+
+            <dl
+              className="article-meta-bar u-enter-item"
               style={{ "--i": 1 } as CSSProperties}
             >
-              <time dateTime={article.published_at ?? undefined}>
-                {formatDate(article.published_at)}
-              </time>
-              <span aria-hidden="true">·</span>
-              <span>约 {article.reading_minutes} 分钟阅读</span>
-            </div>
+              <div className="article-meta-bar__item">
+                <dt className="article-meta-bar__label">发布</dt>
+                <dd className="article-meta-bar__value">
+                  <time dateTime={article.published_at ?? undefined}>
+                    {formatDate(article.published_at)}
+                  </time>
+                </dd>
+              </div>
+              <div className="article-meta-bar__item">
+                <dt className="article-meta-bar__label">阅读</dt>
+                <dd className="article-meta-bar__value">约 {article.reading_minutes} 分钟</dd>
+              </div>
+              {headings.length > 0 && (
+                <div className="article-meta-bar__item">
+                  <dt className="article-meta-bar__label">结构</dt>
+                  <dd className="article-meta-bar__value">{headings.length} 节</dd>
+                </div>
+              )}
+            </dl>
+
+            {article.summary && (
+              <p
+                className="article-detail__lead u-enter-item"
+                style={{ "--i": 2 } as CSSProperties}
+              >
+                {article.summary}
+              </p>
+            )}
           </header>
 
           {headings.length > 0 && (
@@ -60,10 +99,7 @@ export default function ArticleDetail({ article }: { article: Article }) {
             </details>
           )}
 
-          {/* 正文整块淡入上移，作为页头之后的第三拍（--i: 2）。
-              这里不用卡面写的 .u-reveal：正文是数千 px 的长块，滚动时间轴的行程是
-              「视口高 + 块高」，加载时只走到 30–60% 进度，正文会呈半透明、要滚 800px 以上才实。
-              正文顶部本就在首屏内，属「入场」而非「滚动揭示」，故改用同位移/同时长的时间轴入场。 */}
+          {/* 正文整块淡入上移，不套 .u-reveal 滚动时间轴避免长文首屏半透明。 */}
           <div
             className="article-detail__body u-enter-item"
             style={{ "--i": 2 } as CSSProperties}
@@ -74,17 +110,22 @@ export default function ArticleDetail({ article }: { article: Article }) {
           {article.tags.length > 0 && (
             <div className="article-detail__tags">
               <span className="article-detail__tags-label">标签</span>
-              {article.tags.map((tag) => (
-                <TagPill key={tag.slug} name={tag.name} slug={tag.slug} />
-              ))}
+              <div className="article-detail__tags-list">
+                {article.tags.map((tag) => (
+                  <TagPill key={tag.slug} name={tag.name} slug={tag.slug} />
+                ))}
+              </div>
             </div>
           )}
 
           {related.length > 0 && (
             <section className="article-detail__related" aria-labelledby="article-related-title">
-              <h2 className="article-detail__related-title" id="article-related-title">
-                相关文章
-              </h2>
+              <div className="article-detail__related-head">
+                <p className="article-detail__related-latin u-label-latin">RELATED READING</p>
+                <h2 className="article-detail__related-title" id="article-related-title">
+                  相关文章
+                </h2>
+              </div>
               <div className="article-detail__related-list">
                 {related.map((item) => (
                   <ArticleRow article={item} key={item.slug} revealIndex={null} />
@@ -111,6 +152,9 @@ export default function ArticleDetail({ article }: { article: Article }) {
                 </li>
               ))}
             </ol>
+            <a className="article-toc-rail__top" href="#article-top">
+              ↑ 回到顶部
+            </a>
           </nav>
         )}
       </div>
