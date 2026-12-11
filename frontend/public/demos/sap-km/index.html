@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云岚精密 · SAP 项目知识库（演示）</title>
+<style>
+:root{
+  --bg:#FAFAF8; --surface:#FFFFFF; --ink:#16181C; --ink2:#5A6068; --ink3:#8A9099;
+  --line:#E4E4DF; --line-soft:#EFEFEA; --accent:#1F5D50; --accent-soft:#ECF2EF;
+  --warn:#9A6A15; --warn-soft:#FBF6EA; --danger:#8C3A2E; --danger-soft:#FAF0EE;
+  --radius:6px;
+  --fi:#2B4C6F; --co:#2F5D45; --mm:#7A5230; --pp:#4A4568; --sd:#8A4438;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","Source Han Sans SC","Noto Sans SC",sans-serif;
+  font-size:15px; line-height:1.7; -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--accent)}
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em}
+h1{font-size:23px;line-height:1.35}
+h2{font-size:16px}
+h3{font-size:14px;color:var(--ink2)}
+p{margin:0 0 10px}
+ul{margin:0;padding-left:18px}
+code,.mono{font-family:var(--mono);font-size:.92em;font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;background:var(--surface);
+  border-right:1px solid var(--line);padding:18px 14px 24px;display:flex;flex-direction:column}
+.brand{display:block;padding:2px 8px 18px}
+.brand b{display:block;font-size:15px;letter-spacing:.02em}
+.brand span{display:block;font-size:11.5px;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase}
+.nav-label{font-size:11px;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;padding:16px 8px 6px}
+.nav a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;font-size:13.5px;color:#33383F;position:relative}
+.nav a:hover{background:#F4F4F0;color:var(--ink)}
+.nav a[aria-current="page"]{background:#F1F1EC;color:var(--ink);font-weight:600}
+.nav a[aria-current="page"]::before{content:"";position:absolute;left:-14px;top:6px;bottom:6px;width:2px;background:var(--accent)}
+.nav .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.nav .count{margin-left:auto;font-size:11.5px;color:var(--ink3);font-family:var(--mono)}
+.side-foot{margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--ink3);line-height:1.6}
+.main{min-width:0;display:flex;flex-direction:column}
+
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;height:56px;padding:0 28px;
+  background:rgba(250,250,248,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.projsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.projsel b{color:var(--ink);font-weight:600}
+.search-wrap{position:relative;flex:1;max-width:520px}
+.search-wrap input{width:100%;height:34px;border:1px solid var(--line);background:#fff;border-radius:4px;
+  padding:0 62px 0 12px;font-size:13px;color:var(--ink);font-family:inherit}
+.search-wrap input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,93,80,.08)}
+.search-wrap kbd{position:absolute;right:8px;top:7px;font-family:var(--mono);font-size:10.5px;color:var(--ink3);
+  border:1px solid var(--line);border-radius:3px;padding:1px 4px;background:#FBFBF9}
+.suggest{position:absolute;top:40px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:6px;
+  box-shadow:0 12px 28px rgba(20,24,28,.09);overflow:hidden;display:none;z-index:50}
+.suggest.open{display:block}
+.suggest a{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-bottom:1px solid var(--line-soft);font-size:13px}
+.suggest a:last-child{border-bottom:0}
+.suggest a:hover,.suggest a.sel{background:#F6F6F2}
+.suggest .t{font-size:11px;color:var(--ink3);min-width:44px;letter-spacing:.04em}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;font-family:inherit;font-size:12.5px;color:var(--ink2);
+  padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.switch{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.switch input{accent-color:var(--accent)}
+.content{padding:26px 32px 80px;max-width:1180px;width:100%}
+
+/* ---------- generic ---------- */
+.kicker{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+.crumb{font-size:12.5px;color:var(--ink3);margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap}
+.crumb a:hover{color:var(--accent);text-decoration:underline}
+.section{margin-top:40px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px}
+.section-head h2{font-size:15px}
+.section-head .hint{font-size:12px;color:var(--ink3)}
+.muted{color:var(--ink2)}
+.small{font-size:12.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.card.flat{border-color:var(--line-soft)}
+.grid{display:grid;gap:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:3px;
+  border:1px solid;line-height:1.6;white-space:nowrap}
+.b-approved{color:var(--accent);border-color:#BED3CB;background:var(--accent-soft)}
+.b-review{color:var(--warn);border-color:#E3D2AC;background:var(--warn-soft)}
+.b-draft{color:#6B6B63;border-color:#DCDCD4;background:#F6F6F2}
+.b-obsolete{color:var(--ink3);border-color:var(--line);text-decoration:line-through}
+.b-soon{color:var(--warn);border-color:#E3D2AC;border-style:dashed;background:transparent}
+.b-conf{color:var(--danger);border-color:#E4C7C0;background:var(--danger-soft)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2);
+  border:1px solid var(--line);border-radius:3px;padding:1px 6px;background:#fff}
+.chip .dot{width:6px;height:6px;border-radius:50%}
+.tag-mod{font-family:var(--mono);font-size:11px;letter-spacing:.03em}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);
+  background:#fff;border-radius:4px;font-size:12.5px;color:var(--ink2);cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#CFCFC6;color:var(--ink)}
+.btn-primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn-primary:hover{background:#000;color:#fff}
+.notice{border-left:2px solid var(--warn);background:var(--warn-soft);padding:9px 12px;font-size:13px;border-radius:0 4px 4px 0}
+.notice.tip{border-color:var(--accent);background:var(--accent-soft)}
+.notice.err{border-color:var(--danger);background:var(--danger-soft)}
+.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--ink3);font-size:13px;background:#FCFCFA}
+
+/* ---------- home ---------- */
+.hero{display:flex;gap:32px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);padding-bottom:24px}
+.hero-main{flex:1;min-width:320px}
+.hero h1{margin-bottom:10px}
+.hero-sub{color:var(--ink2);font-size:13.5px;margin-bottom:14px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:6px}
+.stats{display:flex;gap:28px}
+.stats .num{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats .lbl{font-size:11.5px;color:var(--ink3);letter-spacing:.04em}
+.two-col{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:24px;margin-top:32px}
+.flow-card{display:flex;flex-direction:column;gap:10px}
+.flow-list{display:grid;gap:10px}
+.flow-item{display:block;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;
+  transition:border-color .12s ease, transform .12s ease}
+.flow-item:hover{border-color:#C9C9C0;transform:translateY(-1px);color:inherit}
+.flow-item .t{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flow-item .d{color:var(--ink2);font-size:12.5px;margin-top:4px;line-height:1.6}
+.flow-item .m{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.mod-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px}
+.mod-card{background:#fff;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;transition:border-color .12s ease, transform .12s ease}
+.mod-card:hover{transform:translateY(-1px);border-color:#C9C9C0;border-left-color:currentColor;color:inherit}
+.mod-card .n{display:flex;align-items:baseline;gap:7px}
+.mod-card .n b{font-size:14.5px}
+.mod-card .n span{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.mod-card .c{font-size:12px;color:var(--ink2);margin-top:6px}
+.mod-card .c i{font-style:normal;font-family:var(--mono);color:var(--ink)}
+.dept-row{display:flex;flex-wrap:wrap;gap:8px}
+.dept-link{border:1px solid var(--line);background:#fff;border-radius:4px;padding:5px 10px;font-size:12.5px;color:var(--ink2)}
+.dept-link:hover{border-color:var(--accent);color:var(--accent)}
+.upd{display:grid;gap:0;border-top:1px solid var(--line-soft)}
+.upd a{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+.upd a:hover{color:var(--accent)}
+.upd .id{font-family:var(--mono);font-size:11px;color:var(--ink3);min-width:74px}
+.upd .when{margin-left:auto;font-size:11.5px;color:var(--ink3);white-space:nowrap}
+
+/* ---------- lists / tables ---------- */
+.rows{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#fff}
+.row{display:flex;align-items:center;gap:14px;padding:11px 16px;border-bottom:1px solid var(--line-soft);font-size:13.5px}
+.row:last-child{border-bottom:0}
+.row:hover{background:#F7F7F3;color:inherit}
+.row-main{min-width:0;flex:1}
+.row-title{font-weight:500;display:block}
+.row-sub{display:block;font-size:12px;color:var(--ink3);margin-top:2px;font-family:var(--mono)}
+.row-meta{display:flex;gap:8px;align-items:center;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);
+  font-weight:500;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tr:hover td{background:#F7F7F3}
+.table-wrap{border:1px solid var(--line);border-radius:var(--radius);overflow:auto;background:#fff}
+table td.nowrap,table th{white-space:nowrap}
+table td.id{font-family:var(--mono);font-size:11.5px;white-space:nowrap;color:var(--ink2)}
+.modlist{font-family:var(--mono);font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.filters select,.filters input{height:30px;border:1px solid var(--line);border-radius:4px;background:#fff;
+  font-family:inherit;font-size:12.5px;color:var(--ink);padding:0 8px}
+.filters input{padding:0 10px}
+.filters .sp{margin-left:auto}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs a{padding:8px 12px;font-size:13px;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current="page"]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+
+/* ---------- detail ---------- */
+.detail-head{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+.detail-head h1{font-size:22px;margin-bottom:10px}
+.detail-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:36px;align-items:start}
+.deflist{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 16px;font-size:13.5px}
+.deflist dt{color:var(--ink3);font-size:12.5px;padding-top:1px}
+.deflist dd{margin:0}
+.rail{position:sticky;top:76px;font-size:12.5px}
+.rail .blk{padding:14px 0;border-top:1px solid var(--line-soft)}
+.rail .blk:first-child{border-top:0;padding-top:0}
+.rail h4{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;font-weight:500}
+.rail ul{list-style:none;padding:0;display:grid;gap:6px}
+.rail li{font-size:12.5px;color:var(--ink2)}
+.chain{display:flex;flex-wrap:wrap;gap:8px;border:1px solid var(--line);border-radius:var(--radius);
+  background:#fff;padding:12px;margin:6px 0 20px}
+.chain-step{flex:1 1 152px;max-width:210px;border:1px solid var(--line-soft);border-left:3px solid var(--line);
+  border-radius:4px;padding:8px 10px;background:#FCFCFA;display:block}
+.chain-step:hover{border-color:#CFCFC6;color:inherit;background:#F8F8F4}
+.cs-top{display:flex;gap:6px;align-items:baseline}
+.cs-no{font-family:var(--mono);font-size:10.5px;color:var(--ink3);flex:none}
+.cs-act{font-size:12.5px;line-height:1.5;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.cs-meta{margin-top:5px;font-size:10.5px;color:var(--ink3);font-family:var(--mono);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table td.dept{min-width:104px;white-space:nowrap}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.step{position:relative;padding:0 0 22px 44px;border-left:1px solid var(--line-soft);margin-left:12px}
+.step:last-child{border-left-color:transparent;padding-bottom:4px}
+.step-no{position:absolute;left:-13px;top:-1px;width:26px;height:26px;border-radius:50%;background:#fff;
+  border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-family:var(--mono);color:var(--ink2)}
+.step:first-child .step-no{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.step-text{font-size:14px;padding-top:2px}
+.shot{margin-top:10px;border:1px dashed #D8D8D0;border-radius:4px;background:#FCFCFA;height:132px;
+  display:grid;place-items:center;color:var(--ink3);font-size:11.5px;text-align:center;padding:10px}
+.shot b{display:block;font-weight:500;color:#A6A69C;font-family:var(--mono);font-size:11px;margin-top:3px}
+.field-table td:first-child{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.advisor-block{border:1px solid #DDE6E2;background:#F7FAF8;border-radius:var(--radius);padding:16px 18px}
+.advisor-block h3{color:var(--accent);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
+.kv{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px 12px;font-size:12.5px}
+.kv dt{color:var(--ink3)}
+.kv dd{margin:0;font-family:var(--mono);font-size:12px;color:#2A4A42}
+
+/* ---------- misc ---------- */
+.rolebar{background:#F2F5F4;border-bottom:1px solid var(--line);padding:7px 32px;font-size:12px;color:var(--ink2)}
+.rolebar b{color:var(--ink)}
+.footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink3);
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.gls-group{margin-bottom:26px}
+.gls-list{border-top:1px solid var(--line-soft)}
+.chip[data-glsmod]{cursor:pointer}
+.chip[data-glsmod].on{background:var(--accent-soft);border-color:#BED3CB;color:var(--accent)}
+.gls-letter{font-family:var(--mono);font-size:12px;color:var(--ink3);border-bottom:1px solid var(--line);
+  padding-bottom:4px;margin-bottom:8px;letter-spacing:.1em}
+.gls-item{padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.gls-term{font-weight:600;font-size:13.5px}
+.gls-en{font-family:var(--mono);font-size:11.5px;color:var(--ink3);margin-left:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;border:1px solid var(--line);z-index:99}
+
+@media (max-width:1000px){
+  .detail-grid{grid-template-columns:1fr}
+  .rail{position:static}
+  .two-col{grid-template-columns:1fr}
+}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);flex-direction:row;
+    flex-wrap:wrap;align-items:center;gap:4px}
+  .brand{padding:0 10px 0 0}
+  .nav{display:flex;flex-wrap:wrap;gap:2px}
+  .nav-label{display:none}
+  .side-foot{display:none}
+  .content{padding:20px 16px 60px}
+  .topbar{padding:0 16px;flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}
+  .search-wrap{order:3;flex-basis:100%;max-width:none}
+  .lane{grid-template-columns:78px minmax(0,1fr)}
+  .lane-track{grid-template-columns:none!important}
+  .lane-block{grid-column:auto!important}
+}
+
+@media print{
+  .sidebar,.topbar,.rolebar,.filters,.tabs,.rail,.btn,.footer .actions{display:none!important}
+  .shell{display:block}
+  .content{max-width:none;padding:0}
+  a{color:#000;text-decoration:none}
+  .step,.card,.advisor-block,.table-wrap{break-inside:avoid}
+  thead{display:table-header-group}
+  @page{margin:16mm}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">跳到主要内容</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#/"><b>SKP</b><span>SAP 知识平台</span></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div>演示原型 v0.1</div>
+      <div>内容源：内嵌合成数据</div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="projsel"><b id="projname">云岚工厂</b><span>▾</span></div>
+      <div class="search-wrap">
+        <input id="q" type="search" autocomplete="off" placeholder="搜索流程、事务代码、报错、文档编号…">
+        <kbd>Ctrl K</kbd>
+        <div class="suggest" id="suggest"></div>
+      </div>
+      <div class="seg" id="roleseg">
+        <button data-role="advisor" aria-pressed="true">顾问视图</button>
+        <button data-role="user" aria-pressed="false">用户视图</button>
+      </div>
+      <label class="switch"><input type="checkbox" id="draftbox">显示未定稿</label>
+    </header>
+    <div class="rolebar" id="rolebar" hidden></div>
+    <main class="content" id="app" tabindex="-1"></main>
+  </div>
+</div>
+
+<script>
+window.KB_DATA = {"project":{"id":"PRJ-DEMO-01","name":"云岚精密 SAP S/4HANA 项目（演示）","short":"云岚工厂","client":"云岚精密部件（虚构客户）","industry":"汽车零部件制造","industry_tags":["汽车零部件","精密冲压","注塑件","主机厂配套"],"scope":"公司代码 9001 / 9002 · 工厂 9001 / 9002 · 模块 FI / CO / MM / PP / SD","system":"目标系统 SAP S/4HANA；外围 WMS、BPM（审批）、开票平台；现状系统 Legacy ERP","phase":"蓝图定稿 → 集成测试 / UAT → 切换上线","background":"云岚精密是一家虚构的汽车零部件制造企业，两套公司代码对应两个法人实体，共用一个物理厂区、多库位仓储与部分产线资源；客户为主机厂与一级供应商，业务呈现「预测驱动 + 计划协议 + 寄售/量产件」并存的特征。本次由 Legacy ERP 切换至 SAP，重点是把分散在旧系统、WMS、Excel 与线下审批中的流程收敛到一套系统内，并把委外、寄售、线边仓等特殊业务纳入标准流程。","org":[{"cc":"9001","plant":"9001","desc":"云岚精密部件（示例）有限公司"},{"cc":"9002","plant":"9002","desc":"云岚精密科技（示例）有限公司"}],"key_points":["两公司代码 / 两工厂共用厂区，库存地点按物料形态与业务状态细分（原材料、待检、退货、寄售、委外、隔离、线边、成品）。","收货与发货依赖 WMS 接口：仓库在 WMS 作业，SAP 侧过账，单据打印分材料与成品两种口径。","寄售（客户侧三方仓）与委外（供应商侧）双向存在，月末都有结算动作。","审批走 BPM 回写，而非 SAP 内工作流：采购申请、采购订单、付款申请的关键审批在 BPM 完成。","标准成本年度发布 + 月度差异分摊，成本口径需要与旧系统历史口径对齐。"],"stats_note":"演示数据：全部内容为虚构，仅用于展示知识库的信息架构与交互，不对应任何真实企业。","code":"DEMO"},"modules":[{"code":"FI","name":"财务","en":"Financial Accounting","color":"#0c0a09","scope":"总账、应付（供应商发票与付款）、应收（客户开票与收款）、固定资产、税金、期间控制与报表","not_scope":"资金管理、合并报表（集团层面统一处理）","key_decisions":["发票校验容差按模板设定，差异需在月结前清理","付款走批量付款建议（F110）＋ BPM 审批，紧急付款单独流程","开票集中由开票平台批量处理，SAP 侧保留冲销与调账口径"],"stakeholders":"财务部 · 应付/应收会计 · 工厂财务控制","biz_range":"FICO-100 ~ FICO-530"},{"code":"CO","name":"成本控制","en":"Controlling","color":"#44403c","scope":"成本中心与费率、内部订单、标准成本估算与发布、工单成本归集与差异、利润中心","not_scope":"获利分析深度建模（仅标准报表口径）","key_decisions":["标准成本按年度发布，年中变更走变更流程","工单差异在月结统一计算与分摊，不在日常处理","线边仓与委外库的库存价值纳入工厂级成本核算"],"stakeholders":"财务部 · 成本会计 · 生产计划","biz_range":"FICO-120 ~ FICO-160"},{"code":"MM","name":"采购与库存","en":"Materials Management","color":"#78716c","scope":"物料/供应商主数据、采购申请与订单、收货、库存转移与盘点、委外与寄售、退货、计划外出入库","not_scope":"质量检验判定（由质保在 WMS/纸质单据侧完成）、运输管理","key_decisions":["直接物料与间接物料分开走两条审批链（BPM 回写 PO）","收货以 WMS 为主、MIGO 为兜底，两条路径的移动类型必须一致","定点结果通过采购信息记录与货源清单落地，价格变更统一维护","盘点差异直接过账，差异原因在盘点报告中说明，不设二次审批"],"stakeholders":"计划物流部 · 采购部 · 仓库 · 财务（GR/IR）","biz_range":"MM TO BE-000 ~ MM TO BE-330"},{"code":"PP","name":"生产","en":"Production Planning","color":"#a8a29e","scope":"BOM、工艺路线、工作中心、MRP、生产订单（标准/样品/返工）、报工与入库、技术性完成","not_scope":"高级排产（APS）、车间设备数据采集","key_decisions":["以离散制造为主，开料与组装工序分别维护","生产订单按工单批次管理，报工与入库在同一班次内完成","样品、返工两类工单复用标准工单流程，仅创建环节不同","线边仓库存由生产侧持有，月末参与在制与差异计算"],"stakeholders":"生产部 · 计划物流部 · 工程部","biz_range":"PP TO BE-100 ~ PP TO BE-260"},{"code":"SD","name":"销售与分销","en":"Sales and Distribution","color":"#57534e","scope":"客户与物料主数据、价格、标准/寄售/样件/借贷项订单、发货、开票与退货","not_scope":"运输计划与运费结算（第三方 TMS）","key_decisions":["计划协议 + 发货计划作为主机厂客户的主要下单方式","寄售库存按月结算，消耗数据由客户回传","退货与索赔分开：退货走订单，索赔走贷项凭证"],"stakeholders":"销售部 · 计划物流部 · 财务（应收）","biz_range":"SD TO BE-100 ~ SD TO BE-290"}],"processes":[{"id":"PRC-E2E-01","biz_code":"E2E-P2P","title":"采购到付款 P2P","kind":"e2e","modules":["MM","FI"],"dept":["PUR","LOG","FIN","PROD"],"purpose":"从需求提出到供应商付款的端到端链路：申请、审批、定点、下单、收货、发票校验、付款与 GR/IR 清理。","trigger":"生产或非生产部门提出物料/服务需求","end_state":"发票已清账，GR/IR 余额归零","scope":"公司代码 9001 / 9002","steps":[{"no":1,"dept":"PUR","role":"需求提出人","action":"提出采购需求，创建采购申请","module":"MM","tcode":"ME51N","howto":"HTO-MM-001","output":"采购申请"},{"no":2,"dept":"PUR","role":"采购主管","action":"BPM 审批采购申请并回写 SAP","module":"MM","tcode":"ME54N / BPM","howto":null,"output":"已审批 PR"},{"no":3,"dept":"PUR","role":"采购员","action":"定点并维护采购信息记录、货源清单","module":"MM","tcode":"ME11 / ME01","howto":"HTO-MM-003","output":"定点价格"},{"no":4,"dept":"PUR","role":"采购员","action":"创建采购订单并完成 BPM 审批","module":"MM","tcode":"ME21N / ME29N","howto":null,"output":"已审批 PO"},{"no":5,"dept":"LOG","role":"仓库","action":"收货：WMS 作业回传或 MIGO 兜底过账","module":"MM","tcode":"MIGO / WMS","howto":"HTO-MM-002","output":"物料凭证 + 会计凭证"},{"no":6,"dept":"FIN","role":"应付会计","action":"发票校验：订单—收货—发票三单匹配","module":"FI","tcode":"MIRO","howto":"HTO-FI-001","output":"应付凭证"},{"no":7,"dept":"FIN","role":"应付会计","action":"付款建议与批量付款、清账","module":"FI","tcode":"F110","howto":"HTO-FI-002","output":"已清账发票"},{"no":8,"dept":"FIN","role":"财务控制","action":"GR/IR 差异清理与月结衔接","module":"FI","tcode":"MR11","howto":null,"output":"GR/IR 归零"}],"variants":["间接采购走独立审批链","委外采购需组件发料与后续收货","公司间采购不产生外部付款"],"docs":["DOC-DEMO-001","DOC-DEMO-004","DOC-DEMO-005","DOC-DEMO-007"],"owner":"林澈","last_verified":"2026-10-28","status":"approved","visibility":"B"},{"id":"PRC-E2E-02","biz_code":"E2E-O2C","title":"销售到收款 O2C","kind":"e2e","modules":["SD","FI"],"dept":["SALES","LOG","FIN","PROD"],"purpose":"从客户订单到回款的端到端链路：订单、可用性检查、发货、开票、收款与对账。","trigger":"客户下达订单或计划协议发布发货计划","end_state":"发票已收款并清账，收入确认完成","scope":"公司代码 9001 / 9002","steps":[{"no":1,"dept":"SALES","role":"销售","action":"创建销售订单并确认价格与交期","module":"SD","tcode":"VA01","howto":"HTO-SD-001","output":"销售订单"},{"no":2,"dept":"LOG","role":"计划","action":"可用性检查与交货计划","module":"SD","tcode":"MD04 / VL10B","howto":null,"output":"交货单"},{"no":3,"dept":"LOG","role":"仓库","action":"发货过账并回传 WMS","module":"SD","tcode":"VL02N","howto":null,"output":"物料凭证"},{"no":4,"dept":"FIN","role":"开票","action":"开票平台开票并回传发票号","module":"SD","tcode":"VF01 / Billing","howto":null,"output":"发票"},{"no":5,"dept":"FIN","role":"应收会计","action":"收款并清账","module":"FI","tcode":"F-28","howto":null,"output":"已清账发票"},{"no":6,"dept":"FIN","role":"财务控制","action":"收入与毛利核对","module":"CO","tcode":"FBL5N / KE24","howto":null,"output":"对账结果"}],"variants":["寄售结算单独走 PRC-SD-010","退货与索赔走 PRC-SD-020","样件订单价格为零"],"docs":["DOC-DEMO-002","DOC-DEMO-004","DOC-DEMO-012"],"owner":"周岚","last_verified":"2026-10-26","status":"approved","visibility":"B"},{"id":"PRC-E2E-03","biz_code":"E2E-P2D","title":"计划到生产 P2D","kind":"e2e","modules":["PP","MM"],"dept":["PROD","LOG","ENG"],"purpose":"从需求预测与 MRP 到生产订单执行、报工入库与工单差异结算。","trigger":"MRP 运行产生计划订单，或手工创建生产订单","end_state":"工单技术性完成，差异结算完成","scope":"工厂 9001 / 9002","steps":[{"no":1,"dept":"LOG","role":"计划员","action":"运行 MRP，计划订单转生产订单","module":"PP","tcode":"MD01N / MD04","howto":null,"output":"计划订单"},{"no":2,"dept":"PROD","role":"计划员","action":"生产订单创建与下达","module":"PP","tcode":"CO01 / CO02","howto":null,"output":"已下达工单"},{"no":3,"dept":"LOG","role":"仓库","action":"按工单组件发料","module":"MM","tcode":"MIGO","howto":null,"output":"领料凭证"},{"no":4,"dept":"PROD","role":"生产","action":"报工与成品入库","module":"PP","tcode":"CO11N","howto":"HTO-PP-001","output":"入库凭证"},{"no":5,"dept":"FIN","role":"成本会计","action":"工单差异结算","module":"CO","tcode":"KO88","howto":null,"output":"差异结果"}],"variants":["返工工单复用标准流程","样品工单不参与标准成本"],"docs":["DOC-DEMO-003","DOC-DEMO-004","DOC-DEMO-008"],"owner":"陈屿","last_verified":"2026-10-22","status":"approved","visibility":"B"},{"id":"PRC-E2E-04","biz_code":"E2E-R2R","title":"记录到报告 R2R","kind":"e2e","modules":["FI","CO"],"dept":["FIN"],"purpose":"日常凭证、月结对账、成本分摊、期间关闭与财务报表出具。","trigger":"日常业务发生或月度结账日历触发","end_state":"期间关闭，财务报表出具","scope":"公司代码 9001 / 9002","steps":[{"no":1,"dept":"FIN","role":"总账会计","action":"日常凭证过账与复核","module":"FI","tcode":"FB50","howto":null,"output":"会计凭证"},{"no":2,"dept":"FIN","role":"应付/应收会计","action":"往来对账与差异处理","module":"FI","tcode":"FBL1N / FBL5N","howto":null,"output":"对账表"},{"no":3,"dept":"FIN","role":"成本会计","action":"成本中心分摊与结算","module":"CO","tcode":"KSU5 / KO88","howto":null,"output":"分摊结果"},{"no":4,"dept":"FIN","role":"财务控制","action":"期间关闭与报表出具","module":"FI","tcode":"OB52 / F.01","howto":"HTO-FI-002","output":"财务报表"}],"variants":["年度结账增加资产盘点与结转步骤"],"docs":["DOC-DEMO-001","DOC-DEMO-011","DOC-DEMO-012"],"owner":"沈知远","last_verified":"2026-10-30","status":"approved","visibility":"B"},{"id":"PRC-MM-010","biz_code":"MM TO BE-310","title":"库存盘点与调整","kind":"sub","modules":["MM","FI"],"dept":["LOG","FIN","QA"],"purpose":"盘点计划、盘点单、差异录入与过账，保证账实一致。","trigger":"月度/季度盘点计划或专项盘点要求","end_state":"差异已过账，盘点报告归档","scope":"工厂 9001 / 9002 全部库存地点","steps":[{"no":1,"dept":"LOG","role":"仓库","action":"创建盘点单并冻结相关库存","module":"MM","tcode":"MI31","howto":"HTO-MM-004","output":"盘点单"},{"no":2,"dept":"LOG","role":"仓库","action":"实地盘点并录入结果","module":"MM","tcode":"MI04 / MI05","howto":null,"output":"盘点差异"},{"no":3,"dept":"LOG","role":"仓库","action":"差异过账","module":"MM","tcode":"MI07","howto":null,"output":"物料凭证"},{"no":4,"dept":"FIN","role":"财务","action":"差异分析与报告","module":"FI","tcode":"MB51","howto":null,"output":"差异报告"}],"variants":["循环盘点按 ABC 分类抽样"],"docs":["DOC-DEMO-006","DOC-DEMO-008","DOC-DEMO-009"],"owner":"顾念","last_verified":"2026-10-18","status":"approved","visibility":"B"},{"id":"PRC-MM-020","biz_code":"MM TO BE-230","title":"委外加工","kind":"sub","modules":["MM","FI"],"dept":["PUR","PROD","FIN"],"purpose":"委外订单、组件发料、委外收货与加工费结算。","trigger":"产能不足或工艺外协需求","end_state":"加工费发票校验完成，库存入账","scope":"工厂 9001 / 9002","steps":[{"no":1,"dept":"PUR","role":"采购","action":"创建委外订单与组件清单","module":"MM","tcode":"ME21N","howto":null,"output":"委外订单"},{"no":2,"dept":"LOG","role":"仓库","action":"组件发料至供应商","module":"MM","tcode":"MIGO","howto":null,"output":"领料凭证"},{"no":3,"dept":"LOG","role":"仓库","action":"委外收货并消耗组件","module":"MM","tcode":"MIGO","howto":"HTO-MM-002","output":"物料凭证"},{"no":4,"dept":"FIN","role":"应付会计","action":"加工费发票校验","module":"FI","tcode":"MIRO","howto":"HTO-FI-001","output":"应付凭证"}],"variants":["委外损耗按合同约定比例扣减"],"docs":["DOC-DEMO-001","DOC-DEMO-007"],"owner":"苏禾","last_verified":"2026-10-15","status":"approved","visibility":"B"},{"id":"PRC-SD-010","biz_code":"SD TO BE-240","title":"寄售结算","kind":"sub","modules":["SD","FI"],"dept":["SALES","FIN"],"purpose":"客户寄售库存补货、消耗回传、结算开票与收款。","trigger":"客户寄售消耗数据回传","end_state":"结算发票已开、收款清账","scope":"公司代码 9001 / 9002","steps":[{"no":1,"dept":"SALES","role":"销售","action":"寄售订单与补货","module":"SD","tcode":"VA01 / VL10B","howto":"HTO-SD-001","output":"寄售库存"},{"no":2,"dept":"SALES","role":"销售","action":"客户寄售消耗回传","module":"SD","tcode":"VBO1 / VBO2","howto":"HTO-SD-002","output":"消耗记录"},{"no":3,"dept":"FIN","role":"开票","action":"寄售结算开票","module":"SD","tcode":"VF01","howto":null,"output":"发票"},{"no":4,"dept":"FIN","role":"应收会计","action":"收款清账","module":"FI","tcode":"F-28","howto":null,"output":"已清账"}],"variants":["寄售转销售订单按客户要求触发"],"docs":["DOC-DEMO-002","DOC-DEMO-004"],"owner":"何川","last_verified":"2026-10-20","status":"approved","visibility":"A"},{"id":"PRC-PP-010","biz_code":"PP TO BE-180","title":"生产订单报工与入库","kind":"sub","modules":["PP"],"dept":["PROD","QA"],"purpose":"工序报工、质检判定、成品入库与工单关闭。","trigger":"生产工单下达并完成相应工序","end_state":"成品入库，工单关闭","scope":"工厂 9001 / 9002","steps":[{"no":1,"dept":"PROD","role":"生产","action":"按工序报工并记录工时","module":"PP","tcode":"CO11N","howto":"HTO-PP-001","output":"报工记录"},{"no":2,"dept":"QA","role":"质检","action":"质检结果录入与判定","module":"PP","tcode":"QM01","howto":null,"output":"检验批"},{"no":3,"dept":"PROD","role":"生产","action":"成品入库","module":"MM","tcode":"MIGO","howto":null,"output":"入库凭证"},{"no":4,"dept":"PROD","role":"计划","action":"工单技术性完成","module":"PP","tcode":"CO02","howto":null,"output":"已关闭工单"}],"variants":["返工工单需重新报工","样品工单入库到样品库位"],"docs":["DOC-DEMO-003","DOC-DEMO-009"],"owner":"唐宁","last_verified":"2026-10-12","status":"approved","visibility":"B"},{"id":"PRC-FI-010","biz_code":"FICO-500","title":"月结与期间控制","kind":"sub","modules":["FI","CO"],"dept":["FIN"],"purpose":"月度结账日历：期间检查、付款清账、成本分摊与报表出具。","trigger":"月度结账日历","end_state":"期间关闭，管理报表可出","scope":"公司代码 9001 / 9002","steps":[{"no":1,"dept":"FIN","role":"财务","action":"汇率与期间状态检查","module":"FI","tcode":"OB52","howto":null,"output":"期间状态"},{"no":2,"dept":"FIN","role":"应付会计","action":"付款建议与清账","module":"FI","tcode":"F110","howto":"HTO-FI-002","output":"已清账"},{"no":3,"dept":"FIN","role":"成本会计","action":"成本中心分摊与工单结算","module":"CO","tcode":"KSU5 / KO88","howto":null,"output":"结算结果"},{"no":4,"dept":"FIN","role":"财务控制","action":"报表出具与差异说明","module":"FI","tcode":"F.01","howto":null,"output":"月结报表"}],"variants":["年度结账增加资产盘点与结转"],"docs":["DOC-DEMO-010","DOC-DEMO-011","DOC-DEMO-012"],"owner":"沈知远","last_verified":"2026-10-31","status":"approved","visibility":"B"},{"id":"PRC-SD-020","biz_code":"SD TO BE-270","title":"退货与索赔","kind":"sub","modules":["SD","MM","FI"],"dept":["SALES","QA","FIN"],"purpose":"客户退货收货、质量判定、贷项凭证与退款。","trigger":"客户投诉或质量异常","end_state":"退货入库或报废，贷项凭证完成","scope":"公司代码 9001 / 9002","steps":[{"no":1,"dept":"SALES","role":"销售","action":"创建退货订单","module":"SD","tcode":"VA01","howto":null,"output":"退货单"},{"no":2,"dept":"LOG","role":"仓库","action":"退货收货","module":"MM","tcode":"MIGO","howto":"HTO-MM-002","output":"退货库存"},{"no":3,"dept":"QA","role":"质检","action":"质量判定与处置","module":"MM","tcode":"QM01","howto":null,"output":"检验结论"},{"no":4,"dept":"FIN","role":"应收会计","action":"贷项凭证与退款","module":"FI","tcode":"VF01 / F-28","howto":null,"output":"贷项凭证"}],"variants":["索赔不走退货，直接开贷项凭证"],"docs":["DOC-DEMO-002","DOC-DEMO-009"],"owner":"何川","last_verified":"2026-10-08","status":"approved","visibility":"B"}],"howtos":[{"id":"HTO-MM-001","doc_no":"PP-101.01","title":"创建采购申请","module":"MM","biz_code":"MM TO BE-140","audience":["用户","KeyUser","顾问"],"purpose":"为生产或非生产需求形成可审批、可跟踪的采购申请。","timing":"MRP 未覆盖或临时需求时","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["ME51N","ME54N","ME5A"],"steps":[{"text":"ME51N 进入，选择凭证类型 **NB（标准采购申请）**","note":"凭证类型决定后续能否转采购订单","shot":""},{"text":"填写抬头：采购组、需求日期，行项目填写物料号、数量、交货日期","note":"","shot":""},{"text":"检查「评估价格」「固定供应商」是否符合定点结果","note":"手工改价会导致后续 PO 价格与信息记录不一致","shot":""},{"text":"保存，记下申请编号，提交 BPM 审批","note":"","shot":""},{"text":"BPM 审批通过后回到 SAP，用 ME53N 确认释放状态","note":"未释放前不要提前下单","shot":""}],"fields":[{"field":"凭证类型","value":"NB","rule":"直接采购使用标准类型"},{"field":"采购组","value":"按品类划分","rule":"选错会改变审批人"},{"field":"需求日期","value":"按计划到货倒排","rule":"早于今天会触发 MRP 异常"}],"errors":[{"msg":"ME 083 采购未对工厂维护","cause":"物料主数据缺工厂视图","fix":"MM01 扩展工厂视图后重试"},{"msg":"BPM 回写超时","cause":"接口队列拥堵","fix":"稍后重试并联系接口值班"}],"result":"生成采购申请，进入定点与下单环节（MM TO BE-160/170）","result_links":["PRC-E2E-01"],"advisor":{"tables":["EBAN","EBKN"],"auth":"M_BANF_EKG / M_BANF_EKO","config":"凭证类型与释放策略 / BPM 回写映射","interfaces":[]},"docs":["DOC-DEMO-001","DOC-DEMO-005"],"roles":[],"owner":"林澈","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-MM-002","doc_no":"IM-102.01","title":"收货过账","module":"MM","biz_code":"MM TO BE-160","audience":["用户","KeyUser","顾问"],"purpose":"把到货物料计入库存并形成 GR/IR，作为后续发票校验的依据。","timing":"物料到达并完成 WMS 收货作业后","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["MIGO","MB51"],"steps":[{"text":"确认 WMS 已完成收货作业并回传","note":"WMS 未回传时 SAP 侧不要重复过账","shot":""},{"text":"MIGO 选择「收货」并输入采购订单号","note":"","shot":""},{"text":"核对数量、批次、库存地点","note":"数量差异走后续调整，不要改 PO","shot":""},{"text":"过账并记录物料凭证号","note":"","shot":""},{"text":"用 MB51 抽查物料凭证与会计凭证","note":"","shot":""}],"fields":[{"field":"移动类型","value":"101","rule":"委外收货使用 101 并消耗组件"},{"field":"库存地点","value":"按物料形态选择","rule":"选错会影响库龄与盘点"},{"field":"批次","value":"按到货批次","rule":"无批次管理物料可不填"}],"errors":[{"msg":"M7 021 库存不足","cause":"发料库存地点无可用库存","fix":"检查库存地点与批次状态"},{"msg":"WMS 回传重复","cause":"接口重试导致重复消息","fix":"按外部单号去重后再过账"}],"result":"库存增加，GR/IR 科目产生余额","result_links":["PRC-E2E-01","PRC-MM-020"],"advisor":{"tables":["MSEG","MKPF"],"auth":"M_MSEG_BWA / M_MSEG_WWA","config":"移动类型与库存地点映射","interfaces":[]},"docs":["DOC-DEMO-001","DOC-DEMO-006"],"roles":[],"owner":"顾念","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-MM-003","doc_no":"PP-104.01","title":"维护采购信息记录","module":"MM","biz_code":"MM TO BE-150","audience":["用户","KeyUser","顾问"],"purpose":"把定点结果固化为价格与货源，供采购订单自动带出。","timing":"定点完成或价格变更时","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["ME11","ME12","ME01"],"steps":[{"text":"ME11 新建信息记录，选择采购组织与供应商","note":"","shot":""},{"text":"维护物料、价格、计量单位与有效期","note":"有效期覆盖合同周期","shot":""},{"text":"保存后用 ME01 把供应商加入货源清单","note":"","shot":""},{"text":"通知采购员在 PO 中验证价格是否自动带出","note":"","shot":""}],"fields":[{"field":"价格","value":"按定点结果","rule":"变更需走价格审批"},{"field":"有效期","value":"覆盖合同周期","rule":"过期后 PO 会取不到价格"},{"field":"货源清单","value":"勾选固定货源","rule":"避免下单时选到非定点供应商"}],"errors":[{"msg":"ME 062 没有有效价格","cause":"信息记录过期或采购组织不符","fix":"补录或延长有效期"}],"result":"采购订单可自动带出定点价格与供应商","result_links":["PRC-E2E-01"],"advisor":{"tables":["EINA","EINE"],"auth":"M_EINK_FRG","config":"信息记录与货源清单配置","interfaces":[]},"docs":["DOC-DEMO-001","DOC-DEMO-005"],"roles":[],"owner":"苏禾","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-MM-004","doc_no":"IM-105.01","title":"库存盘点","module":"MM","biz_code":"MM TO BE-310","audience":["用户","KeyUser","顾问"],"purpose":"通过盘点单冻结、录入与差异过账保证账实一致。","timing":"月度/季度盘点或专项盘点时","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["MI31","MI04","MI05","MI07"],"steps":[{"text":"MI31 按库存地点与物料范围创建盘点单","note":"","shot":""},{"text":"打印盘点表，冻结相关库存","note":"冻结期间禁止出入库","shot":""},{"text":"实地盘点后用 MI04/MI05 录入结果","note":"","shot":""},{"text":"复核差异并经仓库主管确认","note":"","shot":""},{"text":"MI07 过账差异并归档盘点报告","note":"","shot":""}],"fields":[{"field":"盘点范围","value":"按库存地点","rule":"范围过大会影响收货"},{"field":"差异原因","value":"逐条说明","rule":"无说明的差异不放过账"},{"field":"过账日期","value":"盘点当日","rule":"跨期过账影响月结"}],"errors":[{"msg":"盘点单已存在","cause":"同一范围重复创建","fix":"沿用原盘点单或先关闭"},{"msg":"MI07 过账失败","cause":"期间已关闭","fix":"联系财务打开物料期间"}],"result":"账实一致，差异计入盘点损益","result_links":["PRC-MM-010"],"advisor":{"tables":["MSEG","IKPF","ISEG"],"auth":"M_MSEG_WMB","config":"盘点单类型与冻结策略","interfaces":[]},"docs":["DOC-DEMO-006","DOC-DEMO-008"],"roles":[],"owner":"顾念","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-SD-001","doc_no":"RE-201.01","title":"创建销售订单","module":"SD","biz_code":"SD TO BE-110","audience":["用户","KeyUser","顾问"],"purpose":"把客户需求转为可执行、可追踪的销售订单。","timing":"客户下单或计划协议发布发货计划时","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["VA01","VA03"],"steps":[{"text":"VA01 选择订单类型（标准/寄售/退货）","note":"订单类型决定后续发货与开票路径","shot":""},{"text":"输入客户、物料、数量与交期","note":"","shot":""},{"text":"确认价格、折扣与付款条件","note":"价格来自条件记录，手工改价需审批","shot":""},{"text":"保存并记录订单号","note":"","shot":""},{"text":"VA03 检查确认状态与可用性","note":"","shot":""}],"fields":[{"field":"订单类型","value":"按业务场景","rule":"寄售与退货不可混用"},{"field":"交期","value":"按产能与库存确认","rule":"承诺交期需与计划确认"},{"field":"付款条件","value":"按客户主数据","rule":"特殊账期需财务审批"}],"errors":[{"msg":"V1 001 客户未对销售范围维护","cause":"客户主数据缺销售视图","fix":"XD01 扩展后重试"},{"msg":"价格为空","cause":"条件记录缺失或过期","fix":"VK11 补录条件记录"}],"result":"生成销售订单，进入交货与开票环节","result_links":["PRC-E2E-02","PRC-SD-010"],"advisor":{"tables":["VBAK","VBAP"],"auth":"V_VBAK_AAT / V_VBAK_VKO","config":"订单类型与价格条件配置","interfaces":[]},"docs":["DOC-DEMO-002"],"roles":[],"owner":"周岚","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-SD-002","doc_no":"RE-202.01","title":"寄售结算","module":"SD","biz_code":"SD TO BE-250","audience":["用户","KeyUser","顾问"],"purpose":"根据客户回传的寄售消耗生成结算开票。","timing":"客户寄售消耗数据回传后","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["VBO1","VBO2","VF01"],"steps":[{"text":"核对客户回传的消耗清单与寄售库存","note":"","shot":""},{"text":"VBO2 录入寄售提取（消耗）","note":"数量与客户清单必须一致","shot":""},{"text":"生成结算发票并检查金额","note":"","shot":""},{"text":"推送开票平台并回写发票号","note":"","shot":""}],"fields":[{"field":"消耗数量","value":"与客户回传一致","rule":"差异需客户确认"},{"field":"结算期间","value":"按月","rule":"跨期结算影响收入确认"},{"field":"价格","value":"取寄售条件记录","rule":"价格变更需提前生效"}],"errors":[{"msg":"寄售库存不足","cause":"消耗数量大于库存","fix":"先补货或与客户核对"},{"msg":"开票失败","cause":"开票平台接口异常","fix":"重试并检查回写状态"}],"result":"寄售消耗转为应收发票","result_links":["PRC-SD-010"],"advisor":{"tables":["VBAK","VBAP","VBRK"],"auth":"V_VBAK_AAT","config":"寄售订单类型与结算条件","interfaces":[]},"docs":["DOC-DEMO-002","DOC-DEMO-004"],"roles":[],"owner":"何川","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"A"},{"id":"HTO-PP-001","doc_no":"PM-301.01","title":"生产订单报工与入库","module":"PP","biz_code":"PP TO BE-180","audience":["用户","KeyUser","顾问"],"purpose":"记录工序进度、工时与产出，并完成成品入库。","timing":"工单下达并完成相应工序后","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["CO11N","MIGO","CO02"],"steps":[{"text":"CO11N 选择工单与工序，录入产出与工时","note":"","shot":""},{"text":"检查组件消耗与倒冲物料","note":"倒冲失败会导致库存不符","shot":""},{"text":"质检判定通过后执行成品入库","note":"","shot":""},{"text":"工单全部完成后做技术性完成","note":"","shot":""}],"fields":[{"field":"产出数量","value":"按实际良品数","rule":"报废单独记录"},{"field":"工时","value":"按班组记录","rule":"影响工单成本"},{"field":"入库库存地点","value":"成品库","rule":"样品工单入样品库"}],"errors":[{"msg":"CO 1 001 工单未下达","cause":"工单状态异常","fix":"先下达再报工"},{"msg":"倒冲失败","cause":"线边库存不足","fix":"补料后重新报工"}],"result":"工单进度与成本归集完成，成品入库","result_links":["PRC-E2E-03","PRC-PP-010"],"advisor":{"tables":["AFKO","AFPO","AUFM"],"auth":"C_AFKO_AWK","config":"工单类型与倒冲策略","interfaces":[]},"docs":["DOC-DEMO-003"],"roles":[],"owner":"唐宁","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-FI-001","doc_no":"FR-401.01","title":"发票校验 MIRO","module":"FI","biz_code":"FICO-210","audience":["用户","KeyUser","顾问"],"purpose":"把供应商发票与订单、收货做三单匹配，形成应付并冲销 GR/IR。","timing":"收到供应商发票并完成收货后","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["MIRO","MIR6"],"steps":[{"text":"MIRO 输入采购订单与发票日期、金额","note":"","shot":""},{"text":"核对数量与金额容差","note":"超容差会被冻结","shot":""},{"text":"检查税额与付款条件","note":"","shot":""},{"text":"过账并记录发票凭证号","note":"","shot":""},{"text":"MIR6 跟踪未清与冻结发票","note":"","shot":""}],"fields":[{"field":"发票金额","value":"与订单一致","rule":"差异需采购确认"},{"field":"税额","value":"按发票","rule":"税额错误影响申报"},{"field":"付款条件","value":"按合同","rule":"变更需财务审批"}],"errors":[{"msg":"M8 080 容差超限","cause":"价格或数量差异过大","fix":"采购确认后调整或走冻结审批"},{"msg":"GR/IR 余额异常","cause":"收货与发票不匹配","fix":"用 MR11 清理并说明"}],"result":"应付形成，GR/IR 冲销","result_links":["PRC-E2E-01","PRC-MM-020"],"advisor":{"tables":["RSEG","RBKP"],"auth":"M_RECH_EKG","config":"容差组与税码配置","interfaces":[]},"docs":["DOC-DEMO-001","DOC-DEMO-007"],"roles":[],"owner":"沈知远","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"},{"id":"HTO-FI-002","doc_no":"FR-402.01","title":"付款建议与清账","module":"FI","biz_code":"FICO-220","audience":["用户","KeyUser","顾问"],"purpose":"按到期日生成付款建议，经审批后执行付款并清账。","timing":"付款日历到期或月结前","prerequisites":["相关主数据已维护","角色权限已分配","审批链路可访问"],"tcode":["F110","FBL1N"],"steps":[{"text":"F110 维护参数并运行付款建议","note":"","shot":""},{"text":"检查建议清单与银行账户","note":"异常供应商需单独处理","shot":""},{"text":"BPM 审批付款清单","note":"","shot":""},{"text":"执行付款并下载回执","note":"","shot":""},{"text":"FBL1N 核对清账结果","note":"","shot":""}],"fields":[{"field":"付款日期","value":"按到期日","rule":"提前付款需审批"},{"field":"银行账户","value":"按供应商主数据","rule":"账户变更需二次确认"},{"field":"付款方式","value":"按金额分档","rule":"大额走网银复核"}],"errors":[{"msg":"没有到期项目","cause":"付款条件或基准日设置问题","fix":"检查供应商主数据"},{"msg":"银行回执失败","cause":"账户信息错误","fix":"冻结该供应商并联系财务"}],"result":"付款完成，应付清账","result_links":["PRC-E2E-01","PRC-FI-010"],"advisor":{"tables":["REGUH","REGUP"],"auth":"F_REGU_BUK","config":"付款程序与银行账户配置","interfaces":[]},"docs":["DOC-DEMO-010","DOC-DEMO-011"],"roles":[],"owner":"沈知远","last_verified":"2026-10-20","verified_env":"S4HANA / client 100（演示）","status":"approved","visibility":"B"}],"documents":[{"id":"DOC-DEMO-001","title":"云岚工厂 MM 详细设计方案（示例）","type":"详细设计","modules":["MM"],"version":"V1.0","status":"approved","author":"林澈","date":"2026-06-25","confidentiality":"internal","visibility":"A","biz_code":"","location":"演示资料库 / 详细设计 / 云岚工厂 MM 详细设计方案（示例）","summary":"MM 全量流程、组织架构、主数据与角色权限。","refs":["PRC-E2E-01","PRC-MM-020"]},{"id":"DOC-DEMO-002","title":"云岚工厂 SD 详细设计方案（示例）","type":"详细设计","modules":["SD"],"version":"V2.0","status":"approved","author":"周岚","date":"2026-07-12","confidentiality":"internal","visibility":"A","biz_code":"","location":"演示资料库 / 详细设计 / 云岚工厂 SD 详细设计方案（示例）","summary":"客户与物料主数据、价格、寄售与退货方案。","refs":["PRC-E2E-02","PRC-SD-010","PRC-SD-020"]},{"id":"DOC-DEMO-003","title":"云岚工厂 PP 详细设计方案（示例）","type":"详细设计","modules":["PP"],"version":"V1.1","status":"approved","author":"陈屿","date":"2026-07-18","confidentiality":"internal","visibility":"A","biz_code":"","location":"演示资料库 / 详细设计 / 云岚工厂 PP 详细设计方案（示例）","summary":"BOM、工艺路线、工单类型与报工入库方案。","refs":["PRC-E2E-03","PRC-PP-010"]},{"id":"DOC-DEMO-004","title":"端到端流程清单（示例）","type":"流程清单","modules":["FI","CO","MM","PP","SD"],"version":"V1.0","status":"approved","author":"林澈","date":"2026-08-02","confidentiality":"internal","visibility":"B","biz_code":"","location":"演示资料库 / 流程清单 / 端到端流程清单（示例）","summary":"E2E 与子流程编号、责任部门与交付物。","refs":["PRC-E2E-01","PRC-E2E-02"]},{"id":"DOC-DEMO-005","title":"采购申请操作说明（示例）","type":"SOP","modules":["MM"],"version":"V1.0","status":"approved","author":"林澈","date":"2026-08-15","confidentiality":"internal","visibility":"B","biz_code":"","location":"演示资料库 / SOP / 采购申请操作说明（示例）","summary":"ME51N 创建、审批回写与常见报错。","refs":["PRC-E2E-01"]},{"id":"DOC-DEMO-006","title":"收货与盘点操作说明（示例）","type":"SOP","modules":["MM"],"version":"V1.0","status":"approved","author":"顾念","date":"2026-08-20","confidentiality":"internal","visibility":"B","biz_code":"","location":"演示资料库 / SOP / 收货与盘点操作说明（示例）","summary":"MIGO 收货、MI31 盘点与差异过账。","refs":["PRC-MM-010"]},{"id":"DOC-DEMO-007","title":"WMS 收货回传接口说明（示例）","type":"接口开发","modules":["MM"],"version":"V1.2","status":"approved","author":"苏禾","date":"2026-09-01","confidentiality":"internal","visibility":"A","biz_code":"","location":"演示资料库 / 接口开发 / WMS 收货回传接口说明（示例）","summary":"回传字段、幂等键、异常队列与重试策略。","refs":["PRC-E2E-01"]},{"id":"DOC-DEMO-008","title":"物料主数据模板（示例）","type":"主数据","modules":["MM","PP"],"version":"V1.0","status":"approved","author":"陈屿","date":"2026-09-08","confidentiality":"internal","visibility":"B","biz_code":"","location":"演示资料库 / 主数据 / 物料主数据模板（示例）","summary":"物料类型、视图、单位与批次规则。","refs":["PRC-E2E-03"]},{"id":"DOC-DEMO-009","title":"集成测试用例（示例）","type":"测试","modules":["FI","MM","PP","SD"],"version":"V0.9","status":"review","author":"唐宁","date":"2026-09-20","confidentiality":"internal","visibility":"B","biz_code":"","location":"演示资料库 / 测试 / 集成测试用例（示例）","summary":"端到端场景、测试数据与预期结果。","refs":["PRC-E2E-01","PRC-E2E-03"]},{"id":"DOC-DEMO-010","title":"切换检查清单（示例）","type":"切换上线","modules":["FI","MM","PP","SD"],"version":"V1.0","status":"approved","author":"沈知远","date":"2026-10-01","confidentiality":"internal","visibility":"A","biz_code":"","location":"演示资料库 / 切换上线 / 切换检查清单（示例）","summary":"主数据、接口、权限与期初余额检查项。","refs":["PRC-FI-010"]},{"id":"DOC-DEMO-011","title":"角色权限矩阵（示例）","type":"权限","modules":["FI","MM","SD"],"version":"V1.0","status":"approved","author":"何川","date":"2026-10-05","confidentiality":"internal","visibility":"A","biz_code":"","location":"演示资料库 / 权限 / 角色权限矩阵（示例）","summary":"角色、事务代码与审批权限对照。","refs":["PRC-FI-010"]},{"id":"DOC-DEMO-012","title":"项目周会纪要（示例）","type":"会议与计划","modules":["FI","CO","MM","PP","SD"],"version":"2026-W42","status":"approved","author":"周岚","date":"2026-10-16","confidentiality":"internal","visibility":"B","biz_code":"","location":"演示资料库 / 会议与计划 / 项目周会纪要（示例）","summary":"本周进展、风险与待办。","refs":["PRC-E2E-04"]}],"interfaces":[{"id":"IF-DEMO-001","code_biz":"WMS001","name":"WMS 收货回传","kind":"interface","direction":"inbound","external_system":"WMS","modules":["MM"],"tech":"REST","priority":"高","owner":"林澈","requester":"仓库","status":"已交付","tfs":["DOC-DEMO-007"],"processes":["PRC-E2E-01"],"howtos":["HTO-MM-002"],"note":"按外部单号幂等去重","visibility":"A","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-002","code_biz":"BPM001","name":"BPM 采购申请审批回写","kind":"interface","direction":"inbound","external_system":"BPM","modules":["MM"],"tech":"REST","priority":"高","owner":"林澈","requester":"采购部","status":"已交付","tfs":["DOC-DEMO-007"],"processes":["PRC-E2E-01"],"howtos":["HTO-MM-001"],"note":"回写失败进入补偿队列","visibility":"B","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-003","code_biz":"BIL001","name":"开票平台发票回写","kind":"interface","direction":"inbound","external_system":"Billing","modules":["SD","FI"],"tech":"REST","priority":"高","owner":"周岚","requester":"财务部","status":"测试中","tfs":["DOC-DEMO-002"],"processes":["PRC-E2E-02"],"howtos":["HTO-SD-002"],"note":"发票号与 PDF 一并回写","visibility":"B","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-004","code_biz":"BNK001","name":"银行付款回执","kind":"batch","direction":"inbound","external_system":"Bank","modules":["FI"],"tech":"SFTP","priority":"高","owner":"沈知远","requester":"财务部","status":"已交付","tfs":["DOC-DEMO-010"],"processes":["PRC-FI-010"],"howtos":["HTO-FI-002"],"note":"每日两次，失败告警","visibility":"A","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-005","code_biz":"TAX001","name":"金税发票导出","kind":"batch","direction":"outbound","external_system":"Tax","modules":["FI"],"tech":"File","priority":"中","owner":"沈知远","requester":"财务部","status":"已交付","tfs":["DOC-DEMO-010"],"processes":["PRC-E2E-04"],"howtos":["HTO-FI-001"],"note":"按税期导出并归档","visibility":"A","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-006","code_biz":"WMS002","name":"WMS 发货指令下发","kind":"interface","direction":"outbound","external_system":"WMS","modules":["SD"],"tech":"REST","priority":"高","owner":"周岚","requester":"仓库","status":"已交付","tfs":["DOC-DEMO-002"],"processes":["PRC-E2E-02"],"howtos":[],"note":"单据打印分材料与成品","visibility":"B","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-007","code_biz":"INT001","name":"BOM 批量导入","kind":"batch","direction":"inbound","external_system":"Internal","modules":["PP"],"tech":"File","priority":"中","owner":"陈屿","requester":"工程部","status":"测试中","tfs":["DOC-DEMO-003"],"processes":["PRC-E2E-03"],"howtos":[],"note":"导入前做版本校验","visibility":"B","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-008","code_biz":"INT002","name":"库存对账报表","kind":"report","direction":"outbound","external_system":"Internal","modules":["MM","FI"],"tech":"Report","priority":"中","owner":"顾念","requester":"财务部","status":"已交付","tfs":["DOC-DEMO-006"],"processes":["PRC-MM-010"],"howtos":["HTO-MM-004"],"note":"按库存地点与批次汇总","visibility":"B","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-009","code_biz":"PLT001","name":"公司间调拨接口","kind":"interface","direction":"outbound","external_system":"OtherPlant","modules":["MM"],"tech":"REST","priority":"中","owner":"苏禾","requester":"计划物流部","status":"上线","tfs":["DOC-DEMO-001"],"processes":["PRC-E2E-01"],"howtos":[],"note":"调拨单双向同步","visibility":"A","confidentiality":"internal","last_verified":"2026-10-25"},{"id":"IF-DEMO-010","code_biz":"PRT001","name":"送货单打印模板","kind":"print","direction":"outbound","external_system":"Internal","modules":["SD"],"tech":"Form","priority":"低","owner":"何川","requester":"销售部","status":"已交付","tfs":["DOC-DEMO-002"],"processes":["PRC-E2E-02"],"howtos":[],"note":"模板编号随客户版本管理","visibility":"B","confidentiality":"internal","last_verified":"2026-10-25"}],"taxonomy":{"sop_prefix_map":{"RE":{"primary":"SD","also":[]},"PM":{"primary":"PP","also":["MM"]},"PP":{"primary":"MM","also":["FI"]},"IM":{"primary":"MM","also":[]},"FR":{"primary":"FI","also":["CO"]},"FA":{"primary":"FI","also":[]},"HR":{"primary":"OTHER","also":[]}},"doc_families":["调研与蓝图","详细设计","流程清单","SOP","接口开发","主数据","测试","切换上线","权限","会议与计划"],"interface_kinds":["interface","batch","report","print","enhancement","form"],"interface_systems":["WMS","BPM","Billing","Bank","Tax","OtherPlant","LegacyERP","Internal"],"interface_status":["待设计","开发中","测试中","已交付","上线"]},"departments":[{"code":"SALES","name":"销售部"},{"code":"LOG","name":"计划物流部"},{"code":"PROD","name":"生产部"},{"code":"PUR","name":"采购部/项目部"},{"code":"ENG","name":"工程部"},{"code":"TECH","name":"技术部"},{"code":"FIN","name":"财务部"},{"code":"HR","name":"人事部"},{"code":"QA","name":"质保部"}],"glossary":[{"id":"GLS-001","term":"收货","en":"GR / Goods Receipt","def":"货物到达并对库存与采购订单产生影响的过账动作，产生物料凭证与 GR/IR。","module":"MM","confuse":"≠ 发票校验；收货不产生应付。"},{"id":"GLS-002","term":"发票校验","en":"IR / LIV","def":"将供应商发票与订单、收货做三单匹配，形成应付并冲销 GR/IR。","module":"FI","confuse":"与「发票录入 FB60」不同，后者不走 PO。"},{"id":"GLS-003","term":"三单匹配","en":"3-way match","def":"订单、收货、发票在数量与金额上的一致性校验，超容差会被冻结。","module":"MM/FI","confuse":"两单匹配指订单与发票，服务类采购常见。"},{"id":"GLS-004","term":"GR/IR 清算科目","en":"GR/IR clearing","def":"收货未开票、开票未收货形成的过渡科目，月结必须清理并说明。","module":"MM/FI","confuse":"不属于损益科目，余额长期挂账是审计关注点。"},{"id":"GLS-005","term":"移动类型","en":"Movement Type","def":"三位码，决定库存变化方向、科目确定与是否产生会计凭证。","module":"MM","confuse":"101 收货 / 122 退货 / 261 生产领用 / 311 转储。"},{"id":"GLS-006","term":"寄售","en":"Consignment","def":"货物存放在客户或供应商处，所有权不转移，按实际领用结算。","module":"SD/MM","confuse":"客户寄售（我方在客户处）与供应商寄售（供应商在我方）方向相反。"},{"id":"GLS-007","term":"结算订单","en":"Settlement Order","def":"寄售业务月末按客户领用数量创建、用于确认收入与结转成本的销售订单。","module":"SD","confuse":"≠ 发货订单，发货订单不结算。"},{"id":"GLS-008","term":"计划协议","en":"Scheduling Agreement","def":"与客户/供应商的框架性长期协议，按计划行分批交货或收货。","module":"SD/MM","confuse":"与合同（Contract）不同，计划协议有明确计划行。"},{"id":"GLS-009","term":"委外","en":"Subcontracting","def":"发出原材料或半成品给供应商加工，收货时按组件消耗冲减库存。","module":"MM","confuse":"本项目的委外分长期与临时两类，结算方式不同。"},{"id":"GLS-010","term":"线边仓","en":"Line-side Warehouse","def":"车间现场的临时库存地点，由生产侧持有，月末参与在制与差异计算。","module":"MM/PP","confuse":"不是独立工厂，仍属同一工厂下的库存地点。"},{"id":"GLS-011","term":"在制品","en":"WIP","def":"已投料未完工订单的成本累积，月结通过 KKAO 计算并结算。","module":"CO","confuse":"WIP 计算前工单必须 TECO，否则结果失真。"},{"id":"GLS-012","term":"差异分摊","en":"Variance Settlement","def":"将工单实际成本与标准成本的偏离分摊到存货与销售成本。","module":"CO","confuse":"先 KO88 结算，再 KKS1 分摊，顺序不可颠倒。"},{"id":"GLS-013","term":"标准成本","en":"Standard Cost","def":"按 BOM 与工艺路线滚算的目标成本，标记后发布，用于计价与差异分析。","module":"CO","confuse":"发布（Release）与标记（Mark）是两个动作。"},{"id":"GLS-014","term":"定点","en":"Sourcing Decision","def":"确定由哪个供应商供货及价格，结果落到采购信息记录与货源清单。","module":"MM","confuse":"定点 ≠ 下单，定点结果决定 PO 取价。"},{"id":"GLS-015","term":"直接物料 / 间接物料","en":"Direct / Indirect Material","def":"直接进入产品的物料与用于维护、办公等的非生产物料。","module":"MM","confuse":"两者审批链与凭证类型不同，不要混用采购申请类型。"},{"id":"GLS-016","term":"开票平台","en":"Billing Platform","def":"本项目用于批量开票与对账的外部平台，SAP 侧接收结果。","module":"SD/FI","confuse":"平台开票失败时不要直接在 SAP 重复开票。"},{"id":"GLS-017","term":"BPM 审批","en":"Business Process Management","def":"OA 侧审批系统，采购申请、订单、付款的审批在此完成并回写 SAP。","module":"MM/FI","confuse":"SAP 内没有对应工作流，审批状态以 BPM 为准。"},{"id":"GLS-018","term":"WMS","en":"Warehouse Management System","def":"仓库作业系统，负责实物收发货与库位管理，作业结果回传 SAP 过账。","module":"MM","confuse":"SAP 是账，WMS 是物；对不上时先查 WMS 任务状态。"},{"id":"GLS-019","term":"技术性完成","en":"TECO","def":"工单不再接受业务交易的结束状态，月结前必须完成。","module":"PP","confuse":"TECO 不等于关闭（CLSD），后者还有结算完成含义。"},{"id":"GLS-020","term":"期初切换","en":"Cutover","def":"从 旧系统 切换到 SAP 时对库存、未清单据、在制的一次性迁移。","module":"ALL","confuse":"切换窗口内所有系统冻结，任何补单都要走例外流程。"}]};
+</script>
+<script>
+(function(){
+const D = window.KB_DATA || {};
+const PROJ = D.project || {}, MODULES = D.modules || [], PROCS = D.processes || [],
+      HOWTOS = D.howtos || [], DOCS = D.documents || [], GLS = D.glossary || [], DEPTS = D.departments || [];
+const byId = a => Object.fromEntries(a.map(x => [x.id || x.code, x]));
+const IDX = {proc: byId(PROCS), howto: byId(HOWTOS), doc: byId(DOCS), gls: byId(GLS), dept: byId(DEPTS), mod: byId(MODULES)};
+const STATUS = {approved:'定稿', review:'评审中', draft:'草稿', obsolete:'作废'};
+const state = {
+  role: localStorage.getItem('skp.role') || 'advisor',
+  draft: localStorage.getItem('skp.draft') === '1',
+  q: ''
+};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const modColor = c => (IDX.mod[c] && IDX.mod[c].color) || 'var(--ink2)';
+const modName = c => (IDX.mod[c] && IDX.mod[c].name) || c;
+const deptName = c => (IDX.dept[c] && IDX.dept[c].name) || c;
+const badge = st => st ? `<span class="badge b-${st}">${STATUS[st] || st}</span>` : '';
+const days = s => { if(!s) return ''; const d = (Date.now() - new Date(s).getTime())/86400000; return Math.round(d); };
+const stale = it => it.last_verified && days(it.last_verified) > 180;
+function brief(s, n){ s = String(s||'').replace(/[。；;]\s*$/,''); return s.length > n ? s.slice(0,n).replace(/[，、；：\s]+$/,'') + '…' : s; }
+function modChip(c){ return `<span class="chip"><span class="dot" style="background:${modColor(c)}"></span><span class="tag-mod">${esc(c)}</span></span>`; }
+
+function canSee(it){
+  if(!it) return false;
+  if(it.status && it.status !== 'approved' && !state.draft) return false;
+  if(state.role === 'user' && it.visibility === 'A') return false;
+  return true;
+}
+const seeProc = () => PROCS.filter(canSee), seeHowto = () => HOWTOS.filter(canSee), seeDoc = () => DOCS.filter(canSee);
+
+/* ---------------- search ---------------- */
+let HAY = [];
+function buildHay(){
+  HAY = [];
+  seeProc().forEach(p => HAY.push({type:'process', id:p.id, title:p.title,
+    sub:[p.biz_code, p.modules.join('/')].filter(Boolean).join(' · '),
+    hay:[p.title, p.biz_code, p.purpose, p.scope, (p.steps||[]).map(s=>[s.action,s.tcode,s.role].join(' ')).join(' ')].join(' ').toLowerCase()}));
+  seeHowto().forEach(h => HAY.push({type:'howto', id:h.id, title:h.title,
+    sub:[h.module, h.biz_code, h.tcode.join(' ')].filter(Boolean).join(' · '),
+    hay:[h.title, h.doc_no, h.biz_code, h.purpose, h.tcode.join(' '), (h.fields||[]).map(f=>f.field+' '+f.rule).join(' '),
+         (h.errors||[]).map(e=>e.msg+' '+e.cause+' '+e.fix).join(' ')].join(' ').toLowerCase()}));
+  seeDoc().forEach(d => HAY.push({type:'doc', id:d.id, title:d.title,
+    sub:[d.type, d.version, d.modules.join('/')].filter(Boolean).join(' · '),
+    hay:[d.title, d.id, d.summary, d.type, d.biz_code, d.author].join(' ').toLowerCase()}));
+  GLS.forEach(g => HAY.push({type:'glossary', id:g.id, title:g.term,
+    sub:[g.en, g.module].filter(Boolean).join(' · '),
+    hay:[g.term, g.en, g.def, g.confuse, g.module].join(' ').toLowerCase()}));
+}
+function search(q){
+  q = (q || '').trim().toLowerCase();
+  if(!q) return [];
+  const out = [];
+  HAY.forEach(h => {
+    const tl = h.title.toLowerCase(); let sc = 0;
+    if(tl === q) sc = 12; else if(tl.startsWith(q)) sc = 8; else if(tl.includes(q)) sc = 6;
+    if(h.sub.toLowerCase().includes(q)) sc = Math.max(sc, 4);
+    if(sc < 4 && h.hay.includes(q)) sc = 2;
+    if(sc > 0) out.push(Object.assign({score:sc}, h));
+  });
+  return out.sort((a,b)=>b.score-a.score).slice(0, 30);
+}
+const TYPELABEL = {process:'流程', howto:'操作说明', doc:'资料', glossary:'术语'};
+function hrefOf(r){ return r.type === 'process' ? '#/process/'+r.id : r.type === 'howto' ? '#/howto/'+r.id
+  : r.type === 'doc' ? '#/docs?q='+encodeURIComponent(r.id) : '#/glossary?q='+encodeURIComponent(r.title); }
+
+/* ---------------- chrome ---------------- */
+function renderNav(active){
+  const mods = MODULES.map(m => {
+    const n = seeProc().filter(p => p.modules.includes(m.code)).length + seeHowto().filter(h => h.module === m.code).length;
+    return `<a href="#/module/${m.code}"${active === 'module:'+m.code ? ' aria-current="page"' : ''}>
+      <span class="dot" style="background:${m.color}"></span>${esc(m.code)} ${esc(m.name)}
+      <span class="count">${n}</span></a>`;
+  }).join('');
+  document.getElementById('nav').innerHTML = `
+    <a href="#/"${active==='home'?' aria-current="page"':''}>项目概览</a>
+    <a href="#/process"${active==='process'?' aria-current="page"':''}>端到端流程</a>
+    <div class="nav-label">模块</div>${mods}
+    <div class="nav-label">知识</div>
+    <a href="#/docs"${active==='docs'?' aria-current="page"':''}>资料库</a>
+    <a href="#/dept"${active==='dept'?' aria-current="page"':''}>按部门</a>
+    <a href="#/glossary"${active==='glossary'?' aria-current="page"':''}>术语表</a>`;
+  const rb = document.getElementById('rolebar');
+  if(state.role === 'user'){
+    rb.hidden = false;
+    rb.innerHTML = `<b>用户视图</b> · 仅显示面向业务用户的内容（已隐藏顾问专属条目、配置与表结构信息）`;
+  } else rb.hidden = true;
+  document.querySelectorAll('#roleseg button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.role === state.role)));
+}
+function footer(){
+  return `<footer class="footer">
+    <div>演示数据 · 非正式交付内容 · ${esc(PROJ.name || '')}</div>
+    <div>结构版本 v0.1 · 内容源 data/*.json · 单文件原型无权限控制</div>
+  </footer>`;
+}
+
+/* ---------------- home ---------------- */
+function pageHome(){
+  const e2e = seeProc().filter(p => p.kind === 'e2e');
+  const modOnly = seeProc().filter(p => p.kind !== 'e2e');
+  const counts = {
+    proc: seeProc().length, howto: seeHowto().length, doc: seeDoc().length,
+    stale: seeHowto().filter(stale).length + seeDoc().filter(d => days(d.date) > 180).length,
+    review: PROCS.concat(HOWTOS, DOCS).filter(x => x.status && x.status !== 'approved').length
+  };
+  const flowCards = e2e.map(p => `
+    <a class="flow-item" href="#/process/${p.id}">
+      <div class="t">${esc(p.title)}<span class="muted mono small">${esc(p.biz_code||'')}</span></div>
+      <div class="d">${esc(brief(p.purpose, 86))}</div>
+      <div class="m">${p.modules.map(modChip).join('')}<span class="small muted">${p.steps.length} 步</span>${badge(p.status)}${stale(p)?'<span class="badge b-soon">待复核</span>':''}</div>
+    </a>`).join('');
+  const modCards = MODULES.map(m => {
+    const pc = seeProc().filter(p => p.modules.includes(m.code)).length;
+    const hc = seeHowto().filter(h => h.module === m.code).length;
+    return `<a class="mod-card" style="border-left-color:${m.color};color:${m.color}" href="#/module/${m.code}">
+      <div class="n"><b>${esc(m.name)}</b><span>${esc(m.code)}</span></div>
+      <div class="c"><i>${pc}</i> 流程 · <i>${hc}</i> 操作说明</div></a>`;
+  }).join('');
+  const recent = PROCS.concat(HOWTOS, DOCS).filter(canSee)
+    .sort((a,b)=>String(b.last_verified||b.date||'').localeCompare(String(a.last_verified||a.date||'')))
+    .slice(0,6).map(x => {
+      const isDoc = !!x.type; const href = isDoc ? '#/docs?q='+encodeURIComponent(x.id) : (x.tcode ? '#/howto/'+x.id : '#/process/'+x.id);
+      return `<a href="${href}"><span class="id">${esc(x.id)}</span><span>${esc(x.title)}</span>
+        <span class="when">${esc(x.last_verified||x.date||'')}</span></a>`;
+    }).join('');
+  const depts = DEPTS.map(d => {
+    const n = PROCS.filter(p => (p.dept||[]).includes(d.code)).length;
+    return n ? `<a class="dept-link" href="#/dept/${d.code}">${esc(d.name)} <span class="mono small muted">${n}</span></a>` : '';
+  }).join('');
+
+  return `
+  <section class="hero">
+    <div class="hero-main">
+      <div class="kicker">SAP 项目知识库 · ${esc(PROJ.id||'')}</div>
+      <h1>${esc(PROJ.name||'')}</h1>
+      <p class="hero-sub">${esc(PROJ.industry||'')} · ${esc(PROJ.scope||'')}</p>
+      <div class="hero-meta">
+        ${(PROJ.industry_tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}
+        <span class="chip">${esc(PROJ.system||'').split('；')[0]}</span>
+      </div>
+    </div>
+    <div class="stats">
+      <div><div class="num">${counts.proc}</div><div class="lbl">业务流程</div></div>
+      <div><div class="num">${counts.howto}</div><div class="lbl">操作说明</div></div>
+      <div><div class="num">${counts.doc}</div><div class="lbl">项目资料</div></div>
+      <div><div class="num">${counts.stale}</div><div class="lbl">待复核</div></div>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <section>
+      <div class="section-head"><h2>端到端流程</h2><span class="hint">按业务流程进入 · 用户主入口</span></div>
+      <div class="flow-list">${flowCards || `<div class="empty">当前视图下没有可见的端到端流程</div>`}</div>
+    </section>
+    <aside>
+      <div class="section-head"><h2>项目要点</h2></div>
+      <div class="card flat">
+        <dl class="deflist" style="grid-template-columns:64px minmax(0,1fr)">
+          <dt>行业</dt><dd>${esc(PROJ.industry||'')}</dd>
+          <dt>范围</dt><dd>${esc(PROJ.scope||'')}</dd>
+          <dt>系统</dt><dd>${esc(PROJ.system||'')}</dd>
+          <dt>阶段</dt><dd>${esc(PROJ.phase||'')}</dd>
+        </dl>
+      </div>
+      <div class="card flat" style="margin-top:12px">
+        <h4 style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">关键设计口径</h4>
+        <ul class="small muted" style="display:grid;gap:6px">${(PROJ.key_points||[]).slice(0,4).map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
+      </div>
+    </aside>
+  </div>
+
+  <section class="section">
+    <div class="section-head"><h2>按模块</h2><span class="hint">顾问主入口 · ${modOnly.length} 条模块内流程</span></div>
+    <div class="mod-grid">${modCards}</div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>按部门</h2><span class="hint">项目用户可从岗位出发</span></div>
+    <div class="dept-row">${depts}</div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>最近更新</h2><span class="hint">按最后验证 / 发布日排序</span></div>
+    <div class="upd">${recent}</div>
+  </section>
+  ${footer()}`;
+}
+
+/* ---------------- project ---------------- */
+function pageProject(){
+  return `<div class="crumb"><a href="#/">概览</a> / 项目背景</div>
+  <h1>项目背景与组织</h1>
+  <p class="muted" style="margin-top:10px;max-width:820px">${esc(PROJ.background||'')}</p>
+  <section class="section"><div class="section-head"><h2>组织与系统</h2></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>公司代码</th><th>工厂</th><th>法人实体</th></tr></thead>
+      <tbody>${(PROJ.org||[]).map(o=>`<tr><td class="mono">${esc(o.cc)}</td><td class="mono">${esc(o.plant)}</td><td>${esc(o.desc)}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </section>
+  <section class="section"><div class="section-head"><h2>关键设计口径</h2></div>
+    <ul style="display:grid;gap:8px;max-width:860px">${(PROJ.key_points||[]).map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
+  </section>
+  ${footer()}`;
+}
+
+/* ---------------- process list ---------------- */
+function pageProcessList(){
+  const all = seeProc();
+  const groups = [
+    {t:'端到端流程', items: all.filter(p=>p.kind==='e2e')},
+    {t:'模块内流程', items: all.filter(p=>p.kind!=='e2e')}
+  ];
+  return `<div class="crumb"><a href="#/">概览</a> / 端到端流程</div>
+  <h1>业务流程</h1>
+  <p class="muted small" style="margin-top:8px">流程码沿用项目流程清单 V20（TO BE 编号），同一流程可被多个模块与部门引用。</p>
+  ${groups.map(g=>`<section class="section">
+    <div class="section-head"><h2>${g.t}</h2><span class="hint">${g.items.length} 条</span></div>
+    <div class="rows">${g.items.map(p=>`<a class="row" href="#/process/${p.id}">
+      <div class="row-main"><span class="row-title">${esc(p.title)}</span>
+        <span class="row-sub">${esc(p.biz_code||'')} · ${p.steps.length} 步</span></div>
+      <div class="row-meta">${p.modules.map(modChip).join('')}${badge(p.status)}</div></a>`).join('') || `<div class="empty">无</div>`}</div>
+  </section>`).join('')}
+  ${footer()}`;
+}
+
+/* ---------------- process detail ---------------- */
+const DEPTCOLOR = {SALES:'#8A4438', LOG:'#7A5230', PROD:'#4A4568', PUR:'#2B4C6F', ENG:'#5B6B4A',
+                   TECH:'#4A4568', FIN:'#2F5D45', HR:'#6B6B63', QA:'#6B5A2E'};
+function chain(p){
+  return `<div class="chain">${p.steps.map(s=>{
+    const c = DEPTCOLOR[s.dept] || 'var(--line)';
+    const h = s.howto && IDX.howto[s.howto] && canSee(IDX.howto[s.howto]);
+    const inner = `<div class="cs-top"><span class="cs-no">${String(s.no).padStart(2,'0')}</span>
+        <span class="cs-act">${esc(s.action)}</span></div>
+      <div class="cs-meta">${esc(deptName(s.dept))}${s.tcode?' · '+esc(s.tcode):''}</div>`;
+    return h ? `<a class="chain-step" style="border-left-color:${c}" href="#/howto/${s.howto}" title="${esc(s.action)}">${inner}</a>`
+             : `<div class="chain-step" style="border-left-color:${c}" title="${esc(s.action)}">${inner}</div>`;
+  }).join('')}</div>`;
+}
+function pageProcess(id){
+  const p = IDX.proc[id];
+  if(!p || !canSee(p)) return pageEmpty('流程不存在或当前视图不可见');
+  const docs = (p.docs||[]).map(d=>IDX.doc[d]).filter(d=>d && canSee(d));
+  return `<div class="crumb"><a href="#/">概览</a> / <a href="#/process">业务流程</a> / ${esc(p.title)}</div>
+  <div class="detail-head">
+    <h1>${esc(p.title)}</h1>
+    <div class="detail-meta">${p.modules.map(modChip).join('')}
+      <span class="chip mono">${esc(p.biz_code||'')}</span>${badge(p.status)}
+      ${stale(p)?'<span class="badge b-soon">待复核</span>':''}
+      <span class="small muted" style="margin-left:4px">负责人 ${esc(p.owner||'')} · 最后验证 ${esc(p.last_verified||'')}</span>
+    </div>
+  </div>
+  <div class="detail-grid">
+    <div>
+      <p style="font-size:14.5px">${esc(p.purpose)}</p>
+      <dl class="deflist" style="margin:18px 0 24px">
+        <dt>触发</dt><dd>${esc(p.trigger||'')}</dd>
+        <dt>结束标志</dt><dd>${esc(p.end_state||'')}</dd>
+        <dt>适用范围</dt><dd>${esc(p.scope||'')}</dd>
+        <dt>参与部门</dt><dd>${(p.dept||[]).map(d=>`<a class="dept-link" style="padding:1px 7px" href="#/dept/${d}">${esc(deptName(d))}</a>`).join(' ')}</dd>
+      </dl>
+      <h2 style="margin-bottom:10px">流程步骤</h2>
+      ${chain(p)}
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>部门 / 角色</th><th>动作</th><th>模块</th><th>T-code</th><th>操作说明</th><th>输出</th></tr></thead>
+        <tbody>${p.steps.map(s=>`<tr>
+          <td class="mono">${s.no}</td>
+          <td class="dept">${esc(deptName(s.dept))}<div class="small muted">${esc(s.role)}</div></td>
+          <td>${esc(s.action)}</td>
+          <td><span class="mono small">${esc(s.module)}</span></td>
+          <td class="mono small nowrap">${esc(s.tcode||'')}</td>
+          <td class="nowrap">${s.howto && IDX.howto[s.howto] && canSee(IDX.howto[s.howto])
+              ? `<a class="mono small" href="#/howto/${s.howto}">${esc(s.howto)}</a>` : `<span class="muted small">—</span>`}</td>
+          <td class="small muted">${esc(s.output||'')}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${(p.variants||[]).length?`<section class="section"><div class="section-head"><h2>变体与例外</h2></div>
+        <ul style="display:grid;gap:6px">${p.variants.map(v=>`<li class="small">${esc(v)}</li>`).join('')}</ul></section>`:''}
+    </div>
+    <aside class="rail">
+      <div class="blk"><h4>本流程涉及</h4><ul>
+        <li>步骤 ${p.steps.length} 个 · 模块 ${p.modules.join(' / ')}</li>
+        <li>关联操作说明 ${p.steps.filter(s=>s.howto).length} 条</li>
+        <li>参与部门 ${(p.dept||[]).length} 个</li></ul></div>
+      <div class="blk"><h4>依据资料</h4><ul>${docs.length?docs.map(d=>`<li><a href="#/docs?q=${encodeURIComponent(d.id)}">${esc(d.title)}</a></li>`).join(''):'<li class="muted">—</li>'}</ul></div>
+      <div class="blk"><h4>导出</h4><button class="btn" onclick="window.print()">打印本页</button></div>
+    </aside>
+  </div>
+  ${footer()}`;
+}
+
+/* ---------------- module ---------------- */
+function pageModule(code){
+  const m = IDX.mod[code];
+  if(!m) return pageEmpty('模块不存在');
+  const procs = seeProc().filter(p => p.modules.includes(code));
+  const howtos = seeHowto().filter(h => h.module === code);
+  const docs = seeDoc().filter(d => (d.modules||[]).includes(code));
+  return `<div class="crumb"><a href="#/">概览</a> / ${esc(m.code)} ${esc(m.name)}</div>
+  <div class="detail-head" style="border-left:3px solid ${m.color};padding-left:16px">
+    <h1>${esc(m.code)} · ${esc(m.name)} <span class="muted" style="font-size:14px;font-weight:400">${esc(m.en||'')}</span></h1>
+    <div class="detail-meta"><span class="chip mono">${esc(m.biz_range||'')}</span>
+      <span class="small muted">${procs.length} 流程 · ${howtos.length} 操作说明 · ${docs.length} 资料</span></div>
+  </div>
+  <dl class="deflist" style="max-width:900px;margin-bottom:8px">
+    <dt>本模块范围</dt><dd>${esc(m.scope||'')}</dd>
+    <dt>不在范围</dt><dd>${esc(m.not_scope||'')}</dd>
+    <dt>干系人</dt><dd>${esc(m.stakeholders||'')}</dd>
+  </dl>
+  <div class="card flat" style="margin:16px 0 24px;max-width:900px">
+    <h4 style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">关键设计判断</h4>
+    <ul class="small" style="display:grid;gap:6px">${(m.key_decisions||[]).map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
+  </div>
+
+  <div class="section-head"><h2>业务流程</h2><span class="hint">${procs.length} 条</span></div>
+  <div class="rows" style="margin-bottom:28px">${procs.map(p=>`<a class="row" href="#/process/${p.id}">
+    <div class="row-main"><span class="row-title">${esc(p.title)}</span><span class="row-sub">${esc(p.biz_code||'')} · ${p.steps.length} 步</span></div>
+    <div class="row-meta">${p.kind==='e2e'?'<span class="chip">端到端</span>':''}${badge(p.status)}</div></a>`).join('') || '<div class="empty">无</div>'}</div>
+
+  <div class="section-head"><h2>操作说明</h2><span class="hint">${howtos.length} 条</span></div>
+  <div class="rows" style="margin-bottom:28px">${howtos.map(h=>`<a class="row" href="#/howto/${h.id}">
+    <div class="row-main"><span class="row-title">${esc(h.title)}</span>
+      <span class="row-sub">${esc(h.id)} · ${esc((h.tcode||[]).join(' / '))} · ${esc(h.doc_no||'')}</span></div>
+    <div class="row-meta">${badge(h.status)}${stale(h)?'<span class="badge b-soon">待复核</span>':''}
+      <span class="small muted">${esc(h.last_verified||'')}</span></div></a>`).join('') || '<div class="empty">当前视图下无可见操作说明</div>'}</div>
+
+  <div class="section-head"><h2>项目资料</h2><span class="hint">${docs.length} 份</span></div>
+  <div class="table-wrap"><table><thead><tr><th>编号</th><th>名称</th><th>类型</th><th>版本</th><th>状态</th><th>日期</th></tr></thead>
+    <tbody>${docs.map(d=>`<tr><td class="mono small">${esc(d.id)}</td><td>${esc(d.title)}</td><td class="small">${esc(d.type)}</td>
+      <td class="mono small">${esc(d.version)}</td><td>${badge(d.status)}</td><td class="small muted">${esc(d.date)}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="muted small">无</td></tr>'}</tbody></table></div>
+  ${footer()}`;
+}
+
+/* ---------------- howto ---------------- */
+function pageHowto(id){
+  const h = IDX.howto[id];
+  if(!h || !canSee(h)) return pageEmpty('操作说明不存在或当前视图不可见');
+  const procs = PROCS.filter(p => (p.steps||[]).some(s=>s.howto===id) || (h.result_links||[]).includes(p.id)).filter(canSee);
+  const docs = (h.docs||[]).map(d=>IDX.doc[d]).filter(d=>d && canSee(d));
+  const adv = h.advisor;
+  return `<div class="crumb"><a href="#/">概览</a> / <a href="#/module/${h.module}">${esc(h.module)}</a> / ${esc(h.title)}</div>
+  <div class="detail-head">
+    <h1>${esc(h.title)}</h1>
+    <div class="detail-meta">${modChip(h.module)}<span class="chip mono">${esc(h.doc_no||'')}</span>
+      <span class="chip mono">${esc(h.biz_code||'')}</span>${badge(h.status)}
+      ${stale(h)?'<span class="badge b-soon">待复核</span>':''}
+      <span class="small muted" style="margin-left:4px">${esc(h.last_verified||'')} 验证 · ${esc(h.verified_env||'')}</span>
+    </div>
+  </div>
+  <div class="detail-grid">
+    <div>
+      <p style="font-size:14.5px">${esc(h.purpose)}</p>
+      <dl class="deflist" style="margin:16px 0 22px">
+        <dt>触发时机</dt><dd>${esc(h.timing||'')}</dd>
+        <dt>适用角色</dt><dd>${(h.audience||[]).map(a=>`<span class="chip">${esc(a)}</span>`).join(' ')}</dd>
+        <dt>事务代码</dt><dd class="mono">${esc((h.tcode||[]).join('  /  '))}</dd>
+      </dl>
+
+      <h2 style="margin-bottom:8px">前置条件</h2>
+      <ul class="small" style="margin-bottom:26px;display:grid;gap:4px">${(h.prerequisites||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+
+      <h2 style="margin-bottom:12px">操作步骤</h2>
+      <ol class="steps">
+        ${(h.steps||[]).map((s,i)=>`<li class="step"><span class="step-no">${i+1}</span>
+          <div class="step-text">${md(s.text)}</div>
+          ${s.note?`<div class="notice" style="margin-top:8px">${esc(s.note)}</div>`:''}
+          ${s.shot?`<div class="shot">截图位 · 操作界面<b>${esc(s.shot)}.png</b></div>`:''}
+        </li>`).join('')}
+      </ol>
+
+      <h2 style="margin:10px 0 8px">易错字段</h2>
+      <div class="table-wrap" style="margin-bottom:26px"><table class="field-table">
+        <thead><tr><th>字段</th><th>取值</th><th>规则</th></tr></thead>
+        <tbody>${(h.fields||[]).map(f=>`<tr><td>${esc(f.field)}</td><td class="mono small">${esc(f.value)}</td>
+          <td class="small">${esc(f.rule)}</td></tr>`).join('')}</tbody></table></div>
+
+      <h2 style="margin-bottom:8px">常见报错与处理</h2>
+      <div class="table-wrap" style="margin-bottom:26px"><table>
+        <thead><tr><th style="width:34%">消息 / 现象</th><th style="width:26%">原因</th><th>处理</th></tr></thead>
+        <tbody>${(h.errors||[]).map(e=>`<tr><td>${esc(e.msg)}</td><td class="small muted">${esc(e.cause)}</td>
+          <td class="small">${esc(e.fix)}</td></tr>`).join('')}</tbody></table></div>
+
+      <div class="notice tip" style="margin-bottom:24px"><b>结果与后续：</b>${esc(h.result||'')}</div>
+
+      ${adv && state.role === 'advisor' ? `<div class="advisor-block">
+        <h3>顾问信息 · 用户视图隐藏</h3>
+        <dl class="kv">
+          <dt>涉及表</dt><dd>${esc((adv.tables||[]).join('  ·  '))}</dd>
+          <dt>权限对象</dt><dd>${esc((adv.auth||''))}</dd>
+          <dt>相关配置</dt><dd>${esc(adv.config||'')}</dd>
+          <dt>关联接口</dt><dd>${esc((adv.interfaces||[]).join('  ·  '))}</dd>
+        </dl>
+      </div>`:''}
+    </div>
+    <aside class="rail">
+      <div class="blk"><h4>所属流程</h4><ul>${procs.length?procs.map(p=>`<li><a href="#/process/${p.id}">${esc(p.title)}</a></li>`).join(''):'<li class="muted">—</li>'}</ul></div>
+      <div class="blk"><h4>依据资料</h4><ul>${docs.length?docs.map(d=>`<li><a href="#/docs?q=${encodeURIComponent(d.id)}">${esc(d.title)}</a></li>`).join(''):'<li class="muted">—</li>'}</ul></div>
+      <div class="blk"><h4>所需角色</h4><ul>${(h.roles||[]).length?h.roles.map(r=>`<li class="mono" style="font-size:11px">${esc(r)}</li>`).join(''):'<li class="muted">—</li>'}</ul></div>
+      <div class="blk"><h4>内容状态</h4>
+        <ul><li>负责人 ${esc(h.owner||'')}</li><li>最后验证 ${esc(h.last_verified||'')}</li>
+        <li>环境 ${esc(h.verified_env||'')}</li></ul></div>
+      <div class="blk actions"><h4>操作</h4>
+        <button class="btn" onclick="window.print()">打印</button>
+        <button class="btn" data-copy="${esc(location.href.split('#')[0] + '#/howto/' + h.id)}">复制链接</button>
+        <button class="btn" data-feedback="${esc(h.id)}">报错 / 补充</button>
+      </div>
+    </aside>
+  </div>
+  ${footer()}`;
+}
+
+/* ---------------- docs ---------------- */
+function pageDocs(params){
+  const q = (params.get('q') || '').toLowerCase();
+  let list = seeDoc();
+  if(q) list = list.filter(d => (d.id+d.title+d.summary+d.type).toLowerCase().includes(q));
+  const rows = list.map(d=>`<tr>
+    <td class="id"><a href="#/docs?q=${encodeURIComponent(d.id)}">${esc(d.id)}</a></td>
+    <td><a href="#/docs?q=${encodeURIComponent(d.id)}"><b style="font-weight:500">${esc(d.title)}</b></a>
+      <div class="small muted" style="margin-top:2px">${esc(d.summary)}</div></td>
+    <td class="small nowrap">${esc(d.type)}</td>
+    <td><span class="modlist">${esc((d.modules||[]).join(' · '))||'全局'}</span></td>
+    <td class="mono small nowrap">${esc(d.version)}</td>
+    <td class="nowrap">${badge(d.status)}${d.confidentiality==='confidential'?'<span class="badge b-conf">受限</span>':''}</td>
+    <td class="small muted nowrap">${esc(d.date)}</td>
+    <td class="small">${esc(d.location||'')}</td>
+  </tr>`).join('');
+  return `<div class="crumb"><a href="#/">概览</a> / 资料库</div>
+  <h1>项目资料</h1>
+  <p class="muted small" style="margin:8px 0 18px">只做索引与版本状态，不托管原件；v1 通过资料库路径打开。当前显示 ${list.length} 份（定稿 ${list.filter(d=>d.status==='approved').length} 份）。</p>
+  <div class="filters">
+    <input id="docq" placeholder="按编号 / 名称过滤" value="${esc(params.get('q')||'')}" style="width:240px">
+    <span class="sp"></span>
+    <span class="small muted">${state.draft?'含未定稿':'仅定稿（在顶栏切换）'}</span>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>编号</th><th>名称</th><th>类型</th><th>模块</th><th>版本</th><th>状态</th><th>日期</th><th>存放位置</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="8" class="muted small">没有匹配的资料</td></tr>'}</tbody></table></div>
+  ${footer()}`;
+}
+
+/* ---------------- departments ---------------- */
+function pageDept(code){
+  if(!code){
+    const rows = DEPTS.map(d => {
+      const ps = seeProc().filter(p => (p.dept||[]).includes(d.code));
+      const hs = seeHowto().filter(h => ps.some(p => (p.steps||[]).some(s=>s.howto===h.id)));
+      return `<a class="row" href="#/dept/${d.code}"><div class="row-main">
+        <span class="row-title">${esc(d.name)}</span>
+        <span class="row-sub">${ps.length} 流程 · ${hs.length} 操作说明</span></div>
+        <div class="row-meta"><span class="small muted">${ps.slice(0,3).map(p=>esc(p.title)).join('、')}${ps.length>3?'…':''}</span></div></a>`;
+    }).join('');
+    return `<div class="crumb"><a href="#/">概览</a> / 按部门</div><h1>按部门查看</h1>
+      <p class="muted small" style="margin:8px 0 18px">对应流程清单 V20 的部门参与矩阵：项目用户通常从自己的岗位出发，而不是从模块出发。</p>
+      <div class="rows">${rows}</div>${footer()}`;
+  }
+  const d = IDX.dept[code];
+  if(!d) return pageEmpty('部门不存在');
+  const ps = seeProc().filter(p => (p.dept||[]).includes(code));
+  const howtos = seeHowto().filter(h => ps.some(p => (p.steps||[]).some(s=>s.howto===h.id)));
+  return `<div class="crumb"><a href="#/">概览</a> / <a href="#/dept">按部门</a> / ${esc(d.name)}</div>
+  <h1>${esc(d.name)}</h1>
+  <p class="muted small" style="margin:8px 0 18px">该部门参与的流程 ${ps.length} 条，可直接进入的操作说明 ${howtos.length} 条。</p>
+  <div class="section-head"><h2>参与的流程</h2></div>
+  <div class="rows" style="margin-bottom:28px">${ps.map(p=>`<a class="row" href="#/process/${p.id}">
+    <div class="row-main"><span class="row-title">${esc(p.title)}</span><span class="row-sub">${esc(p.biz_code||'')}</span></div>
+    <div class="row-meta">${p.modules.map(modChip).join('')}</div></a>`).join('') || '<div class="empty">无</div>'}</div>
+  <div class="section-head"><h2>我的操作</h2></div>
+  <div class="rows">${howtos.map(h=>`<a class="row" href="#/howto/${h.id}">
+    <div class="row-main"><span class="row-title">${esc(h.title)}</span><span class="row-sub">${esc((h.tcode||[]).join(' / '))}</span></div>
+    <div class="row-meta">${badge(h.status)}</div></a>`).join('') || '<div class="empty">无</div>'}</div>
+  ${footer()}`;
+}
+
+/* ---------------- glossary ---------------- */
+function pageGlossary(params){
+  const q = (params.get('q')||'').toLowerCase();
+  let items = GLS.slice().sort((a,b)=>String(a.term).localeCompare(String(b.term),'zh'));
+  if(q) items = items.filter(g => (g.term+g.en+g.def+g.confuse).toLowerCase().includes(q));
+  const mods = [...new Set(GLS.map(g => String(g.module).split('/')[0]))].sort();
+  return `<div class="crumb"><a href="#/">概览</a> / 术语表</div><h1>术语表</h1>
+  <p class="muted small" style="margin:8px 0 16px">SAP 术语、项目内部叫法与行业用语的对照，用户与顾问共用一套解释。</p>
+  <div class="filters">
+    <input id="glsq" placeholder="过滤术语" value="${esc(params.get('q')||'')}" style="width:220px">
+    ${mods.map(m=>`<span class="chip" data-glsmod="${esc(m)}"><span class="dot" style="background:${modColor(m)}"></span>${esc(m)}</span>`).join('')}
+  </div>
+  <div class="gls-list">${items.map(g=>`<div class="gls-item" data-mod="${esc(String(g.module).split('/')[0])}">
+      <div><span class="gls-term">${esc(g.term)}</span><span class="gls-en">${esc(g.en||'')}</span>
+        <span class="small muted">${esc(g.module)}</span></div>
+      <div class="small" style="margin-top:4px">${esc(g.def)}</div>
+      ${g.confuse?`<div class="small muted" style="margin-top:3px">易混：${esc(g.confuse)}</div>`:''}
+    </div>`).join('') || '<div class="empty">没有匹配的术语</div>'}</div>
+  ${footer()}`;
+}
+
+/* ---------------- search page ---------------- */
+function pageSearch(params){
+  const q = params.get('q')||'';
+  const res = search(q);
+  const groups = {};
+  res.forEach(r => (groups[r.type] = groups[r.type]||[]).push(r));
+  return `<div class="crumb"><a href="#/">概览</a> / 检索</div>
+  <h1>“${esc(q)}” 的检索结果</h1>
+  <p class="muted small" style="margin:8px 0 20px">${res.length} 条 · 匹配流程名、业务流程码、事务代码、报错文本、文档编号</p>
+  ${Object.keys(groups).map(t=>`<section class="section" style="margin-top:24px">
+    <div class="section-head"><h2>${TYPELABEL[t]}</h2><span class="hint">${groups[t].length} 条</span></div>
+    <div class="rows">${groups[t].map(r=>`<a class="row" href="${hrefOf(r)}">
+      <div class="row-main"><span class="row-title">${esc(r.title)}</span><span class="row-sub">${esc(r.sub)}</span></div>
+      <div class="row-meta"><span class="small muted">${esc(r.id)}</span></div></a>`).join('')}</div>
+  </section>`).join('') || '<div class="empty">没有匹配结果。试试事务代码（MIRO / MIGO / VL02N）或流程码（MM TO BE-220）。</div>'}
+  ${footer()}`;
+}
+
+function pageEmpty(msg){
+  return `<div class="empty" style="margin-top:40px">${esc(msg)}</div>
+  <p class="small muted" style="margin-top:12px">可能原因：条目状态不是定稿（可打开顶栏「显示未定稿」），或该条目标记为仅顾问可见（切换到顾问视图）。</p>`;
+}
+
+/* ---------------- router ---------------- */
+function parse(){
+  const raw = (location.hash || '#/').slice(1);
+  const [path, qs] = raw.split('?');
+  return {parts: path.split('/').filter(Boolean), params: new URLSearchParams(qs||'')};
+}
+function render(){
+  const {parts, params} = parse();
+  const app = document.getElementById('app');
+  let html = '', active = '';
+  const [p0, p1] = parts;
+  try {
+    if(!p0){ html = pageHome(); active = 'home'; }
+    else if(p0 === 'project'){ html = pageProject(); active = 'home'; }
+    else if(p0 === 'process' && !p1){ html = pageProcessList(); active = 'process'; }
+    else if(p0 === 'process'){ html = pageProcess(p1); active = 'process'; }
+    else if(p0 === 'module' && p1){ html = pageModule(p1.toUpperCase()); active = 'module:'+p1.toUpperCase(); }
+    else if(p0 === 'howto' && p1){ html = pageHowto(p1); const h = IDX.howto[p1]; active = h ? 'module:'+h.module : ''; }
+    else if(p0 === 'docs'){ html = pageDocs(params); active = 'docs'; }
+    else if(p0 === 'dept'){ html = pageDept(p1); active = 'dept'; }
+    else if(p0 === 'glossary'){ html = pageGlossary(params); active = 'glossary'; }
+    else if(p0 === 'search'){ html = pageSearch(params); }
+    else html = pageEmpty('页面不存在');
+  } catch(e){
+    html = `<div class="empty">渲染出错：${esc(e.message)}</div>`;
+    console.error(e);
+  }
+  app.innerHTML = html;
+  renderNav(active);
+  window.scrollTo(0,0);
+  const dq = document.getElementById('docq');
+  if(dq) dq.addEventListener('input', () => {
+    const v = dq.value.trim();
+    const url = '#/docs' + (v ? '?q='+encodeURIComponent(v) : '');
+    history.replaceState(null,'',url);
+    const list = seeDoc().filter(d => (d.id+d.title+d.summary+d.type).toLowerCase().includes(v.toLowerCase()));
+    document.querySelector('#app tbody').innerHTML = list.map(d=>`<tr><td class="id">${esc(d.id)}</td>
+      <td><b style="font-weight:500">${esc(d.title)}</b><div class="small muted">${esc(d.summary)}</div></td>
+      <td class="small nowrap">${esc(d.type)}</td><td><span class="modlist">${esc((d.modules||[]).join(' · '))||'全局'}</span></td>
+      <td class="mono small nowrap">${esc(d.version)}</td><td class="nowrap">${badge(d.status)}</td>
+      <td class="small muted nowrap">${esc(d.date)}</td><td class="small">${esc(d.location)}</td></tr>`).join('')
+      || '<tr><td colspan="8" class="muted small">没有匹配的资料</td></tr>';
+  });
+  const gq = document.getElementById('glsq');
+  if(gq){
+    let mod = '';
+    const apply = () => {
+      const v = gq.value.trim().toLowerCase();
+      document.querySelectorAll('#app .gls-item').forEach(el => {
+        const okText = el.textContent.toLowerCase().includes(v);
+        const okMod = !mod || el.dataset.mod === mod;
+        el.style.display = (okText && okMod) ? '' : 'none';
+      });
+    };
+    gq.addEventListener('input', apply);
+    document.querySelectorAll('#app [data-glsmod]').forEach(ch => ch.addEventListener('click', () => {
+      const m = ch.dataset.glsmod;
+      const on = ch.classList.contains('on');
+      document.querySelectorAll('#app [data-glsmod]').forEach(x => x.classList.remove('on'));
+      if(!on){ ch.classList.add('on'); mod = m; } else { mod = ''; }
+      apply();
+    }));
+  }
+}
+
+/* ---------------- events ---------------- */
+document.getElementById('roleseg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  state.role = b.dataset.role; localStorage.setItem('skp.role', state.role);
+  buildHay(); render();
+});
+document.getElementById('draftbox').checked = state.draft;
+document.getElementById('draftbox').addEventListener('change', e => {
+  state.draft = e.target.checked; localStorage.setItem('skp.draft', state.draft ? '1':'0');
+  buildHay(); render();
+});
+const qEl = document.getElementById('q'), sEl = document.getElementById('suggest');
+let sel = -1;
+function closeSuggest(){ sEl.classList.remove('open'); sEl.innerHTML=''; sel=-1; }
+qEl.addEventListener('input', () => {
+  const q = qEl.value.trim();
+  if(!q){ closeSuggest(); return; }
+  const res = search(q).slice(0,7);
+  if(!res.length){ sEl.innerHTML = `<div style="padding:10px 12px;font-size:12.5px;color:var(--ink3)">无匹配结果</div>`; sEl.classList.add('open'); return; }
+  sEl.innerHTML = res.map((r,i)=>`<a href="${hrefOf(r)}" class="${i===0?'sel':''}"><span class="t">${TYPELABEL[r.type]}</span>
+    <span>${esc(r.title)}<span class="small muted" style="margin-left:8px">${esc(r.sub)}</span></span></a>`).join('')
+    + `<a href="#/search?q=${encodeURIComponent(q)}" style="color:var(--accent)"><span class="t">全部</span><span>查看全部结果</span></a>`;
+  sEl.classList.add('open'); sel = 0;
+});
+qEl.addEventListener('keydown', e => {
+  const links = [...sEl.querySelectorAll('a')];
+  if(e.key === 'ArrowDown'){ e.preventDefault(); sel = Math.min(sel+1, links.length-1); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); sel = Math.max(sel-1, 0); }
+  else if(e.key === 'Enter'){
+    e.preventDefault();
+    if(links[sel]){ location.hash = links[sel].getAttribute('href'); closeSuggest(); qEl.value=''; }
+    return;
+  } else if(e.key === 'Escape'){ closeSuggest(); qEl.blur(); return; }
+  links.forEach((l,i)=>l.classList.toggle('sel', i===sel));
+});
+qEl.addEventListener('blur', () => setTimeout(closeSuggest, 140));
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); qEl.focus(); qEl.select(); }
+  if(e.key === '/' && document.activeElement !== qEl && !/input|textarea/i.test((document.activeElement.tagName||''))){ e.preventDefault(); qEl.focus(); }
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if(c){ navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy); c.textContent='已复制'; setTimeout(()=>c.textContent='复制链接',1400); }
+  const f = e.target.closest('[data-feedback]');
+  if(f){ window.location.href = 'mailto:?subject=' + encodeURIComponent('[SKP] 内容反馈 ' + f.dataset.feedback)
+    + '&body=' + encodeURIComponent('条目：' + f.dataset.feedback + '\n问题类型：（错误 / 过时 / 缺步骤 / 其他）\n说明：\n'); }
+});
+window.addEventListener('hashchange', render);
+document.getElementById('projname').textContent = PROJ.short || '项目';
+buildHay(); render();
+})();
+</script>
+</body>
+</html>
