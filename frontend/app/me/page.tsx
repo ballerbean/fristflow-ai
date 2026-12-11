@@ -1,3 +1,4 @@
+import Link from "next/link";
 import styles from "./private.module.css";
 
 export default function MePage() {
@@ -25,7 +26,7 @@ export default function MePage() {
                 <span className="section-entry__count">进入 →</span>
               </div>
             </a>
-            <div className="section-entry">
+            <Link className="section-entry" href="/me/finance">
               <div className="section-entry__content">
                 <span className="section-entry__title">财务概览</span>
                 <span className="section-entry__description">
@@ -33,9 +34,9 @@ export default function MePage() {
                 </span>
               </div>
               <div className="section-entry__aside">
-                <span className="section-entry__count">即将上线</span>
+                <span className="section-entry__count">进入 →</span>
               </div>
-            </div>
+            </Link>
           </div>
         </div>
       </div>
