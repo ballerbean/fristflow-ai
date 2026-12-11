@@ -1,13 +1,21 @@
+import type { Metadata } from "next";
 import { apiGet, type Tag } from "@/lib/api";
 import EmptyState from "@/components/EmptyState";
 import TagPill from "@/components/TagPill";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "标签",
+  description: "按主题浏览已经公开的文章与记录。",
+  path: "/tags",
+});
 
 export default async function TagsPage() {
-  let tags: Tag[] = [];
+  let tags: Tag[] | null = null;
   try {
     tags = await apiGet<Tag[]>("/tags");
   } catch {
-    tags = [];
+    tags = null;
   }
 
   return (
@@ -19,7 +27,14 @@ export default async function TagsPage() {
           <p className="page-description">按主题浏览已经公开的文章与记录。</p>
         </header>
 
-        {tags.length > 0 ? (
+        {tags === null ? (
+          <EmptyState
+            actionHref="/tags"
+            actionLabel="重试"
+            description="请检查服务是否启动，或稍后重试。"
+            title="内容暂时无法读取"
+          />
+        ) : tags.length > 0 ? (
           <div className="tag-cloud">
             {tags.map((tag) => (
               <TagPill key={tag.slug} name={tag.name} slug={tag.slug} />

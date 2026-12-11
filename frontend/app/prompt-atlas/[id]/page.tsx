@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { pageMetadata } from "@/lib/metadata";
 import PromptCopy from "../prompt-copy";
 import {
   ATLAS_PROMPTS,
@@ -25,10 +26,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params;
   const prompt = atlasPrompt(id);
   if (!prompt) return { title: "提示词档案馆" };
-  return {
+  return pageMetadata({
     title: `${prompt.title} · 提示词档案馆`,
     description: prompt.summary,
-  };
+    path: `/prompt-atlas/${encodeURIComponent(prompt.id)}`,
+  });
 }
 
 /** 同分类内按 id 排序的相邻条目（数据里 id 形如 req-01，字典序即编号序）。 */

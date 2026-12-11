@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import { apiGet, type Article, type Paginated } from "@/lib/api";
 import CategoryListPage from "@/lib/category-page";
+import { CATEGORY_META } from "@/lib/content";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: CATEGORY_META.work.label,
+  description: CATEGORY_META.work.description,
+  path: "/work",
+});
 
 export default async function Page({
   searchParams,

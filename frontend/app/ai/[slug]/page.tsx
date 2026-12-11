@@ -1,7 +1,18 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { apiGet, type Article } from "@/lib/api";
 import ArticleDetail from "@/components/ArticleDetail";
+import { articlePageMetadata } from "@/lib/article-page-meta";
 import { decodeRouteSegment } from "@/lib/content";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug: rawSlug } = await params;
+  return articlePageMetadata(decodeRouteSegment(rawSlug), "ai");
+}
 
 export default async function Page({
   params,

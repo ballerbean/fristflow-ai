@@ -1,8 +1,16 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
 import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
 import { CATEGORY_META, categoryChapter } from "@/lib/content";
+import { pageMetadata, SITE_DESCRIPTION } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "个人门户",
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
 const DEFAULT_HERO = {
   title: "你好，我是 Bean。",
@@ -12,8 +20,25 @@ const DEFAULT_HERO = {
 /** TODO: 后续挪进 home_hero 设置，本卡先写死。 */
 const HERO_TAGLINE = "THINK LONG. GROW SLOWLY. COMPOUND QUIETLY.";
 
-const DEFAULT_CTA = { label: "从这里开始", href: "/notes" };
-const MAX_CHAPTERS = 6;
+const DEFAULT_CTAS: { label: string; href: string }[] = [
+  { label: "查看简历", href: "/resume" },
+  { label: "浏览项目", href: "/project" },
+];
+const CORE_CATEGORIES = ["work", "project", "notes", "resume"] as const;
+
+const DOMAIN_SUBLINKS: Partial<
+  Record<(typeof CORE_CATEGORIES)[number], { label: string; href: string }[]>
+> = {
+  project: [
+    { label: "功能墙", href: "/project/features" },
+    { label: "Prompt Atlas", href: "/prompt-atlas" },
+    { label: "AI 作品", href: "/ai/works" },
+  ],
+  notes: [
+    { label: "AI 思考", href: "/ai" },
+    { label: "英语课次", href: "/english" },
+  ],
+};
 
 function isSitePath(href: string | undefined): href is string {
   return typeof href === "string" && href.startsWith("/") && !href.startsWith("//");
@@ -27,14 +52,16 @@ function resolveHero(hero: HomeHero | undefined): { title: string; description: 
   };
 }
 
-/** 首页只保留一个文字 CTA：取设置里的第一个按钮，没有则回退到 /notes。 */
-function resolveCta(hero: HomeHero | undefined): { label: string; href: string } {
-  const button = hero?.buttons?.[0];
-  if (!button) return DEFAULT_CTA;
-  return {
-    label: button.label.trim() || DEFAULT_CTA.label,
-    href: isSitePath(button.href) ? button.href : DEFAULT_CTA.href,
-  };
+/** 首页支持最多两个文字 CTA（主/次动线），未配置时回退默认双入口。 */
+function resolveCtas(hero: HomeHero | undefined): { label: string; href: string }[] {
+  const buttons = (hero?.buttons ?? [])
+    .filter((btn) => btn.label?.trim() || isSitePath(btn.href))
+    .slice(0, 2)
+    .map((btn, index) => ({
+      label: btn.label.trim() || DEFAULT_CTAS[index]?.label || "了解更多",
+      href: isSitePath(btn.href) ? btn.href : DEFAULT_CTAS[index]?.href || "/notes",
+    }));
+  return buttons.length > 0 ? buttons : DEFAULT_CTAS;
 }
 
 /** 标题里的「Bean」用朱橙强调（Hero 字号 ≥28px，符合强调规则）。 */
@@ -65,14 +92,38 @@ export default async function Page() {
   }
 
   const hero = resolveHero(home?.hero);
-  const cta = resolveCta(home?.hero);
-  // 首页最多 6 章，保持三栏两行的整齐栅格。
-  const chapters = (home?.chapters ?? []).slice(0, MAX_CHAPTERS);
+  const ctas = resolveCtas(home?.hero);
+  const allChapters = home?.chapters ?? [];
+  const totalArticles = allChapters.reduce(
+    (sum, chapter) => sum + (typeof chapter.count === "number" ? chapter.count : 0),
+    0,
+  );
+  // 首页收口为四大核心域（2×2 网格），保持工作 / 项目 / 记录 / 简历有序排布。
+  const chapters = CORE_CATEGORIES.map((cat) => allChapters.find((c) => c.category === cat)).filter(
+    (c): c is NonNullable<typeof c> => Boolean(c),
+  );
 
   return (
     <>
       <section className="home-hero">
         <div className="container home-hero__inner">
+          {chapters.length > 0 && (
+            <p
+              className="home-hero__presence u-enter-item"
+              style={{ "--i": 0 } as CSSProperties}
+            >
+              <span aria-hidden="true" className="home-hero__presence-dot" />
+              <span>PERSONAL PORTAL</span>
+              <span aria-hidden="true">·</span>
+              <span>{chapters.length} DOMAINS</span>
+              {totalArticles > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{totalArticles} ARTICLES</span>
+                </>
+              )}
+            </p>
+          )}
           <h1
             className="home-hero__title u-hero u-enter-item"
             style={{ "--i": 0 } as CSSProperties}
@@ -91,24 +142,41 @@ export default async function Page() {
           >
             {hero.description}
           </p>
-          <Link
-            className="home-hero__cta u-enter-item"
-            href={cta.href}
-            style={{ "--i": 3 } as CSSProperties}
-          >
-            {cta.label} <span aria-hidden="true">→</span>
-          </Link>
+          <div className="home-hero__actions u-enter-item" style={{ "--i": 3 } as CSSProperties}>
+            {ctas.map((cta, index) => (
+              <Link
+                className={index === 0 ? "home-hero__cta" : "home-hero__cta home-hero__cta--secondary"}
+                href={cta.href}
+                key={`${cta.href}-${index}`}
+              >
+                {cta.label} <span aria-hidden="true">→</span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      {chapters.length > 0 ? (
-        <div className="container chapter-grid">
+      {home === null ? (
+        <div className="container home-empty">
+          <EmptyState
+            actionHref="/"
+            actionLabel="重试"
+            description="请检查服务是否启动，或稍后重试。"
+            title="内容暂时无法读取"
+          />
+        </div>
+      ) : chapters.length > 0 ? (
+        <div className="container chapter-grid chapter-grid--quad">
           {chapters.map((chapter, index) => {
             const meta = CATEGORY_META[chapter.category];
-            const { no, tone } = categoryChapter(chapter.category);
+            const { tone } = categoryChapter(chapter.category);
+            const no = String(index + 1).padStart(2, "0");
+            const displayLabel = chapter.category === "notes" ? "记录" : meta.label;
+            const sublinks =
+              DOMAIN_SUBLINKS[chapter.category as (typeof CORE_CATEGORIES)[number]] ?? [];
             return (
               <section
-                aria-label={meta.label}
+                aria-label={displayLabel}
                 className="chapter"
                 key={chapter.category}
                 style={{ "--i": index } as CSSProperties}
@@ -121,8 +189,13 @@ export default async function Page() {
                   >
                     {no}
                   </span>
-                  <span className="chapter__label u-label-latin">{meta.latin}</span>
-                  <span className="chapter__title u-chapter">{meta.label}</span>
+                  <span className="chapter__label u-label-latin">
+                    {meta.latin}
+                    {typeof chapter.count === "number" && chapter.count > 0 ? (
+                      <span className="chapter__count"> · {chapter.count}</span>
+                    ) : null}
+                  </span>
+                  <span className="chapter__title u-chapter">{displayLabel}</span>
                 </Link>
                 <p className="chapter__desc">{meta.description}</p>
                 <ul className="chapter__items">
@@ -141,9 +214,20 @@ export default async function Page() {
                     </li>
                   ))}
                 </ul>
-                <Link className="chapter__cta" href={`/${chapter.category}`}>
-                  进入{meta.label} <span aria-hidden="true">→</span>
-                </Link>
+                <div className="chapter__footer">
+                  <Link className="chapter__cta" href={`/${chapter.category}`}>
+                    进入{displayLabel} <span aria-hidden="true">→</span>
+                  </Link>
+                  {sublinks.length > 0 && (
+                    <div className="chapter__sublinks">
+                      {sublinks.map((sub) => (
+                        <Link className="chapter__sublink" href={sub.href} key={sub.href}>
+                          {sub.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </section>
             );
           })}
