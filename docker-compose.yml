@@ -71,7 +71,7 @@ services:
       DJANGO_PUBLIC_BASE_URL: ${DJANGO_PUBLIC_BASE_URL:-http://localhost:8000}
       # canonical 站点 URL（sitemap / rss 用）；上线前在 .env 填写。
       # 默认取与代码一致的占位值，避免透传空串导致 `??` 兜底失效
-      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://example.com}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
       NODE_ENV: production
     ports:
       - "3000:3000"
