@@ -6,7 +6,6 @@ export default function SiteFooter() {
       <div className="container footer-inner">
         <p className="footer-copy">© {new Date().getFullYear()} Bean</p>
         <nav className="footer-links" aria-label="页脚导航">
-          <a href="/ledger">记账</a>
           <Link href="/rss.xml">RSS</Link>
           <Link href="/about">关于</Link>
           <a href="https://github.com/ballerbean" rel="noopener noreferrer" target="_blank">
