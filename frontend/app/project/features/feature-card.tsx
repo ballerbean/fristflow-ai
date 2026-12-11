@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Article, FeatureStatus } from "@/lib/api";
 
 const STATUS_LABELS: Record<FeatureStatus, string> = {
@@ -26,6 +27,7 @@ function featureStatus(value: unknown): FeatureStatus | null {
 export default function FeatureCard({ article }: { article: Article }) {
   const meta = article.meta ?? {};
   const href = entryHref(meta.entry_url);
+  const isInternal = href !== null && href.startsWith("/") && !href.startsWith("//");
   const status = featureStatus(meta.status);
   const tech = Array.isArray(meta.tech)
     ? meta.tech.filter((item): item is string => typeof item === "string" && item.length > 0)
@@ -56,8 +58,9 @@ export default function FeatureCard({ article }: { article: Article }) {
       )}
       {href && (
         <span className="feature-card__action">
-          进入<span aria-hidden="true"> →</span>
-          <span className="sr-only">（新标签页打开）</span>
+          {isInternal ? "进入" : "打开"}
+          <span aria-hidden="true"> →</span>
+          {!isInternal && <span className="sr-only">（新标签页打开）</span>}
         </span>
       )}
     </>
@@ -65,6 +68,14 @@ export default function FeatureCard({ article }: { article: Article }) {
 
   if (!href) {
     return <article className="feature-card">{body}</article>;
+  }
+
+  if (isInternal) {
+    return (
+      <Link className="feature-card feature-card--link" href={href}>
+        {body}
+      </Link>
+    );
   }
 
   return (
