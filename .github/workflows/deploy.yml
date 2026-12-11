@@ -15,6 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: 占位——等待生产基础设施就绪后补充部署步骤
         run: echo "生产部署步骤待生产环境就绪后启用"
