@@ -102,6 +102,44 @@ def test_site_setting_change_writes_audit_log(client: Client, django_user_model)
     ).exists()
 
 
+# ── About 契约 ──
+
+
+def test_about_accepts_string_value(client: Client) -> None:
+    SiteSetting.objects.create(key="about", value="关于正文")
+
+    resp = client.get("/api/v1/public/pages/about")
+
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["content"] == "关于正文"
+    assert payload["updated_at"]
+
+
+def test_about_accepts_content_object(client: Client) -> None:
+    SiteSetting.objects.create(key="about", value={"content": "对象正文"})
+
+    resp = client.get("/api/v1/public/pages/about")
+
+    assert resp.status_code == 200
+    assert resp.json()["content"] == "对象正文"
+
+
+def test_about_invalid_shape_returns_empty_content(client: Client) -> None:
+    SiteSetting.objects.create(key="about", value={"unexpected": "x"})
+
+    resp = client.get("/api/v1/public/pages/about")
+
+    assert resp.status_code == 200
+    assert resp.json()["content"] == ""
+
+
+def test_about_missing_returns_404(client: Client) -> None:
+    resp = client.get("/api/v1/public/pages/about")
+
+    assert resp.status_code == 404
+
+
 # ── meta 白名单 ──
 
 

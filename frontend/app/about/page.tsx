@@ -1,11 +1,25 @@
+import type { Metadata } from "next";
 import { apiGet } from "@/lib/api";
 import EmptyState from "@/components/EmptyState";
 import Prose from "@/components/Prose";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "关于",
+  description: "关于这个门户，以及内容背后的工作与生活。",
+  path: "/about",
+});
+
+interface AboutData {
+  content: string;
+  updated_at: string;
+}
 
 export default async function AboutPage() {
   let content = "";
   try {
-    content = await apiGet<string>("/pages/about");
+    const data = await apiGet<AboutData | string>("/pages/about");
+    content = typeof data === "string" ? data : data.content;
   } catch {
     content = "";
   }
