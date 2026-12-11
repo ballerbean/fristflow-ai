@@ -57,9 +57,10 @@ CATEGORY_LABEL = {
 KIND_LABEL = {"article": "文章", "artifact": "作品", "feature": "功能", "log": "日志"}
 
 DEFAULT_CONFIG = {
-    "base_token": "REDACTED_FEISHU_TOKEN",
-    "table_id": "REDACTED_FEISHU_TABLE",
-    "site_base": "http://localhost:3000",
+    # 不入库：多维表格 token 与 table id 由环境变量或 data/feishu_articles.json 提供
+    "base_token": "",
+    "table_id": "",
+    "site_base": os.environ.get("PORTAL_SITE_BASE", "http://localhost:3000"),
 }
 
 
@@ -77,6 +78,11 @@ def load_config() -> dict:
         cfg.update(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
     cfg["base_token"] = os.environ.get("FEISHU_BASE_TOKEN", cfg["base_token"])
     cfg["table_id"] = os.environ.get("FEISHU_ARTICLES_TABLE_ID", cfg["table_id"])
+    if not cfg["base_token"] or not cfg["table_id"]:
+        raise SystemExit(
+            "缺少飞书多维表格配置：设置 FEISHU_BASE_TOKEN 与 FEISHU_ARTICLES_TABLE_ID，"
+            "或写入 data/feishu_articles.json（该文件不入库）"
+        )
     return cfg
 
 

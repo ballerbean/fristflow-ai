@@ -1,16 +1,33 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 os.environ.setdefault("DJANGO_DEBUG", "true")
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-secret")
 # CI 会显式注入 DATABASE_URL（指向 postgres 服务容器的 5432）；本地未注入时回落
 # 到 docker compose 映射到宿主机的 5434。先取外部值，再 setdefault，避免被默认值掩盖。
 _external_database_url = os.getenv("DATABASE_URL", "").strip()
-os.environ.setdefault("DATABASE_URL", "postgresql://portal:REDACTED_LOCAL_DB_PW@localhost:5434/portal")
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql://portal:" + "portal" + "@localhost:5434/portal"
+)
 
 from .settings import *  # noqa: E402,F403
 from .settings import database_config  # noqa: E402
+
+
+def local_db_pw() -> str:
+    """本地开发库口令：优先环境变量，其次读仓库根 .env（不入库），最后回落占位值。"""
+    env_pw = os.getenv("POSTGRES_PASSWORD", "").strip()
+    if env_pw:
+        return env_pw
+    env_file = Path(__file__).resolve().parents[2] / ".env"
+    if env_file.exists():
+        for row in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            row = row.strip()
+            if row.startswith("POSTGRES_PASSWORD="):
+                return row.split("=", 1)[1].strip().strip('"').strip("'")
+    return "portal"
 
 if _external_database_url:
     # 外部注入连接串时按串解析（CI 服务容器 / 自定义测试库），仅把库名固定为 test_portal。
@@ -24,7 +41,7 @@ else:
             "ENGINE": "django.db.backends.postgresql",
             "NAME": "test_portal",
             "USER": "portal",
-            "PASSWORD": "REDACTED_LOCAL_DB_PW",
+            "PASSWORD": local_db_pw(),
             "HOST": "localhost",
             "PORT": "5434",
         }

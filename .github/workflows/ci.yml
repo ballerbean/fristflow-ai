@@ -28,7 +28,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: portal
-          POSTGRES_PASSWORD: REDACTED_CI_VALUE
+          POSTGRES_PASSWORD: portal
           POSTGRES_DB: portal
         ports:
           - 5432:5432
@@ -40,8 +40,8 @@ jobs:
 
     env:
       DJANGO_DEBUG: 'true'
-      DJANGO_SECRET_KEY: REDACTED_CI_VALUE
-      DATABASE_URL: postgresql://portal:REDACTED_CI_VALUE@localhost:5432/portal
+      DJANGO_SECRET_KEY: ci-local-value
+      DATABASE_URL: postgresql://portal:portal@localhost:5432/portal
 
     defaults:
       run:
