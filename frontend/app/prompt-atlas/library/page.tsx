@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import type { CSSProperties } from "react";
+import { pageMetadata } from "@/lib/metadata";
 import { ATLAS_CATEGORIES, ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
 import LibraryBrowser from "./browser";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "提示词书架",
   description: "全部提示词馆藏的搜索与筛选：按分类、难度，或关键词命中标题、摘要、正文与标签。",
-};
+  path: "/prompt-atlas/library",
+});
 
 /**
  * 父段 app/prompt-atlas/page.tsx 导出了 force-dynamic，而 Next 的 `dynamic` 会向子段继承；

@@ -1,8 +1,24 @@
+import type { Metadata } from "next";
 import { apiGet, type Article, type Paginated } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
 import EmptyState from "@/components/EmptyState";
 import Pagination from "@/components/Pagination";
 import { decodeRouteSegment } from "@/lib/content";
+import { pageMetadata } from "@/lib/metadata";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tag: string }>;
+}): Promise<Metadata> {
+  const { tag: rawTag } = await params;
+  const tag = decodeRouteSegment(rawTag);
+  return pageMetadata({
+    title: `标签：${tag}`,
+    description: `与「${tag}」相关的公开文章与记录。`,
+    path: `/tags/${encodeURIComponent(tag)}`,
+  });
+}
 
 export default async function TagPage({
   params,
@@ -33,7 +49,14 @@ export default async function TagPage({
           <p className="page-description">与「{tag}」相关的公开文章与记录。</p>
         </header>
 
-        {articles.length > 0 ? (
+        {data === null ? (
+          <EmptyState
+            actionHref={`/tags/${encodeURIComponent(tag)}`}
+            actionLabel="重试"
+            description="请检查服务是否启动，或稍后重试。"
+            title="内容暂时无法读取"
+          />
+        ) : articles.length > 0 ? (
           <>
             <div className="article-list">
               {articles.map((article) => (

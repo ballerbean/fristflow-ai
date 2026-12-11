@@ -2,11 +2,13 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { CATEGORY_META, categoryChapter } from "@/lib/content";
 
-export type ProjectTab = "features" | "articles";
+export type ProjectTab = "features" | "articles" | "prompt-atlas" | "ai-works";
 
 const TABS: { key: ProjectTab; href: string; label: string; latin: string }[] = [
-  { key: "features", href: "/project/features", label: "功能", latin: "FEATURES" },
+  { key: "features", href: "/project/features", label: "功能墙", latin: "FEATURES" },
   { key: "articles", href: "/project", label: "文章", latin: "ARTICLES" },
+  { key: "prompt-atlas", href: "/prompt-atlas", label: "Prompt Atlas", latin: "ATLAS" },
+  { key: "ai-works", href: "/ai/works", label: "AI 作品", latin: "AI WORKS" },
 ];
 
 /** 项目板块共用页头：分类首屏 + 功能/文章二级目录。 */

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { categoryChapter } from "@/lib/content";
+import { pageMetadata } from "@/lib/metadata";
 import {
   ATLAS_CATEGORIES,
   ATLAS_PROMPTS,
@@ -10,10 +11,11 @@ import {
 } from "@/lib/prompt-atlas/data";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "提示词档案馆",
   description: "从知识库提炼的可复用提示词，按工作场景归档。",
-};
+  path: "/prompt-atlas",
+});
 
 /** 档案馆是静态数据页（数据在 lib/prompt-atlas/data.ts），不走后台；今日一签按 UTC 日序现算，故每次请求重新渲染。 */
 export const dynamic = "force-dynamic";

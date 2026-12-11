@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import { fetchArticles } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
 import EmptyState from "@/components/EmptyState";
 import Pagination from "@/components/Pagination";
+import { CATEGORY_META } from "@/lib/content";
+import { pageMetadata } from "@/lib/metadata";
 import ProjectHeader from "./project-header";
+
+export const metadata: Metadata = pageMetadata({
+  title: CATEGORY_META.project.label,
+  description: CATEGORY_META.project.description,
+  path: "/project",
+});
 
 export default async function Page({
   searchParams,
@@ -29,10 +38,19 @@ export default async function Page({
             <p className="category-archive__label u-label-latin">
               THE ARCHIVE <span className="category-archive__zh">这个分类的内容</span>
             </p>
-            <span className="category-archive__count u-meta">{data?.total ?? 0} 篇</span>
+            <span className="category-archive__count u-meta">
+              {data === null ? "—" : `${data.total} 篇`}
+            </span>
           </div>
 
-          {articles.length > 0 ? (
+          {data === null ? (
+            <EmptyState
+              actionHref="/project"
+              actionLabel="重试"
+              description="请检查服务是否启动，或稍后重试。"
+              title="内容暂时无法读取"
+            />
+          ) : articles.length > 0 ? (
             <>
               <div className="article-list">
                 {articles.map((article, index) => (

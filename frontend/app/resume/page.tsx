@@ -4,6 +4,7 @@ import EmptyState from "@/components/EmptyState";
 import PrintButton from "./PrintButton";
 import Prose from "@/components/Prose";
 import { apiGet, type Article, type Paginated } from "@/lib/api";
+import { pageMetadata } from "@/lib/metadata";
 import {
   fetchResume,
   type ResumeData,
@@ -14,10 +15,11 @@ import {
 } from "@/lib/resume-api";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "个人简历",
   description: "个人经历、能力结构与职业线索的公开整理。",
-};
+  path: "/resume",
+});
 
 const FULL_LEVEL = 5;
 

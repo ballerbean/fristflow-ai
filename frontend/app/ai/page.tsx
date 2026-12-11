@@ -6,11 +6,13 @@ import ArtifactGrid from "@/components/ArtifactGrid";
 import EmptyState from "@/components/EmptyState";
 import Pagination from "@/components/Pagination";
 import { CATEGORY_META, categoryChapter } from "@/lib/content";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "AI 探索",
-  description: "AI 相关的实践文章、工具与作品。",
-};
+export const metadata: Metadata = pageMetadata({
+  title: CATEGORY_META.ai.label,
+  description: CATEGORY_META.ai.description,
+  path: "/ai",
+});
 
 export default async function Page({
   searchParams,
@@ -74,7 +76,14 @@ export default async function Page({
             </h2>
             <p className="ai-section__description">按发布时间排列的实践记录与方法沉淀。</p>
           </div>
-          {articleItems.length > 0 ? (
+          {articles === null ? (
+            <EmptyState
+              actionHref="/ai"
+              actionLabel="重试"
+              description="请检查服务是否启动，或稍后重试。"
+              title="内容暂时无法读取"
+            />
+          ) : articleItems.length > 0 ? (
             <>
               <div className="article-list">
                 {articleItems.map((article, index) => (
@@ -107,7 +116,14 @@ export default async function Page({
             </h2>
             <p className="ai-section__description">可以直接打开的工具、可交互的演示与图片记录。</p>
           </div>
-          {artifactItems.length > 0 ? (
+          {artifacts === null ? (
+            <EmptyState
+              actionHref="/ai"
+              actionLabel="重试"
+              description="请检查服务是否启动，或稍后重试。"
+              title="内容暂时无法读取"
+            />
+          ) : artifactItems.length > 0 ? (
             <ArtifactGrid articles={artifactItems} />
           ) : (
             <EmptyState
