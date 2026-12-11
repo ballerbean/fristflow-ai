@@ -2,6 +2,7 @@ import React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
+import ProseCodeBlock from "@/components/ProseCodeBlock";
 import { nextHeadingId } from "@/lib/content";
 
 function nodeText(children: React.ReactNode): string {
@@ -47,6 +48,7 @@ export default function Prose({ content }: { content: string }) {
     h3: ({ children }) => (
       <h3 id={nextHeadingId(nodeText(children), headingCounts)}>{children}</h3>
     ),
+    pre: ({ children }) => <ProseCodeBlock>{children}</ProseCodeBlock>,
     img: ProseImage,
   };
 
