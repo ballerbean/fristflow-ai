@@ -1,12 +1,26 @@
 import { apiGet, type Article, type Paginated } from "@/lib/api";
+import { hasArticleDetailPage } from "@/lib/content";
 import { ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
+import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export async function GET(): Promise<Response> {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
-  // 公开页面清单：分类页、项目功能墙、提示词档案馆。
-  // /ledger 是私有应用（robots 已 Disallow），不进 sitemap。
+  const base = siteUrl();
+  const entries = new Map<string, string | null>();
+  const add = (loc: string, lastmod: string | null = null) => {
+    if (!entries.has(loc)) entries.set(loc, lastmod);
+  };
+
+  // 只列可索引的公开页面；搜索页 noindex，私有区由 robots 排除。
   const staticRoutes = [
     "",
     "/resume",
@@ -22,27 +36,38 @@ export async function GET(): Promise<Response> {
     "/prompt-atlas",
     "/prompt-atlas/library",
     "/tags",
-    "/search",
     "/about",
   ];
-  const urls = staticRoutes.map(
-    (p) => `  <url><loc>${base}${p}</loc><lastmod>${new Date().toISOString()}</lastmod></url>`,
-  );
-  for (const p of ATLAS_PROMPTS) {
-    urls.push(
-      `  <url><loc>${base}/prompt-atlas/${p.id}</loc><lastmod>${new Date().toISOString()}</lastmod></url>`,
-    );
+  for (const path of staticRoutes) add(`${base}${path}`);
+
+  for (const prompt of ATLAS_PROMPTS) {
+    add(`${base}/prompt-atlas/${encodeURIComponent(prompt.id)}`);
   }
+
   try {
-    const data = await apiGet<Paginated<Article>>("/articles?page=1&page_size=50");
-    for (const a of data.items) {
-      urls.push(
-        `  <url><loc>${base}/${a.category}/${a.slug}</loc><lastmod>${a.updated_at}</lastmod></url>`,
+    let page = 1;
+    while (page <= 100) {
+      const data = await apiGet<Paginated<Article>>(
+        `/articles?page=${page}&page_size=50`,
       );
+      for (const article of data.items) {
+        if (!hasArticleDetailPage(article.category)) continue;
+        add(
+          `${base}/${encodeURIComponent(article.category)}/${encodeURIComponent(article.slug)}`,
+          article.updated_at,
+        );
+      }
+      if (data.items.length === 0 || page * data.page_size >= data.total) break;
+      page += 1;
     }
   } catch {
-    // DB 不可达时仅输出静态路由
+    // DB 不可达时仅输出静态路由，保持 XML 合法。
   }
+
+  const urls = [...entries].map(([loc, lastmod]) => {
+    const lastmodTag = lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : "";
+    return `  <url><loc>${escapeXml(loc)}</loc>${lastmodTag}</url>`;
+  });
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.join("\n")}

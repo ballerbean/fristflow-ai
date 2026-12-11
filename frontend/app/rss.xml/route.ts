@@ -1,39 +1,65 @@
 import { apiGet, type Article, type Paginated } from "@/lib/api";
+import { hasArticleDetailPage } from "@/lib/content";
+import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
-function escapeXml(s: string): string {
-  return s
+function escapeXml(value: string): string {
+  return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
+/** RSS pubDate 必须是 RFC 822；无效日期直接省略。 */
+function rssDate(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toUTCString();
+}
+
 export async function GET(): Promise<Response> {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
+  const base = siteUrl();
+  const seen = new Set<string>();
   let items = "";
+
   try {
-    const data = await apiGet<Paginated<Article>>("/articles?page=1&page_size=50");
-    for (const a of data.items) {
-      items += `<item>
-  <title>${escapeXml(a.title)}</title>
-  <link>${base}/${a.category}/${a.slug}</link>
-  <guid isPermaLink="true">${base}/${a.category}/${a.slug}</guid>
-  <pubDate>${a.published_at ?? a.updated_at}</pubDate>
-  ${a.summary ? `<description>${escapeXml(a.summary)}</description>` : ""}
+    let page = 1;
+    while (page <= 100) {
+      const data = await apiGet<Paginated<Article>>(
+        `/articles?page=${page}&page_size=50`,
+      );
+      for (const article of data.items) {
+        if (!hasArticleDetailPage(article.category)) continue;
+        const link = `${base}/${encodeURIComponent(article.category)}/${encodeURIComponent(article.slug)}`;
+        if (seen.has(link)) continue;
+        seen.add(link);
+
+        const pubDate = rssDate(article.published_at ?? article.updated_at);
+        items += `<item>
+  <title>${escapeXml(article.title)}</title>
+  <link>${escapeXml(link)}</link>
+  <guid isPermaLink="true">${escapeXml(link)}</guid>
+  ${pubDate ? `<pubDate>${pubDate}</pubDate>` : ""}
+  ${article.summary ? `<description>${escapeXml(article.summary)}</description>` : ""}
 </item>
 `;
+      }
+      if (data.items.length === 0 || page * data.page_size >= data.total) break;
+      page += 1;
     }
   } catch {
-    // DB 不可达时输出空 feed
+    // DB 不可达时输出空 feed。
   }
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Bean</title>
-    <link>${base}</link>
+    <link>${escapeXml(base)}</link>
     <description>个人门户站</description>
+    <language>zh-cn</language>
 ${items}  </channel>
 </rss>`;
   return new Response(xml, {
