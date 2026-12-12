@@ -7,9 +7,8 @@ import {
 import { searchStaticEntries } from "@/lib/search-index";
 
 describe("SAP 知识专题数据", () => {
-  it("精选 12-15 篇且每组都有内容", () => {
-    expect(SAP_KNOWLEDGE.length).toBeGreaterThanOrEqual(12);
-    expect(SAP_KNOWLEDGE.length).toBeLessThanOrEqual(15);
+  it("精选 15 篇加接口 FS 3 篇且每组都有内容", () => {
+    expect(SAP_KNOWLEDGE.length).toBe(18);
     for (const group of SAP_KNOWLEDGE_GROUPS) {
       expect(SAP_KNOWLEDGE.some((entry) => entry.group === group.name)).toBe(true);
     }
@@ -18,7 +17,11 @@ describe("SAP 知识专题数据", () => {
   it("每篇都有核实链接、署名与五段要点", () => {
     const ids = new Set<string>();
     for (const entry of SAP_KNOWLEDGE) {
-      expect(entry.url).toMatch(/^https:\/\/community\.sap\.com(:443)?\//);
+      if (entry.group === "接口 FS 与集成") {
+        expect(entry.url).toBeUndefined();
+      } else {
+        expect(entry.url).toMatch(/^https:\/\/community\.sap\.com(:443)?\//);
+      }
       expect(entry.author.length).toBeGreaterThan(0);
       expect(entry.date.length).toBeGreaterThan(0);
       expect(entry.scenario.length).toBeGreaterThan(40);
@@ -41,6 +44,11 @@ describe("SAP 知识专题数据", () => {
     expect(
       searchStaticEntries("SAP 知识专题").some(
         (hit) => hit.href === "/ai/sap-knowledge",
+      ),
+    ).toBe(true);
+    expect(
+      searchStaticEntries("接口 FS").some((hit) =>
+        hit.href.startsWith("/ai/sap-knowledge#interface-fs"),
       ),
     ).toBe(true);
     expect(

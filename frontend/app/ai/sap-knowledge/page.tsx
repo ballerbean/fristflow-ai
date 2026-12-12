@@ -43,11 +43,15 @@ function EntryRow({ entry, index }: { entry: SapKnowledgeEntry; index: number })
         <Field label="系统操作" text={entry.operations} />
         <Field label="解决方案" text={entry.solution} />
         <Field label="集成关键点" text={entry.integration} />
-        <p className={styles.source}>
-          <a href={entry.url} target="_blank" rel="noreferrer">
-            SAP Community 原文 ↗
-          </a>
-        </p>
+        {entry.url ? (
+          <p className={styles.source}>
+            <a href={entry.url} target="_blank" rel="noreferrer">
+              SAP Community 原文 ↗
+            </a>
+          </p>
+        ) : (
+          <p className={styles.source}>原创整理 · 场景已脱敏</p>
+        )}
       </div>
     </article>
   );
@@ -79,7 +83,7 @@ export default function Page() {
           <dl className={styles.facts}>
             <div>
               <dt>本期精选</dt>
-              <dd>{SAP_KNOWLEDGE.length} 篇 · {SAP_KNOWLEDGE_GROUPS.length} 个模块</dd>
+              <dd>{SAP_KNOWLEDGE.length} 篇 · {SAP_KNOWLEDGE_GROUPS.length} 个分组</dd>
             </div>
             <div>
               <dt>整理方式</dt>
@@ -129,6 +133,22 @@ export default function Page() {
               <p className={`u-label-latin ${styles.groupLabel}`}>{group.latin}</p>
               <h2 className={styles.groupTitle}>{group.name}</h2>
               <p className={styles.groupLede}>{group.lede}</p>
+            {group.name === "接口 FS 与集成" ? (
+              <figure className={styles.mapFigure}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/sap-interface-knowledge-map.png"
+                  alt="接口知识地图：外围系统把订单送进 SAP，谁打电话、包裹装什么、数量价格上锁、重复寄送、出错处理与每天对账"
+                  width={1920}
+                  height={1280}
+                  loading="lazy"
+                />
+                <figcaption>
+                  一张图看懂接口：谁生单谁打电话 · 每单有编号 · 数量价格上锁 ·
+                  出错要回话 · 天天对账
+                </figcaption>
+              </figure>
+            ) : null}
               <div>
                 {entries.map((entry) => (
                   <EntryRow

@@ -274,6 +274,50 @@
   transform: translateX(4px);
 }
 
+/* ===== 精选专题（静态沉淀，首页直达） ===== */
+.home-featured {
+  padding-bottom: var(--section-y);
+}
+
+.home-featured__header {
+  max-width: 640px;
+}
+
+.home-featured__header .eyebrow {
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+}
+
+.home-featured__title {
+  margin-top: var(--space-sm);
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.home-featured__desc {
+  margin-top: var(--space-md);
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+/* 复用章节网格，但间距由本节控制，避免与上方网格双倍留白叠加。 */
+.home-featured__grid {
+  margin-top: var(--space-3xl);
+  padding-bottom: 0;
+  row-gap: var(--space-5xl);
+}
+
 /* 无公开内容时不留空网格，直接给空态并保留章节留白。 */
 .home-empty {
   margin-top: var(--chapter-gap);

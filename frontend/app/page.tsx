@@ -6,6 +6,10 @@ import { CountUp, MagneticLink } from "@/components/motion";
 import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
 import { CATEGORY_META, categoryChapter } from "@/lib/content";
 import { pageMetadata, SITE_DESCRIPTION } from "@/lib/metadata";
+import { FDE_COURSES } from "@/lib/claude-fde";
+import { SAP_KNOWLEDGE, SAP_KNOWLEDGE_GROUPS } from "@/lib/sap-knowledge";
+import { WORKS } from "@/lib/works";
+import { X_PICKS } from "@/lib/x-picks";
 
 export const metadata: Metadata = pageMetadata({
   title: "个人门户",
@@ -36,6 +40,7 @@ const DOMAIN_SUBLINKS: Partial<
     { label: "AI 作品", href: "/ai/works" },
   ],
   notes: [
+    { label: "SAP 知识专题", href: "/ai/sap-knowledge" },
     { label: "AI 思考", href: "/ai" },
     { label: "英语课次", href: "/english" },
   ],
@@ -82,6 +87,96 @@ function renderTitle(title: string): ReactNode {
 function formatMonthDay(value: string | null): string {
   if (!value || value.length < 10) return "——";
   return `${value.slice(5, 7)}.${value.slice(8, 10)}`;
+}
+
+
+/** 精选专题：静态内容不依赖后端，首页直达核心沉淀（面试/晋升展示动线）。计数从数据源计算，不写死。 */
+const FEATURED_TOPICS: {
+  latin: string;
+  title: string;
+  href: string;
+  tone: string;
+  countLabel: string;
+  description: string;
+}[] = [
+  {
+    latin: "SAP KNOWLEDGE",
+    title: "SAP 知识专题",
+    href: "/ai/sap-knowledge",
+    tone: "sky",
+    countLabel: `${SAP_KNOWLEDGE.length} 篇 · ${SAP_KNOWLEDGE_GROUPS.length} 组`,
+    description: "MM / WM / QM 一体化全景与实战整理，含接口 FS 与集成：方向、字段映射、幂等、回执与对账。",
+  },
+  {
+    latin: "AI WORKS",
+    title: "AI 作品",
+    href: "/ai/works",
+    tone: "pink",
+    countLabel: `${WORKS.length} 件作品`,
+    description: "可直接打开体验的交互作品：知识图谱、方法论页面与工具，把能力做成看得见的东西。",
+  },
+  {
+    latin: "CLAUDE FDE",
+    title: "Claude FDE 学习",
+    href: "/ai/works/claude-fde",
+    tone: "lilac",
+    countLabel: `${FDE_COURSES.length} 门课 · 阶段 0–8`,
+    description: "Forward Deployed Engineering 学习路径：课程地图、落地 playbook 与可复制的试点计划模板。",
+  },
+  {
+    latin: "X PICKS",
+    title: "X 精选",
+    href: "/ai/x-picks",
+    tone: "mint",
+    countLabel: `${X_PICKS.length} 条核实整理`,
+    description: "从 X 抓取并逐条核实的方法论与案例：供应链、FDE、Agent 工程与独立开发。",
+  },
+];
+
+function FeaturedTopics() {
+  return (
+    <section aria-labelledby="home-featured-title" className="container home-featured">
+      <header className="home-featured__header">
+        <p className="eyebrow">FEATURED / TOPICS</p>
+        <h2 className="home-featured__title" id="home-featured-title">
+          精选专题
+        </h2>
+        <p className="home-featured__desc">
+          不依赖后台发布的静态沉淀：打开就能看，是这个门户最能说明能力的部分。
+        </p>
+      </header>
+      <div className="chapter-grid chapter-grid--quad home-featured__grid">
+        {FEATURED_TOPICS.map((topic, index) => (
+          <section
+            aria-label={topic.title}
+            className="chapter"
+            key={topic.href}
+            style={{ "--i": index } as CSSProperties}
+          >
+            <Link className="chapter__link" href={topic.href}>
+              <span
+                aria-hidden="true"
+                className="chapter__number u-chapter"
+                style={{ color: `var(--chapter-${topic.tone})` }}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="chapter__label u-label-latin">
+                {topic.latin} · {topic.countLabel}
+              </span>
+              <span className="chapter__title u-chapter">{topic.title}</span>
+            </Link>
+            <p className="chapter__desc">{topic.description}</p>
+            <div className="chapter__footer">
+              <Link className="chapter__cta" href={topic.href}>
+                进入{topic.title} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export default async function Page() {
@@ -242,6 +337,7 @@ export default async function Page() {
           <EmptyState title="暂无公开内容" />
         </div>
       )}
+      <FeaturedTopics />
     </>
   );
 }

@@ -223,3 +223,7 @@
 .flowTable td {
   color: var(--color-secondary-strong);
 }
+
+.mapFigure { margin: 0 0 36px; }
+.mapFigure img { width: 100%; height: auto; display: block; border: 1px solid var(--color-hairline, #D5D5D2); }
+.mapFigure figcaption { margin-top: 10px; font-size: 13px; color: var(--color-secondary-strong, #5A5B5D); }
