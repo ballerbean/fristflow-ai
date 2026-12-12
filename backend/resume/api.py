@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings as _dj_settings
 from django.http import HttpRequest
 from ninja import NinjaAPI
 
@@ -10,6 +11,8 @@ resume_api = NinjaAPI(
     title="Fristflow Resume API",
     version="1.0",
     urls_namespace="resume_api",
+    docs_url="/docs" if _dj_settings.DEBUG else None,
+    openapi_url="/openapi.json" if _dj_settings.DEBUG else None,
 )
 
 

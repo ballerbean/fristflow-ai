@@ -58,3 +58,25 @@ staging/
 
 # ---------- 日志 ----------
 *.log
+
+# ---------- 密钥与备份（安全审计补强） ----------
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql
+*.dump
+*.sqlite3
+credentials*.json
+.npmrc
+.netrc
+*.tfstate
+*.tfstate.*
+logs/
+.obsidian/
+.env.*
+!.env.example
+
+# 生产部署包
+!.env.production.example
+backups/

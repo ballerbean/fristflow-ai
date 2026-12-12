@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from django.conf import settings as _dj_settings
 from django.db.models import Count, Q
 from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI
@@ -19,10 +20,15 @@ from .models import (
     VocabSnapshot,
 )
 
+_DOCS = "/docs" if _dj_settings.DEBUG else None
+_OPENAPI = "/openapi.json" if _dj_settings.DEBUG else None
+
 english_api = NinjaAPI(
     title="Fristflow English API",
     version="1.0",
     urls_namespace="english_api",
+    docs_url=_DOCS,
+    openapi_url=_OPENAPI,
 )
 
 SPEAKING_RECENT_LIMIT = 10
@@ -34,6 +40,10 @@ def require_staff(request: HttpRequest) -> None:
         raise HttpError(401, "请先登录。")
     if not request.user.is_staff:
         raise HttpError(403, "仅管理员可用。")
+    if not request.user.is_superuser and not request.user.has_perm(
+        "english.view_lessonscript"
+    ):
+        raise HttpError(403, "权限不足。")
 
 
 @english_api.get("/lessons/{slug}/script", auth=django_auth)
@@ -59,6 +69,8 @@ english_api_public = NinjaAPI(
     title="Fristflow English Public API",
     version="1.0",
     urls_namespace="english_api_public",
+    docs_url=_DOCS,
+    openapi_url=_OPENAPI,
 )
 
 
@@ -139,16 +151,16 @@ def _build_script(slug: str, *, public_only: bool) -> dict:
     public_only=True 时只认 is_public 且笔记已发布的条目；其余一律 404，
     避免版权内容在公网侧被猜 slug 读到。
     """
-    article = Article.objects.filter(slug=slug, category=Article.Category.ENGLISH).first()
+    # 公开侧走四条件 published 管理器；错误文案统一，防枚举私密课文
+    qs = Article.published if public_only else Article.objects
+    article = qs.filter(slug=slug, category=Article.Category.ENGLISH).first()
     if article is None:
-        raise HttpError(404, "课次不存在。")
-    if public_only and article.status != Article.Status.PUBLISHED:
         raise HttpError(404, "课次不存在。")
     script = LessonScript.objects.filter(article=article).first()
     if script is None or not script.is_filled:
-        raise HttpError(404, "本课还没有录入课文原文。")
+        raise HttpError(404, "课次不存在。")
     if public_only and not script.is_public:
-        raise HttpError(404, "本课的课文原文仅作者可见。")
+        raise HttpError(404, "课次不存在。")
     return {
         "slug": article.slug,
         "title": article.title,

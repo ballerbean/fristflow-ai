@@ -34,12 +34,15 @@ class LessonScriptAdmin(admin.ModelAdmin):
     autocomplete_fields = ("article",)
     actions = ("make_public", "make_private")
 
-    @admin.action(description="设为对公众可见（版权内容，上公网前请确认已授权）")
+    @admin.action(
+        description="设为对公众可见（版权内容，上公网前请确认已授权）",
+        permissions=["change"],
+    )
     def make_public(self, request, queryset: QuerySet[LessonScript]) -> None:
         updated = queryset.update(is_public=True)
         self.message_user(request, f"已将 {updated} 课课文设为公开。")
 
-    @admin.action(description="设为仅自己可见")
+    @admin.action(description="设为仅自己可见", permissions=["change"])
     def make_private(self, request, queryset: QuerySet[LessonScript]) -> None:
         updated = queryset.update(is_public=False)
         self.message_user(request, f"已将 {updated} 课课文改为仅自己可见。")
@@ -59,7 +62,7 @@ class CourseLessonAdmin(admin.ModelAdmin):
     ordering = ("book", "lesson_no")
     actions = ("mark_done_today",)
 
-    @admin.action(description="标记为已完成（今天）")
+    @admin.action(description="标记为已完成（今天）", permissions=["change"])
     def mark_done_today(self, request, queryset: QuerySet[CourseLesson]) -> None:
         """把所选课时置为已完成；完成日期为空时补今天，已有日期的保留原日期。"""
         today = timezone.localdate()

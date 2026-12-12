@@ -5,10 +5,11 @@ import os
 import re
 from collections import Counter
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import yaml
+from django.conf import settings as _dj_settings
 from django.db.models import Case, Count, IntegerField, Q, When
 from django.http import HttpRequest, HttpResponse
 from ninja import Form, NinjaAPI, Router, Schema
@@ -42,7 +43,21 @@ from .services import (
     update_article,
 )
 
-api = NinjaAPI(title="Fristflow API", version="1.0")
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # 禁重定向，防令牌跨主机外泄
+        return None
+
+
+urlopen = build_opener(_NoRedirectHandler).open
+
+api = NinjaAPI(
+    title="Fristflow API",
+    version="1.0",
+    # 生产关闭 OpenAPI 文档，避免未授权枚举 admin/me 端点
+    docs_url="/docs" if _dj_settings.DEBUG else None,
+    openapi_url="/openapi.json" if _dj_settings.DEBUG else None,
+)
 public = Router()
 admin = Router()
 me = Router()
@@ -85,11 +100,21 @@ def _json_response(status: int, payload: dict) -> HttpResponse:
     return HttpResponse(json.dumps(payload), status=status, content_type="application/json")
 
 
-def require_staff(request: HttpRequest) -> None:
+def require_staff(request: HttpRequest, perm: str | None = None) -> None:
+    """staff + 模型权限双查；superuser 直通。perm 形如 content.change_article。"""
     if not request.user.is_authenticated:
         raise ApiError(401, "unauthorized", "请先登录。")
     if not request.user.is_staff:
         raise ApiError(403, "forbidden", "仅管理员可用。")
+    if perm and not request.user.is_superuser and not request.user.has_perm(perm):
+        raise ApiError(403, "forbidden", "权限不足。")
+
+
+def require_finance(request: HttpRequest) -> None:
+    """财务数据只给 superuser，普通 staff 不可见。"""
+    require_staff(request)
+    if not request.user.is_superuser:
+        raise ApiError(403, "forbidden", "仅超级管理员可用。")
 
 
 def paginate(rows: list[dict], page: int, page_size: int) -> dict:
@@ -150,7 +175,27 @@ def article_dict(article: Article) -> dict:
     }.get(article.kind)
     if public_meta_keys:
         raw_meta = article.meta or {}
-        payload["meta"] = {k: raw_meta[k] for k in public_meta_keys if k in raw_meta}
+        meta = {k: raw_meta[k] for k in public_meta_keys if k in raw_meta}
+        # 出口最终校验（防 kind 切换残留任意主机 demo/tool 链接进公开 meta）
+        allowed = {
+            h.strip().lower()
+            for h in os.getenv("DEMO_EMBED_ALLOWED_HOSTS", "").split(",")
+            if h.strip()
+        }
+        for key in ("demo_url", "tool_url"):
+            val = meta.get(key)
+            if val is not None:
+                parsed = urlparse(val) if isinstance(val, str) else None
+                ok = bool(parsed and parsed.scheme == "https" and parsed.hostname)
+                if ok and key == "demo_url":
+                    # 白名单未配置 = 全部拒绝，与后台表单口径一致
+                    ok = parsed.hostname.lower() in allowed
+                if not ok:
+                    meta.pop(key, None)
+        for key in ("entry_url", "demo_path"):
+            if key in meta and not is_site_path(meta[key]):
+                meta.pop(key, None)
+        payload["meta"] = meta
     return payload
 
 
@@ -291,7 +336,7 @@ def public_search(
     page: int = 1,
     page_size: int = 10,
 ) -> dict:
-    keyword = q.strip()
+    keyword = q.strip()[:64]
     if not keyword:
         return paginate([], page, page_size)
     rows = (
@@ -322,7 +367,13 @@ DEFAULT_HOME_HERO = {
 
 def is_site_path(value: object) -> bool:
     """按钮链接只放行站内路径，拒绝 // 协议相对地址与外部 URL。"""
-    return isinstance(value, str) and value.startswith("/") and not value.startswith("//")
+    return (
+        isinstance(value, str)
+        and value.startswith("/")
+        and not value.startswith("//")
+        and "\\" not in value
+        and not any(ord(ch) < 0x20 for ch in value)
+    )
 
 
 def home_hero() -> dict:
@@ -437,7 +488,7 @@ def public_about(request: HttpRequest) -> dict:
 
 @admin.get("/articles", auth=django_auth)
 def admin_articles(request: HttpRequest, page: int = 1, page_size: int = 20) -> dict:
-    require_staff(request)
+    require_staff(request, "content.view_article")
     rows = (
         Article.objects.filter(deleted=False)
         .select_related()
@@ -698,7 +749,7 @@ def _import_markdown_file(request: HttpRequest, file: UploadedFile) -> dict:
 
 @admin.post("/articles/upload", auth=django_auth)
 def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
-    require_staff(request)
+    require_staff(request, "content.add_article")
     if file.size > MAX_UPLOAD_SIZE:
         raise ApiError(400, "file_too_large", "上传文件不能超过 10MB。")
     suffix = Path(file.name or "").suffix.lower()
@@ -710,7 +761,7 @@ def admin_upload(request: HttpRequest, file: UploadedFile) -> dict:
 @admin.post("/articles/upload-preview", auth=django_auth)
 def admin_upload_preview(request: HttpRequest, files: list[UploadedFile]) -> dict:
     """预解析文档与图片，不创建任何 Article / ArticleImage。"""
-    require_staff(request)
+    require_staff(request, "content.add_article")
     if not files:
         raise ApiError(400, "no_files", "请选择至少一个文件。")
     document_files, image_files, _ = _split_uploads(files)
@@ -792,7 +843,7 @@ def admin_upload_bulk(
     categories: str = Form(""),
     titles: str = Form(""),
 ) -> dict:
-    require_staff(request)
+    require_staff(request, "content.add_article")
     if not files:
         raise ApiError(400, "no_files", "请选择至少一个文件。")
     document_files, image_files, _ = _split_uploads(files)
@@ -925,7 +976,7 @@ def _save_image(request: HttpRequest, file: UploadedFile, suffix: str) -> dict:
 
 @admin.get("/articles/{article_id}", auth=django_auth)
 def admin_article(request: HttpRequest, article_id: str) -> dict:
-    require_staff(request)
+    require_staff(request, "content.view_article")
     article = Article.objects.filter(pk=article_id).first()
     if not article:
         raise ApiError(404, "not_found", "文章不存在。")
@@ -934,7 +985,7 @@ def admin_article(request: HttpRequest, article_id: str) -> dict:
 
 @admin.post("/articles", auth=django_auth)
 def admin_create_article(request: HttpRequest, payload: ArticleIn) -> dict:
-    require_staff(request)
+    require_staff(request, "content.add_article")
     with audit_actor(request.user.get_username()):
         article = create_article(
             Article(
@@ -953,7 +1004,7 @@ def admin_create_article(request: HttpRequest, payload: ArticleIn) -> dict:
 
 @admin.put("/articles/{article_id}", auth=django_auth)
 def admin_update_article(request: HttpRequest, article_id: str, payload: ArticleUpdateIn) -> dict:
-    require_staff(request)
+    require_staff(request, "content.change_article")
     article = Article.objects.filter(pk=article_id).first()
     if not article:
         raise ApiError(404, "not_found", "文章不存在。")
@@ -974,7 +1025,7 @@ def admin_update_article(request: HttpRequest, article_id: str, payload: Article
 
 @admin.delete("/articles/{article_id}", auth=django_auth)
 def admin_delete_article(request: HttpRequest, article_id: str) -> dict:
-    require_staff(request)
+    require_staff(request, "content.delete_article")
     article = Article.objects.filter(pk=article_id).first()
     if not article:
         raise ApiError(404, "not_found", "文章不存在。")
@@ -985,7 +1036,7 @@ def admin_delete_article(request: HttpRequest, article_id: str) -> dict:
 
 @admin.post("/articles/{article_id}/publish", auth=django_auth)
 def admin_publish_article(request: HttpRequest, article_id: str) -> dict:
-    require_staff(request)
+    require_staff(request, "content.change_article")
     article = Article.objects.filter(pk=article_id).first()
     if not article:
         raise ApiError(404, "not_found", "文章不存在。")
@@ -996,7 +1047,7 @@ def admin_publish_article(request: HttpRequest, article_id: str) -> dict:
 
 @admin.post("/articles/{article_id}/archive", auth=django_auth)
 def admin_archive_article(request: HttpRequest, article_id: str) -> dict:
-    require_staff(request)
+    require_staff(request, "content.change_article")
     article = Article.objects.filter(pk=article_id).first()
     if not article:
         raise ApiError(404, "not_found", "文章不存在。")
@@ -1007,7 +1058,7 @@ def admin_archive_article(request: HttpRequest, article_id: str) -> dict:
 
 @admin.post("/articles/{article_id}/restore", auth=django_auth)
 def admin_restore_article(request: HttpRequest, article_id: str) -> dict:
-    require_staff(request)
+    require_staff(request, "content.change_article")
     article = Article.objects.filter(pk=article_id, deleted=True).first()
     if not article:
         raise ApiError(404, "not_found", "回收站中不存在该文章。")
@@ -1018,7 +1069,7 @@ def admin_restore_article(request: HttpRequest, article_id: str) -> dict:
 
 @admin.get("/audit-log", auth=django_auth)
 def admin_audit_log(request: HttpRequest, page: int = 1, page_size: int = 20) -> dict:
-    require_staff(request)
+    require_staff(request, "content.view_auditlog")
     rows = AuditLog.objects.select_related("article").all()
     items = [
         {
@@ -1061,11 +1112,16 @@ def _ledger_get(path: str, params: dict[str, str | int]) -> object:
     token = os.getenv("LEDGER_SERVICE_TOKEN", "")
     if token:
         request.add_header("X-Ledger-Token", token)
+    if not token and os.getenv("DJANGO_DEBUG", "false").lower() not in {"1", "true", "yes"}:
+        raise _ledger_unavailable()  # 生产 fail-closed：无令牌不代理
+
     try:
         with urlopen(request, timeout=LEDGER_TIMEOUT_SECONDS) as response:
             if response.status != 200:
                 raise _ledger_unavailable()
-            raw = response.read()
+            raw = response.read(1024 * 1024 + 1)
+            if len(raw) > 1024 * 1024:
+                raise _ledger_unavailable()
     except ApiError:
         raise
     except (OSError, ValueError) as exc:  # 连接失败 / 超时 / URL 非法
@@ -1090,21 +1146,21 @@ def _validate_month(month: str) -> None:
 
 @me.get("/finance/summary", auth=django_auth)
 def me_finance_summary(request: HttpRequest, month: str) -> HttpResponse:
-    require_staff(request)
+    require_finance(request)
     _validate_month(month)
     return _private_json(_ledger_get("/api/stats/summary", {"month": month}))
 
 
 @me.get("/finance/category-ranking", auth=django_auth)
 def me_finance_category_ranking(request: HttpRequest, month: str) -> HttpResponse:
-    require_staff(request)
+    require_finance(request)
     _validate_month(month)
     return _private_json(_ledger_get("/api/stats/category-ranking", {"month": month}))
 
 
 @me.get("/finance/trend", auth=django_auth)
 def me_finance_trend(request: HttpRequest, months: int = 6) -> HttpResponse:
-    require_staff(request)
+    require_finance(request)
     if not 1 <= months <= 24:
         raise ApiError(422, "invalid_months", "months 必须在 1-24 之间。")
     return _private_json(_ledger_get("/api/stats/trend", {"months": months}))

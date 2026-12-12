@@ -42,6 +42,7 @@ export async function GET(): Promise<Response> {
   <link>${escapeXml(link)}</link>
   <guid isPermaLink="true">${escapeXml(link)}</guid>
   ${pubDate ? `<pubDate>${pubDate}</pubDate>` : ""}
+  <category>${escapeXml(article.category)}</category>
   ${article.summary ? `<description>${escapeXml(article.summary)}</description>` : ""}
 </item>
 `;
@@ -54,15 +55,20 @@ export async function GET(): Promise<Response> {
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Bean</title>
     <link>${escapeXml(base)}</link>
-    <description>个人门户站</description>
+    <atom:link href="${escapeXml(base)}/rss.xml" rel="self" type="application/rss+xml" />
+    <description>个人门户：简历、工作项目、学习记录、项目、AI 探索与英语学习。</description>
     <language>zh-cn</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}  </channel>
 </rss>`;
   return new Response(xml, {
-    headers: { "Content-Type": "application/rss+xml; charset=utf-8" },
+    headers: {
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=1800, s-maxage=1800",
+    },
   });
 }

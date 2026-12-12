@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { Article } from "@/lib/api";
 import { CATEGORY_META, extractHeadings, formatDate } from "@/lib/content";
 import ArticleReadingChrome from "@/components/ArticleReadingChrome";
+import BackToTop from "@/components/BackToTop";
 import ArticleRow from "@/components/ArticleRow";
 import Prose from "@/components/Prose";
 import TagPill from "@/components/TagPill";
@@ -15,6 +16,7 @@ export default function ArticleDetail({ article }: { article: Article }) {
   return (
     <div className="article-detail" id="article-top">
       <ArticleReadingChrome headings={headings} />
+      <BackToTop />
       <div className="container article-detail__inner">
         <div className="article-detail__main">
           <nav aria-label="面包屑导航" className="article-breadcrumb">

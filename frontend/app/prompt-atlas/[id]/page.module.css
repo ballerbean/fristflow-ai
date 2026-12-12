@@ -125,7 +125,7 @@
   padding: var(--space-lg);
   border: 1px solid var(--color-hairline);
   border-radius: 0;
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   color: var(--color-primary);
   font-family: var(--font-mono);
   font-size: var(--text-body-sm);

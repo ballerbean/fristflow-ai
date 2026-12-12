@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
+import { CountUp, MagneticLink } from "@/components/motion";
 import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
 import { CATEGORY_META, categoryChapter } from "@/lib/content";
 import { pageMetadata, SITE_DESCRIPTION } from "@/lib/metadata";
@@ -115,20 +116,21 @@ export default async function Page() {
               <span aria-hidden="true" className="home-hero__presence-dot" />
               <span>PERSONAL PORTAL</span>
               <span aria-hidden="true">·</span>
-              <span>{chapters.length} DOMAINS</span>
+              <span><CountUp value={chapters.length} /> DOMAINS</span>
               {totalArticles > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{totalArticles} ARTICLES</span>
+                  <span><CountUp value={totalArticles} /> ARTICLES</span>
                 </>
               )}
             </p>
           )}
-          <h1
-            className="home-hero__title u-hero u-enter-item"
-            style={{ "--i": 0 } as CSSProperties}
-          >
-            {renderTitle(hero.title)}
+          <h1 className="home-hero__title u-hero">
+            <span className="u-line-mask">
+              <span className="u-line-mask__inner" style={{ "--i": 0 } as CSSProperties}>
+                {renderTitle(hero.title)}
+              </span>
+            </span>
           </h1>
           <p
             className="home-hero__tagline u-label-latin u-enter-item"
@@ -144,15 +146,16 @@ export default async function Page() {
           </p>
           <div className="home-hero__actions u-enter-item" style={{ "--i": 3 } as CSSProperties}>
             {ctas.map((cta, index) => (
-              <Link
+              <MagneticLink
                 className={index === 0 ? "home-hero__cta" : "home-hero__cta home-hero__cta--secondary"}
                 href={cta.href}
                 key={`${cta.href}-${index}`}
               >
                 {cta.label} <span aria-hidden="true">→</span>
-              </Link>
+              </MagneticLink>
             ))}
           </div>
+          <span aria-hidden="true" className="hairline-draw home-hero__rule" />
         </div>
       </section>
 
@@ -192,10 +195,12 @@ export default async function Page() {
                   <span className="chapter__label u-label-latin">
                     {meta.latin}
                     {typeof chapter.count === "number" && chapter.count > 0 ? (
-                      <span className="chapter__count"> · {chapter.count}</span>
+                      <span className="chapter__count"> · <CountUp value={chapter.count} /></span>
                     ) : null}
                   </span>
-                  <span className="chapter__title u-chapter">{displayLabel}</span>
+                  <span className="chapter__title u-chapter u-line-mask">
+                    <span className="u-line-mask__inner u-line-mask__inner--scroll">{displayLabel}</span>
+                  </span>
                 </Link>
                 <p className="chapter__desc">{meta.description}</p>
                 <ul className="chapter__items">

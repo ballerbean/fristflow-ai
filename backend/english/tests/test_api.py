@@ -18,7 +18,7 @@ URL = "/api/v1/me/english/stats"
 
 def login_staff(client: Client):
     user = get_user_model().objects.create_user(
-        "staffer", "staff@example.com", "pw-123456", is_staff=True
+        "staffer", "staff@example.com", "pw-123456", is_staff=True, is_superuser=True
     )
     client.force_login(user)
     return user

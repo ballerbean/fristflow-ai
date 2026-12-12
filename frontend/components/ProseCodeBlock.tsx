@@ -31,6 +31,9 @@ export default function ProseCodeBlock({ children }: { children: ReactNode }) {
       >
         {status === "copied" ? "已复制" : status === "error" ? "复制失败" : "复制"}
       </button>
+      <span aria-live="polite" className="visually-hidden">
+        {status === "copied" ? "代码已复制" : status === "error" ? "复制失败，请手动选取代码" : ""}
+      </span>
       <pre ref={preRef}>{children}</pre>
     </div>
   );

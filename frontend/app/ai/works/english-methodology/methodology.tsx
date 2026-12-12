@@ -244,13 +244,18 @@ function CopyPromptButton({ text }: { text: string }) {
   }
 
   return (
-    <button
-      className={copied ? `${styles.copy} ${styles.copyDone}` : styles.copy}
-      onClick={handleCopy}
-      type="button"
-    >
-      {copied ? "已复制" : "复制"}
-    </button>
+    <>
+      <button
+        className={copied ? `${styles.copy} ${styles.copyDone}` : styles.copy}
+        onClick={handleCopy}
+        type="button"
+      >
+        {copied ? "已复制" : "复制"}
+      </button>
+      <span aria-live="polite" className="visually-hidden">
+        {copied ? "已复制到剪贴板" : ""}
+      </span>
+    </>
   );
 }
 

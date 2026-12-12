@@ -18,16 +18,19 @@
 
 .lede {
   margin-top: 18px;
-  color: var(--color-secondary);
+  color: var(--color-secondary-strong);
   font-size: var(--text-body-lg);
   line-height: 1.75;
   text-wrap: pretty;
 }
 
-.list {
+.listRule {
   margin-top: clamp(40px, 6vw, 64px);
+}
+
+.list {
+  margin-top: 0;
   padding: 0;
-  border-top: 1px solid var(--color-hairline);
   list-style: none;
 }
 
@@ -99,7 +102,7 @@
 
 .itemDesc {
   margin-top: 2px;
-  color: var(--color-secondary);
+  color: var(--color-secondary-strong);
   font-size: var(--text-body-sm);
   line-height: 1.65;
 }
@@ -142,9 +145,53 @@
   }
 }
 
+/* hover 浮现封面：跟随光标，零阴影、直角、发丝线边框。
+   定位由 JS 写 transform；显隐只动 opacity。 */
+.preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 220px;
+  aspect-ratio: 11 / 13;
+  border: 1px solid var(--color-hairline);
+  background: var(--color-surface-muted, #fff);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.previewVisible {
+  opacity: 1;
+}
+
+.previewImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.previewImgActive {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .preview {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .row:hover,
   .row:hover .arrow {
     transform: none;
+  }
+
+  .preview {
+    display: none;
   }
 }

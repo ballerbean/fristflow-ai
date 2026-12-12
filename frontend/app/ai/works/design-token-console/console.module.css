@@ -166,7 +166,7 @@
 }
 
 .seg button:hover {
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   color: var(--color-primary);
 }
 
@@ -223,7 +223,7 @@
 }
 
 .tell:hover {
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
 }
 
 .tell input {

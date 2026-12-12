@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import SearchOverlay from "@/components/SearchOverlay";
 
 const links: { href: string; label: string; hard?: boolean }[] = [
   // 四大核心域：工作 / 项目 / 记录 / 简历（AI 作品与 Prompt Atlas 归入项目，英语归入记录）
@@ -23,9 +24,9 @@ const drawerExtraLinks: { href: string; label: string }[] = [
 export default function SiteNav() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchSeed, setSearchSeed] = useState("");
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
-  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const isActive = (href: string) => {
     if (href === "/project") {
@@ -50,15 +51,23 @@ export default function SiteNav() {
   // 路由变化时自动收起移动端抽屉与搜索栏
   useEffect(() => {
     setMobileMenuOpen(false);
-    setMobileSearchOpen(false);
+    setSearchOpen(false);
   }, [pathname]);
 
   // 全局 `/` 快捷键聚焦搜索框；Esc 键关闭移动端展开面板
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setSearchSeed("");
+        setSearchOpen(true);
+        return;
+      }
       if (event.key === "Escape") {
         setMobileMenuOpen(false);
-        setMobileSearchOpen(false);
         return;
       }
       if (
@@ -71,29 +80,22 @@ export default function SiteNav() {
         !(event.target instanceof HTMLSelectElement) &&
         !(event.target instanceof HTMLElement && event.target.isContentEditable)
       ) {
-        if (window.innerWidth >= 768 && desktopSearchInputRef.current) {
-          event.preventDefault();
-          desktopSearchInputRef.current.focus();
-        }
+        event.preventDefault();
+        setSearchSeed("");
+        setSearchOpen(true);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const toggleMobileSearch = () => {
+  const openSearch = (seed = "") => {
     setMobileMenuOpen(false);
-    setMobileSearchOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        requestAnimationFrame(() => mobileSearchInputRef.current?.focus());
-      }
-      return next;
-    });
+    setSearchSeed(seed);
+    setSearchOpen(true);
   };
 
   const toggleMobileMenu = () => {
-    setMobileSearchOpen(false);
     setMobileMenuOpen((prev) => !prev);
   };
 
@@ -106,7 +108,16 @@ export default function SiteNav() {
           </Link>
 
           {/* 桌面端搜索与主导航 */}
-          <form className="nav-search" action="/search" method="GET" role="search">
+          <form
+            className="nav-search"
+            action="/search"
+            method="GET"
+            onSubmit={(event) => {
+              event.preventDefault();
+              openSearch(desktopSearchInputRef.current?.value ?? "");
+            }}
+            role="search"
+          >
             <label className="nav-search__label sr-only" htmlFor="nav-search-input">
               搜索站内内容
             </label>
@@ -114,7 +125,7 @@ export default function SiteNav() {
               className="nav-search__input"
               id="nav-search-input"
               name="q"
-              placeholder="搜索 ( / )"
+              placeholder="搜索 (⌘K)"
               ref={desktopSearchInputRef}
               type="search"
             />
@@ -145,11 +156,9 @@ export default function SiteNav() {
           {/* 移动端单行操作按钮（保持 64px 高度） */}
           <div className="nav-mobile-actions">
             <button
-              aria-controls="mobile-search-panel"
-              aria-expanded={mobileSearchOpen}
-              aria-label={mobileSearchOpen ? "收起搜索" : "打开搜索"}
-              className={`nav-mobile-btn${mobileSearchOpen ? " is-active" : ""}`}
-              onClick={toggleMobileSearch}
+              aria-label="打开搜索"
+              className="nav-mobile-btn"
+              onClick={() => openSearch()}
               type="button"
             >
               搜索
@@ -166,36 +175,6 @@ export default function SiteNav() {
             </button>
           </div>
         </div>
-
-        {/* 移动端搜索展开条 */}
-        {mobileSearchOpen && (
-          <div className="nav-mobile-panel" id="mobile-search-panel">
-            <div className="container">
-              <form
-                className="nav-mobile-search"
-                action="/search"
-                method="GET"
-                onSubmit={() => setMobileSearchOpen(false)}
-                role="search"
-              >
-                <label className="sr-only" htmlFor="mobile-search-input">
-                  搜索站内内容
-                </label>
-                <input
-                  className="nav-mobile-search__input"
-                  id="mobile-search-input"
-                  name="q"
-                  placeholder="输入关键词搜索文章…"
-                  ref={mobileSearchInputRef}
-                  type="search"
-                />
-                <button className="nav-mobile-search__submit" type="submit">
-                  搜索 <span aria-hidden="true">→</span>
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
 
         {/* 移动端纸面导航抽屉 */}
         {mobileMenuOpen && (
@@ -235,6 +214,11 @@ export default function SiteNav() {
           </div>
         )}
       </nav>
+      <SearchOverlay
+        initialQuery={searchSeed}
+        onClose={() => setSearchOpen(false)}
+        open={searchOpen}
+      />
     </header>
   );
 }

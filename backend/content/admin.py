@@ -188,7 +188,7 @@ class ArticleAdmin(admin.ModelAdmin):
         return custom_urls + super().get_urls()
 
     def bulk_import_view(self, request: HttpRequest):
-        if not self.has_change_permission(request):
+        if not self.has_add_permission(request):
             raise PermissionDenied
 
         context = {
@@ -265,11 +265,11 @@ class ArticleAdmin(admin.ModelAdmin):
         except ContentStateError as exc:
             self.message_user(request, str(exc), level=messages.ERROR)
 
-    @admin.action(description="标记为已人工复核")
+    @admin.action(description="标记为已人工复核", permissions=["change"])
     def mark_reviewed(self, request, queryset):
         self._set_reviewed(request, queryset, True)
 
-    @admin.action(description="取消人工复核")
+    @admin.action(description="取消人工复核", permissions=["change"])
     def unmark_reviewed(self, request, queryset):
         self._set_reviewed(request, queryset, False)
 
@@ -293,7 +293,7 @@ class ArticleAdmin(admin.ModelAdmin):
         for failure in failures:
             self.message_user(request, failure, level=messages.ERROR)
 
-    @admin.action(description="发布所选文章")
+    @admin.action(description="发布所选文章", permissions=["change"])
     def publish_selected(self, request, queryset):
         published = 0
         failures: list[str] = []

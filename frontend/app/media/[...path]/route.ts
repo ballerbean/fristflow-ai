@@ -14,6 +14,19 @@ const API_BASE = process.env.DJANGO_API_BASE_URL ?? "http://localhost:8000";
 
 export const dynamic = "force-dynamic";
 
+const SAFE_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+
+function safeContentType(raw: string | null): string {
+  const type = (raw ?? "").split(";")[0].trim().toLowerCase();
+  return SAFE_IMAGE_TYPES.has(type) ? type : "application/octet-stream";
+}
+
 /** 撤稿必须即时生效：图片与 404 都不进浏览器/CDN 缓存。 */
 const NO_STORE_HEADERS = {
   "cache-control": "no-store",
@@ -26,11 +39,20 @@ export async function GET(
 ): Promise<Response> {
   const { path } = await params;
 
-  if (path.some((segment) => segment === ".." || segment.includes("\\"))) {
+  // 拒绝穿越与编码逃逸：段内出现 / \ ? # 或控制字符一律 404，
+  // 再逐段 encodeURIComponent，防止 %2F 解码后逃出 /media/ 前缀变成内网代理。
+  const bad = path.some(
+    (segment) =>
+      segment === ".." ||
+      segment === "." ||
+      /[\\/?#\u0000-\u001f]/.test(segment),
+  );
+  if (bad) {
     return new Response("Not found", { status: 404, headers: NO_STORE_HEADERS });
   }
 
-  const upstream = await fetch(`${API_BASE}/media/${path.join("/")}`, { cache: "no-store" });
+  const safePath = path.map((segment) => encodeURIComponent(segment)).join("/");
+  const upstream = await fetch(`${API_BASE}/media/${safePath}`, { cache: "no-store" });
   if (!upstream.ok || !upstream.body) {
     return new Response("Not found", {
       status: upstream.status === 200 ? 404 : upstream.status,
@@ -42,7 +64,9 @@ export async function GET(
     status: 200,
     headers: {
       ...NO_STORE_HEADERS,
-      "content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
+      // 类型白名单：非图片类型降级为 octet-stream 并 sandbox，防同源存储型 XSS
+      "content-type": safeContentType(upstream.headers.get("content-type")),
+      "content-security-policy": "sandbox",
     },
   });
 }

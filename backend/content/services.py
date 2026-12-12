@@ -12,7 +12,10 @@ class ContentStateError(Exception):
     pass
 
 
-PUBLIC_CONTENT_FIELDS = {"title", "summary", "content_md"}
+PUBLIC_CONTENT_FIELDS = {
+    "title", "summary", "content_md", "slug", "cover_image",
+    "meta", "kind", "category", "is_featured",
+}
 
 
 def actor_name(user: object) -> str:
@@ -24,9 +27,24 @@ def actor_name(user: object) -> str:
     return (get_username() if callable(get_username) else "system")[:100] or "system"
 
 
-def _scan_and_mark(article: Article) -> bool:
+def _article_scan_values(article: Article, tag_names: list[str] | None = None) -> list[str]:
+    import json as _json
+
+    values = [
+        article.title, article.summary, article.content_md,
+        article.slug or "", article.cover_image or "",
+        _json.dumps(article.meta or {}, ensure_ascii=False),
+    ]
+    if tag_names is not None:
+        values.extend(tag_names)
+    elif article.pk:
+        values.extend(article.tags.values_list("name", flat=True))
+    return values
+
+
+def _scan_and_mark(article: Article, tag_names: list[str] | None = None) -> bool:
     article.sensitive_scan_passed = not scan_sensitive(
-        article.title, article.summary, article.content_md
+        *_article_scan_values(article, tag_names)
     )
     return article.sensitive_scan_passed
 
@@ -59,7 +77,7 @@ def create_article(article: Article, actor: object, tag_names: list[str] | None 
         raise ContentStateError("新建文章必须保存为草稿。")
     article.deleted = False
     article.deleted_at = None
-    _scan_and_mark(article)
+    _scan_and_mark(article, tag_names)
     with transaction.atomic():
         try:
             article.save()
@@ -90,13 +108,13 @@ def update_article(
         raise ContentStateError("请使用专用接口修改发布状态、扫描状态或删除状态。")
 
     previous = Article.objects.get(pk=article.pk)
-    content_changed = bool(PUBLIC_CONTENT_FIELDS & set(changes))
+    content_changed = bool(PUBLIC_CONTENT_FIELDS & set(changes)) or tag_names is not None
     for field, value in changes.items():
         setattr(article, field, value)
     if content_changed:
         article.status = Article.Status.DRAFT
         article.reviewed = False
-        _scan_and_mark(article)
+        _scan_and_mark(article, tag_names)
     elif {"reviewed"} & set(changes):
         _scan_and_mark(article)
 
@@ -125,7 +143,7 @@ def publish_article(article: Article, actor: object) -> Article:
     if not article.reviewed:
         raise ContentStateError("发布前必须完成人工复核。")
     previous_status = article.status
-    hits = scan_sensitive(article.title, article.summary, article.content_md)
+    hits = scan_sensitive(*_article_scan_values(article))
     if hits:
         labels = "、".join(sorted({hit.label for hit in hits}))
         article.sensitive_scan_passed = False

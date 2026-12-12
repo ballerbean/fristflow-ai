@@ -43,7 +43,7 @@ def make_script(article: Article, *, is_public: bool = False) -> LessonScript:
 
 def login_staff(client: Client) -> None:
     user = get_user_model().objects.create_user(
-        "scriptstaff", "script@example.com", "pw-123456", is_staff=True
+        "scriptstaff", "script@example.com", "pw-123456", is_staff=True, is_superuser=True
     )
     client.force_login(user)
 

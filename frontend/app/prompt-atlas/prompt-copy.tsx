@@ -55,8 +55,10 @@ export default function PromptCopy({ text }: { text: string }) {
           <path d="M5.5 15.5V4.5h11" fill="none" stroke="currentColor" strokeWidth="1.7" />
         </svg>
       </button>
-      {/* 失败必须播报：这是唯一需要 live 区的状态 */}
-      <span aria-live="polite">{state === "error" ? ERROR_LABEL : ""}</span>
+      {/* 成功/失败都播报（#9 微反馈统一 aria-live） */}
+      <span aria-live="polite" className="visually-hidden">
+        {state === "copied" ? "提示词已复制" : state === "error" ? ERROR_LABEL : ""}
+      </span>
     </>
   );
 }

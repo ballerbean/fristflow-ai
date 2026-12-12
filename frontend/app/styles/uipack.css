@@ -1,0 +1,335 @@
+/* ===== UI/UX Pro Max 三升级包（无障碍 / 排版 / 体验）=====
+   依据 your_files/fristflow-ai_UIUXProMax审查建议.md Top10 的 1–9 项。
+   本文件最后加载，只做增量覆盖；风格不变：白底 / 墨 / 朱橙 / 发丝线 / 零阴影。
+   不采纳：蓝点缀、Archivo、玻璃拟态、aurora、视差、暗色、底部导航。 */
+
+/* ---------- #3 标题 balance 防孤行 ---------- */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* 正文段落 pretty 防尾行单字（标题用 balance，正文用 pretty） */
+.prose p,
+.article-detail__lead {
+  text-wrap: pretty;
+}
+
+/* ---------- #3 正文行宽 65–75 字符 + 中文行高 1.7–1.8 ---------- */
+.prose {
+  max-width: min(var(--measure), var(--measure-reading));
+  line-height: 1.78;
+}
+
+/* ---------- #2 正文级次级文字加深（secondary-strong 6.80:1）----------
+   只加深承载阅读的导语/摘要/描述/图注；日期、计数、标签等元信息保留
+   --color-secondary（5.03:1）维持层级差。 */
+.article-detail__lead,
+.article-card__summary,
+.article-row__summary,
+.section-entry__description,
+.empty-state__description,
+.search-overlay__summary,
+.category-hero__lead,
+.category-overview__text,
+.feature-card__summary,
+.artifact-card__summary,
+.home-hero__lead,
+.home-hero__tagline,
+.chapter__desc,
+.page-header .page-description,
+.prose figcaption,
+.prose p > em:only-child {
+  color: var(--color-secondary-strong);
+}
+
+.article-detail__lead {
+  line-height: 1.78;
+}
+
+/* ---------- #4 触控热区补齐 44px（视觉不变，扩大热区，相邻 ≥8px）----------
+   审计结论：pagination 原已 44px；tag-pill 被 components.css 覆盖为 25px 高、
+   footer-links 约 38px、面包屑约 20px，以下逐项补齐（实测见说明）。 */
+/* pill 视觉高度不变，::after 把热区扩到 ≥44px 高（相邻横向 gap ≥8px 不重叠） */
+.tag-pill {
+  position: relative;
+  z-index: 1;
+  min-width: 44px;
+  justify-content: center;
+}
+
+.tag-pill::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.pagination__link {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+}
+
+.footer-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* 面包屑：原约 20px 高；热区扩到 44px，gap 保持 8px（--space-xs） */
+.article-breadcrumb__link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 4px;
+  margin: 0 -4px;
+}
+
+/* 折叠目录（移动/平板触控面）：链接行高补到 44px */
+.article-toc__link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* 桌面 TOC rail（≥1024px 鼠标面）：适度加大到约 36px，不破坏目录密度 */
+.article-toc-rail__link {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.article-toc-rail__top {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* 代码块复制按钮：原约 20px，热区 44×44，文字位置视觉不变 */
+.prose-code__copy {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 6px;
+}
+
+/* 返回链接与标题锚点 */
+.back-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.prose-heading__anchor {
+  padding: 10px 6px;
+  margin-right: -6px;
+}
+
+/* ---------- #9 微反馈：朱橙小字确认（aria-live 播报在组件侧）---------- */
+.copy-feedback {
+  color: var(--color-accent-text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- #1 骨架屏：发丝线 + 灰线条，无闪烁块 ----------
+   线条用 DESIGN.md skeleton-base #EFEDE8；仅做极缓的透明度呼吸，
+   reduced-motion 下完全静止。形状与真实列表/详情/作品行对齐。 */
+.skeleton {
+  padding: clamp(48px, 8vw, 96px) 0 clamp(96px, 14vw, 160px);
+}
+
+.skeleton__inner {
+  max-width: var(--measure);
+  margin: 0 auto;
+}
+
+.skeleton__inner--wide {
+  max-width: var(--container-wide);
+}
+
+.sk-line {
+  display: block;
+  height: 12px;
+  background: #efede8;
+  animation: sk-breathe 1.8s ease-in-out infinite;
+}
+
+.sk-line--label {
+  width: 96px;
+  height: 10px;
+}
+
+.sk-line--title {
+  width: 72%;
+  height: 24px;
+  margin-top: 20px;
+}
+
+.sk-line--title-short {
+  width: 46%;
+  height: 24px;
+  margin-top: 12px;
+}
+
+.sk-line--meta {
+  width: 220px;
+  height: 10px;
+  margin-top: 24px;
+}
+
+.sk-rule {
+  display: block;
+  height: 1px;
+  margin-top: 32px;
+  background: var(--color-hairline);
+}
+
+.sk-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: center;
+  padding: var(--space-xl) 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.sk-row__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 11 / 13;
+  border: 1px solid var(--color-hairline);
+  background: #efede8;
+  animation: sk-breathe 1.8s ease-in-out infinite;
+}
+
+.sk-row__body {
+  display: grid;
+  gap: 12px;
+}
+
+.sk-list-item {
+  padding: var(--space-lg) 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.sk-list-item .sk-line--item-title {
+  width: 58%;
+  height: 16px;
+}
+
+.sk-list-item .sk-line--item-desc {
+  width: 86%;
+  margin-top: 12px;
+}
+
+.sk-paragraph {
+  display: grid;
+  gap: 14px;
+  margin-top: 40px;
+}
+
+.sk-paragraph .sk-line {
+  width: 100%;
+}
+
+.sk-paragraph .sk-line:last-child {
+  width: 62%;
+}
+
+@keyframes sk-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-line,
+  .sk-row__cover {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .sk-row {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-lg) 0;
+  }
+}
+
+/* ---------- #7 回顶部：发丝线按钮，44px，滚动后出现 ---------- */
+.back-to-top {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-hairline);
+  border-radius: 0;
+  background: var(--color-canvas);
+  color: var(--color-primary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(var(--motion-distance));
+  transition:
+    opacity var(--motion-duration) var(--motion-ease),
+    transform var(--motion-duration) var(--motion-ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.back-to-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.back-to-top:hover,
+.back-to-top:focus-visible {
+  border-color: var(--color-accent-text);
+  color: var(--color-accent-text);
+}
+
+@media print {
+  .back-to-top,
+  .skeleton {
+    display: none;
+  }
+}
+
+/* ---------- #6 平板档 768–1023 专项 ----------
+   审查结论：TOC rail 本就 ≥1024 才出现，平板走顶部折叠目录（details）；
+   作品行与 artifact 网格在平板为 2 栏/横排，未溢出。此处做两处形态优化：
+   折叠目录展开后双栏排布利用平板宽度；作品行封面列收窄给正文让宽。 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .article-toc__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-2xl);
+  }
+
+  .article-detail__inner {
+    max-width: var(--measure);
+  }
+}
+
+/* 顶部导航链接原 36px 高，一并补齐 44px（视觉字位不变） */
+.nav-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}

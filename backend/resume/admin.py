@@ -11,7 +11,7 @@ class ResumeProfileAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         # 单例：已存在档案时不再显示“增加”按钮。
-        return not ResumeProfile.objects.exists()
+        return super().has_add_permission(request) and not ResumeProfile.objects.exists()
 
 
 @admin.register(Experience)

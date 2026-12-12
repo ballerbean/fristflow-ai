@@ -5,6 +5,7 @@ description: 章节制纸质编辑版面 —— 纯白画布、墨黑正文、�
 colors:
   primary: "#171717"
   secondary: "#6E6F71"
+  secondary-strong: "#5A5B5D"
   tertiary: "#EB5939"
   accent-text: "#B23A1E"
   neutral: "#FFFFFF"
@@ -52,7 +53,7 @@ typography:
     fontFamily: "\"Noto Sans SC\", \"MiSans\", \"PingFang SC\", -apple-system, \"Segoe UI\", sans-serif"
     fontSize: 1.125rem
     fontWeight: 400
-    lineHeight: 1.75
+    lineHeight: 1.78
     letterSpacing: "0em"
   body-md:
     fontFamily: "\"Noto Sans SC\", \"MiSans\", \"PingFang SC\", -apple-system, \"Segoe UI\", sans-serif"
@@ -283,7 +284,8 @@ longarcsociety 的视频弹层与轮播、xiaozao-os 的 three.js 场景与展�
 | primary（墨） | `#171717` | 所有正文与标题 | 17.93:1（AAA） |
 | neutral / surface（白） | `#FFFFFF` | 画布与卡片，同白，靠 1px 发丝线区分 | — |
 | surface-muted | `#F4F3EF` | 需要"比画布深一档"的板块底 | 1.11:1（仅分层，不承载文字） |
-| secondary（注） | `#6E6F71` | 描述、日期、元信息、presence 文字 | 5.03:1（AA） |
+| secondary（注） | `#6E6F71` | 日期、计数、标签等元信息、presence 文字 | 5.03:1（AA） |
+| secondary-strong（深注） | `#5A5B5D` | 正文级次级文字：导语、摘要、描述、图注 | 6.80:1（AA） |
 | tertiary（朱橙） | `#EB5939` | **只用于 ≥28px 的强调词与图形** | 3.49:1（仅大字/图形） |
 | accent-text（深橙） | `#B23A1E` | 所有**小字**强调：链接、当前导航、章末 CTA | 5.97:1（AA） |
 | ink-block | `#0D0D0D` | 局部深色块（页脚、章节锚点、灯箱底） | 纸白在其上 19.44:1 |
@@ -297,7 +299,9 @@ longarcsociety 的视频弹层与轮播、xiaozao-os 的 three.js 场景与展�
 **章节身份色** `chapter-*`：sky `#8FB6CC` / pink `#C98F98` / lilac `#A78FB8` /
 mint `#8FB3A4` / butter `#BFAE72`。
 
-- **只用于章节编号与拉丁标签**，绝不铺背景、绝不做渐变。
+- **只作图形与大字**（章节编号、presence 色点），绝不铺背景、绝不做渐变；
+  **一切可读文字用墨色（primary / secondary-strong），强调小字用 accent-text**，
+  身份色不得承载任何小字信息（2026-12 三升级包成文）。
 - 白底对比度仅 2.16–2.89:1，**因此编号必须 `aria-hidden`，章名必须在正文里可见**。
 - 一章一色，读者靠颜色记位置，不喧宾夺主。
 
@@ -311,7 +315,7 @@ mint `#8FB3A4` / butter `#BFAE72`。
 | display-chapter | 44px / 1.1 / −0.02em | 章节标题、文章详情页大标题；**同一屏只出现一处** |
 | display-section | 28px / 1.2 / −0.01em | 列表页页头、正文 h2 |
 | item-title | 16.5px / 500 / 1.55 无衬线 | **文章标题、章节条目、作品卡标题** |
-| body-lg | 18px / 1.75 | 文章正文与导语；**中文 1.75 是下限** |
+| body-lg | 18px / 1.78 | 文章正文与导语；中文行高 1.7–1.8，行宽 ≤72 字符 |
 | body-md | 16px / 1.75 | 描述、界面文案 |
 | label-latin | 14px / 0.14em / 大写 | 拉丁小标（`HARNESS AI`、日期） |
 | label-cjk | 12.5px / 0.22em | 中文小标；**不能套全大写拉丁字体** |
@@ -410,7 +414,7 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 - **`article-title`**：列表与卡片里的文章标题用 `item-title`（16.5px 无衬线）。
   **禁止在列表中用衬线大字**——会与章节标题争夺层级。
 - **`article-meta`**：日期 / 阅读时长，`meta-date`、`secondary`。
-- **`prose-body`**：720px、18px/1.75；段间距 1.4em；h2 上留白 2.4em、下 0.6em。
+- **`prose-body`**：`min(720px, 72ch)`、18px/1.78；段间距 1.4em；h2 上留白 2.4em、下 0.6em；标题 `text-wrap: balance`。
 - **`prose-quote`**：左 2px 朱橙竖线 + `voice` 仿宋，无背景、无引号装饰。
 - **`ink-block-panel`**：深色块（页脚 / 章节锚点），纸白文字，上下 96px。
 - **`artifact-card`**：20px 圆角、1px 描边、零阴影；海报直角 11:13；hover 仅 `scale(1.02)`（600ms）。
@@ -455,17 +459,23 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 | `--dur-hover` | `600ms` | **装饰位移**（chapter-item 右移、箭头、卡片浮起） |
 | `--dur-control` | `240ms` | **控件反馈**（按钮、链接、搜索框的颜色与边框） |
 | `--dur-skeleton` | `1400ms` | 骨架脉冲（唯一循环动画） |
-| `--stagger` | `120ms` | 每项错峰 |
+| `--stagger` | `120ms` | 首屏大标题逐行错峰 |
+| `--motion-duration` | `360ms` | 条目/列表入场（Subtle 档 300–400ms） |
+| `--motion-ease` | `cubic-bezier(.165, .84, .44, 1)` | 条目入场缓动（power1.out 量级） |
+| `--motion-distance` | `12px` | 条目入场位移（8–16px） |
+| `--motion-stagger` | `60ms` | 条目入场每项错峰 |
 
 **为什么分两轨**：600ms 的位移是本设计语言"从容"的表达；但按钮/链接的颜色反馈必须即时，
 600ms 会让人以为没点到。装饰慢、控件快——这是**有意的偏离**，不是遗漏。
 
 **四种机制**
 
-1. **首屏入场**：1.1s 淡入 + 上浮 16px，每项错峰 0.12s。`.u-enter` / `.u-enter-item`
-   （逐项 + `style="--i: n"`）。`fill-mode: both`，**不依赖 JS**。
-2. **滚动揭示**：`animation-timeline: view()` 渐进增强，y 位移 16px、520ms，
-   `.u-reveal` / `.u-reveal-item`（步长 40ms）。**不支持的浏览器、爬虫、无 JS 环境内容默认可见**
+1. **首屏入场**：大标题逐行揭示 1.1s、错峰 0.12s（`.u-enter` / `.u-line-mask`）；
+   条目入场统一 Subtle 档 token 三件套 `--motion-duration/ease/distance`
+   （360ms / power1.out 量级 / 12px，错峰 60ms，`.u-enter-item` + `style="--i: n"`）。
+   `fill-mode: both`，**不依赖 JS**。
+2. **滚动揭示**：`animation-timeline: view()` 渐进增强，y 位移 12px、360ms，
+   `.u-reveal` / `.u-reveal-item`（步长 60ms，同 motion token）。**不支持的浏览器、爬虫、无 JS 环境内容默认可见**
    —— 基础态不设 `opacity: 0`。
 3. **页面转场**：`app/template.tsx` 包裹，进入有动效、**离开无动画**。
 4. **reduced-motion 闸**：全局关闭，内容完整可见。
@@ -497,10 +507,11 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 - 用**字阶分工**建立层级：Hero 92 > 章节 44 > 页头 28 > 条目 16.5 > 正文 16。相邻层级不要挤在一起。
 - 章节编号用身份色，**一章一色**，并 `aria-hidden`。
 - 描述块用 `min-height` 对齐。
-- 入场 1.1s + 0.12s 错峰；**装饰位移 4px / 600ms，控件反馈 240ms**。
+- 首屏大标题入场 1.1s + 0.12s 错峰；条目入场走 `--motion-*` token（360ms/12px/60ms）；**装饰位移 4px / 600ms，控件反馈 240ms**。
+- 触控热区 ≥44px（视觉不变、扩大热区，相邻目标 ≥8px）；复制等微反馈用朱橙小字确认 + `aria-live` 播报。
 - 滚动揭示用 `animation-timeline: view()`，保证不支持的浏览器里内容默认可见。
 - 强调词用 `<strong>` + 朱橙，**且只在 ≥28px 的文字上**。
-- 中文正文 1.75 行高、720px 行宽。
+- 中文正文 1.78 行高、行宽 `min(720px, 72ch)`；标题 `text-wrap: balance`。
 - 异步区域四态齐全：骨架屏、人话空态、人话错误态、即时反馈。
 - 环境层做"纸在呼吸"：墨色透明度 + 指针微晕，**每屏动效元素 ≤2**。
 - presence 用色点 + 一句话；后端缺席整块不渲染。

@@ -11,8 +11,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
 _default_secret = "dev-only-change-before-production"
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", _default_secret)
-if not DEBUG and SECRET_KEY == _default_secret:
-    raise RuntimeError("生产环境必须设置 DJANGO_SECRET_KEY")
+if not DEBUG and (SECRET_KEY == _default_secret or len(SECRET_KEY) < 50):
+    raise RuntimeError("生产环境必须设置长度至少 50 的随机 DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
@@ -132,7 +132,10 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = os.getenv("DJANGO_SECURE_COOKIES", "false").lower() in {"1", "true", "yes"}
+# 非 DEBUG 默认开启 Secure Cookie；本地 http 联调显式设 DJANGO_SECURE_COOKIES=false
+SESSION_COOKIE_SECURE = os.getenv(
+    "DJANGO_SECURE_COOKIES", "false" if DEBUG else "true"
+).lower() in {"1", "true", "yes"}
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_AGE = 60 * 60
@@ -142,6 +145,11 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # HSTS 只在确认全站 HTTPS（Secure Cookie 开启）时下发，避免本地 http 被浏览器锁死
+    if SESSION_COOKIE_SECURE:
+        SECURE_HSTS_SECONDS = 31536000
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+        SECURE_HSTS_PRELOAD = True
 
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1

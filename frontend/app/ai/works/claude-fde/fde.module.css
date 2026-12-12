@@ -1,0 +1,265 @@
+/* Claude FDE 专题页：白底 / 墨 / 朱橙 / 发丝线 / 零阴影，令牌全取 globals.css。
+   条目标题无衬线 16.5px，衬线只给 ≥28px 标题（DESIGN.md 硬性约束）。 */
+
+.page {
+  padding: clamp(48px, 8vw, 96px) 0 clamp(96px, 14vw, 160px);
+}
+
+.header {
+  max-width: 720px;
+}
+
+.label {
+  color: var(--color-accent-text);
+}
+
+.title {
+  margin-top: 14px;
+  color: var(--color-primary);
+}
+
+.lede {
+  margin-top: 18px;
+  color: var(--color-secondary);
+  font-size: var(--text-body-lg);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 36px;
+}
+
+.facts dt {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: 0.14em;
+}
+
+.facts dd {
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+}
+
+.sourceNote {
+  margin-top: 28px;
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.75;
+}
+
+.sourceNote a {
+  margin-left: 8px;
+  color: var(--color-accent-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sourceNote a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.group {
+  margin-top: clamp(72px, 10vw, 120px);
+}
+
+.rule {
+  margin-bottom: clamp(32px, 5vw, 48px);
+}
+
+.groupLabel {
+  color: var(--color-accent-text);
+}
+
+.groupTitle {
+  margin-top: 10px;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.groupLede {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-secondary);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.course {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding: 32px 0;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.course:first-of-type {
+  margin-top: 32px;
+}
+
+.courseNo {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.courseBody {
+  max-width: 720px;
+}
+
+.courseTitle {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.courseTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.courseTitle a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-tertiary);
+  text-underline-offset: 4px;
+}
+
+.courseMeta {
+  margin-left: 12px;
+  color: var(--color-secondary);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.framework {
+  margin-top: 8px;
+  color: var(--color-accent-text);
+  font-size: var(--text-body-md);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.essence {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.stages {
+  margin-top: 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding: 24px 0;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.stageNo {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.stageTitle {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.stageOutput {
+  margin-top: 8px;
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+}
+
+.templateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin-top: 28px;
+}
+
+.textCta {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-body-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-hover) var(--ease);
+}
+
+.textCta:hover {
+  transform: translateY(-2px);
+  color: var(--color-accent-text);
+}
+
+.templatePre {
+  max-height: 560px;
+  margin-top: 24px;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--color-hairline);
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-body-sm);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .course,
+  .stage {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .courseNo,
+  .stageNo {
+    font-size: 22px;
+  }
+
+  .courseMeta {
+    display: block;
+    margin: 4px 0 0;
+  }
+
+  .templatePre {
+    padding: 16px;
+  }
+}

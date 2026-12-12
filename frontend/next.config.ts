@@ -6,6 +6,30 @@ const nextConfig: NextConfig = {
   // 去尾斜杠成 /demos/x 再 404。关闭自动去尾斜杠，用下面两条 rewrite 指向 index.html。
   // 英语口语/设计令牌两件作品已迁入站内原生路由（/ai/works/*），不再需要通用 demo rewrite。
   skipTrailingSlashRedirect: true,
+  poweredByHeader: false,
+  // 本地封面图走优化器转 AVIF/WebP；/media 私有动态路由按既有约定不接优化器。
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [390, 640, 828, 1080, 1280, 1600],
+    imageSizes: [64, 128, 256, 384],
+    minimumCacheTTL: 86400,
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+    ];
+  },
   // 记账应用统一入口：/ledger/* 反代到 ledger 容器（portal-net 内 alias=ledger）。
   // 记账前端构建时 base 固定为 /ledger/，静态资源与 API 都由该前缀走通。
   async rewrites() {
@@ -13,6 +37,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/demos/sap-km/", destination: "/demos/sap-km/index.html" },
       { source: "/demos/sap-km", destination: "/demos/sap-km/index.html" },
+      { source: "/demos/sap-mm/", destination: "/demos/sap-mm/index.html" },
+      { source: "/demos/sap-mm", destination: "/demos/sap-mm/index.html" },
       { source: "/ledger", destination: `${ledger}/ledger` },
       { source: "/ledger/:path*", destination: `${ledger}/ledger/:path*` },
     ];

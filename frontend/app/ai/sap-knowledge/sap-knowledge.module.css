@@ -1,0 +1,225 @@
+/* X 精选栏目页：白底 / 墨 / 朱橙 / 发丝线 / 零阴影，令牌全取 globals.css。
+   条目标题无衬线 16.5px，衬线只给 ≥28px 标题（DESIGN.md 硬性约束）。
+   版式与 FDE 专题页同型：编号列 + 正文列，发丝线分隔。 */
+
+.page {
+  padding: clamp(48px, 8vw, 96px) 0 clamp(96px, 14vw, 160px);
+}
+
+.header {
+  max-width: 720px;
+}
+
+.label {
+  color: var(--color-accent-text);
+}
+
+.title {
+  margin-top: 14px;
+  color: var(--color-primary);
+}
+
+.lede {
+  margin-top: 18px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-lg);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 36px;
+}
+
+.facts dt {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: 0.14em;
+}
+
+.facts dd {
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+}
+
+.group {
+  margin-top: clamp(72px, 10vw, 120px);
+}
+
+.rule {
+  margin-bottom: clamp(32px, 5vw, 48px);
+}
+
+.groupLabel {
+  color: var(--color-accent-text);
+}
+
+.groupTitle {
+  margin-top: 10px;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.groupLede {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding: 32px 0;
+  border-top: 1px solid var(--color-hairline);
+  scroll-margin-top: 96px;
+}
+
+.pick:first-of-type {
+  margin-top: 32px;
+}
+
+.pickNo {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.pickBody {
+  max-width: 720px;
+}
+
+.pickTitle {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.pickMeta {
+  margin-top: 6px;
+  color: var(--color-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+}
+
+.pickTags {
+  margin-left: 12px;
+  color: var(--color-accent-text);
+}
+
+.summary {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
+.why {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.whyLabel {
+  margin-right: 10px;
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.source {
+  margin-top: 10px;
+  font-size: var(--text-body-sm);
+}
+
+.source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+
+.source a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pick {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pickNo {
+    font-size: 22px;
+  }
+
+  .pickTags {
+    display: block;
+    margin: 2px 0 0;
+  }
+}
+
+.flowTableWrap {
+  margin-top: 32px;
+  overflow-x: auto;
+}
+
+.flowTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-sm);
+  line-height: 1.65;
+}
+
+.flowTable th,
+.flowTable td {
+  padding: 12px 16px 12px 0;
+  border-top: 1px solid var(--color-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.flowTable thead th {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: 0.14em;
+  border-top: none;
+}
+
+.flowTable tbody th {
+  color: var(--color-primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.flowTable td {
+  color: var(--color-secondary-strong);
+}

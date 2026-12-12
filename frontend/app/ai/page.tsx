@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import { fetchArticles } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
@@ -107,6 +108,32 @@ export default async function Page({
               title="暂无公开文章"
             />
           )}
+        </section>
+
+        <section aria-labelledby="ai-xpicks-title" className="ai-section">
+          <div className="ai-section__header">
+            <h2 className="ai-section__title" id="ai-xpicks-title">
+              X 精选
+            </h2>
+            <p className="ai-section__description">
+              从 X 抓取、核实原文后整理的方法论与案例：供应链与企业软件、FDE 与企业落地、
+              Agent 工程、独立开发。
+              <Link href="/ai/x-picks">进入 X 精选 →</Link>
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="ai-sapknow-title" className="ai-section">
+          <div className="ai-section__header">
+            <h2 className="ai-section__title" id="ai-sapknow-title">
+              SAP 知识专题
+            </h2>
+            <p className="ai-section__description">
+              从 SAP Community 精选整理的 MM / WM / QM 知识：业务场景、系统操作与
+              行业解决方案，与 SAP MM 知识图谱互相印证。
+              <Link href="/ai/sap-knowledge">进入 SAP 知识专题 →</Link>
+            </p>
+          </div>
         </section>
 
         <section aria-labelledby="ai-artifacts-title" className="ai-section">

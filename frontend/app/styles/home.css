@@ -6,7 +6,13 @@
 /* ===== Hero ===== */
 .home-hero {
   padding: var(--hero-y) 0 var(--space-6xl);
-  border-bottom: 1px solid var(--color-hairline);
+  /* 底线由 .home-hero__rule 生长线承担，关掉 globals 旧边框避免双线 */
+  border-bottom: none;
+}
+
+/* Hero 底线改走发丝线生长（.hairline-draw），贯通容器全宽 */
+.home-hero__rule {
+  margin-top: var(--space-6xl);
 }
 
 .home-hero__presence {
@@ -136,6 +142,7 @@
 }
 
 .chapter {
+  position: relative;
   padding-top: var(--space-2xl);
   border-top: 1px solid var(--color-hairline);
   transition: border-top-color var(--dur-base) var(--ease);
@@ -145,6 +152,29 @@
 
 .chapter:hover {
   border-top-color: var(--color-primary);
+}
+
+/* 章节顶线生长：墨线随滚动画出，覆盖在发丝线上；不支持时间轴时保持发丝线原样 */
+.chapter::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .chapter::before {
+      animation: motion-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
 }
 
 @keyframes chapter-in {
@@ -312,7 +342,7 @@
 }
 
 .section-entry:hover {
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
 }
 
 .section-entry__index {

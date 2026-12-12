@@ -55,4 +55,24 @@ export const WORKS: readonly WorkEntry[] = [
     href: "/ai/works/sap-cost-rollup",
     tech: ["SAP", "BOM", "成本滚加"],
   },
+  {
+    slug: "sap-mm",
+    title: "SAP MM 知识图谱",
+    latin: "MM KNOWLEDGE GRAPH",
+    description:
+      "3D 交互探索：一张订单走全厂——34 个节点、58 条关系的 MM 知识图谱可旋转缩放，SAP 小镇里点建筑下钻到仓库货架与物料实物，单据流、发票冻结异常、面试闪卡与 T-Code 速查一并在内。",
+    cover: "/covers/sap-mm.jpg",
+    href: "/demos/sap-mm/",
+    tech: ["SAP", "MM", "3D 交互", "SAP 小镇", "闪卡"],
+  },
+  {
+    slug: "claude-fde",
+    title: "Claude FDE 学习路径",
+    latin: "FORWARD DEPLOYED ENGINEER",
+    description:
+      "Anthropic 驻场交付工程师路径精读：11 门课、约 9.5 小时，从模型边界、4D 框架到交付方法论与企业采用，附综合打法与可复制的试点计划模板。",
+    cover: "/covers/claude-fde.jpg",
+    href: "/ai/works/claude-fde",
+    tech: ["Claude", "FDE", "交付方法论", "试点计划"],
+  },
 ] as const;

@@ -5,7 +5,11 @@
 
   /* ===== 调色板（DESIGN.md colors）===== */
   --color-primary: #171717;
+  /* 元信息专用（日期/计数/标签）：白底 5.03:1 过 AA，但不承载正文级阅读 */
   --color-secondary: #6E6F71;
+  /* 正文级次级文字（导语/摘要/描述/图注）：白底 6.80:1，长读余量足（#2 对比加深） */
+  --color-secondary-strong: #5A5B5D;
+  --color-surface-muted: #F4F3EF;  /* 板块浅灰底，仅分层 */
   --color-tertiary: #EB5939;     /* DESIGN.md colors.tertiary，与 --color-accent 同值 */
   --color-accent: #EB5939;
   --color-accent-text: #B23A1E;   /* 小字专用：白底 5.97:1，达 AA */
@@ -25,29 +29,36 @@
   --color-tint-mint: #D6E8E133;
   --color-tint-butter: #F3E6B533;
 
-  /* 章节身份色（仅用于章节编号与拉丁标签，禁止铺背景） */
+  /* 章节身份色：只作图形与大字（章节编号、色点），禁止铺背景；
+     一切可读文字用墨色，强调小字用 --color-accent-text（DESIGN.md 成文规则） */
   --chapter-sky: #8FB6CC;
   --chapter-pink: #C98F98;
   --chapter-lilac: #A78FB8;
   --chapter-mint: #8FB3A4;
   --chapter-butter: #BFAE72;
 
-  /* 既有变量 -> 新值（别名，勿删） */
-  --color-bg: #FFFFFF;            /* 原 #f6f6f2 */
-  --color-paper: #FFFFFF;         /* 原 #ffffff，保持 */
-  --color-ink: #171717;           /* 原 #171a1c */
-  --color-ink-soft: #6E6F71;      /* 原 #5f6569 */
+  /* ===== 历史别名（deprecated，#8 token 收敛）=====
+     新代码只用上方语义 token；别名保留仅为兼容 globals.css 旧规则，
+     值一律引用语义 token 防漂移。映射：
+     bg→canvas / paper→surface-solid / ink→primary / ink-soft→secondary（元信息）
+     line→hairline / surface→surface-muted / font-sans→font-text
+     text-display-*→text-hero/chapter/section / container-max→container-wide
+     reading-max→measure / ease-out→ease / space-1..7→space-xs..7xl（值不同，勿混用） */
+  --color-bg: var(--color-canvas);            /* @deprecated 用 --color-canvas */
+  --color-paper: var(--color-surface-solid);  /* @deprecated 用 --color-surface-solid */
+  --color-ink: var(--color-primary);          /* @deprecated 用 --color-primary */
+  --color-ink-soft: var(--color-secondary);   /* @deprecated 元信息用 --color-secondary，正文次级用 --color-secondary-strong */
   --color-ink-faint: #8A8B8D;     /* 仅装饰用，禁止承载正文信息 */
   --color-accent-dark: #C9482C;
   --color-accent-soft: #EB59391F;
-  --color-line: #D5D5D2;          /* 原 #e2e4df */
+  --color-line: var(--color-hairline);        /* @deprecated 用 --color-hairline */
   --color-line-strong: #BEBEBA;
-  --color-surface: #F4F3EF;       /* 原 #f1f2ee，作为比画布稍深的板块底 */
+  --color-surface: var(--color-surface-muted); /* @deprecated 用 --color-surface-muted */
 
   /* 字体（DESIGN.md typography） */
   --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
   --font-text: "General Sans", "MiSans", "PingFang SC", "Noto Sans SC", -apple-system, "Segoe UI", sans-serif;
-  --font-sans: var(--font-text);   /* 别名 */
+  --font-sans: var(--font-text);   /* @deprecated 用 --font-text */
   --font-label: "Bebas Neue", "General Sans", sans-serif;
   --font-voice: "Zhuque Fangsong (technical preview)", "FangSong", "STFangsong", "Noto Serif SC", serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -62,7 +73,7 @@
   --text-label: 12.5px;                        /* 原 12px -> 12.5px */
   --text-meta: 12.5px;
 
-  /* 既有名映射到 v2 值 */
+  /* @deprecated 既有名映射，新代码用 --text-hero/chapter/section */
   --text-display-xl: var(--text-hero);
   --text-display-lg: var(--text-chapter);
   --text-display-md: var(--text-section);
@@ -87,7 +98,7 @@
   --section-y: clamp(64px, 9vw, 160px);
   --hero-y: clamp(96px, 14vw, 208px);
 
-  /* 既有间距刻度（保留，勿删） */
+  /* @deprecated 既有间距刻度（值与语义刻度不同），新代码用 --space-xs..7xl */
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -98,11 +109,13 @@
 
   /* 版心与测量宽度 */
   --measure: 720px;
-  --reading-max: 720px;
+  /* 正文行宽上限 72 字符（65–75 字符区间内，#3 排版校准） */
+  --measure-reading: 72ch;
+  --reading-max: var(--measure);   /* @deprecated 用 --measure */
   --container-wide: 1080px;
   --container-stage: 1480px;
   --gutter: clamp(20px, 5vw, 64px);
-  --container-max: 1080px;   /* 既有别名 */
+  --container-max: var(--container-wide);   /* @deprecated 用 --container-wide */
 
   /* 圆角 */
   --radius-none: 0px;
@@ -111,7 +124,12 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  /* 动效 */
+  /* 动效（#5 参数 token 化：Subtle 档三件套，列表/条目入场全站统一）
+     首屏大标题逐行揭示仍用 --dur-reveal（DESIGN.md「从容」），不与条目档混用。 */
+  --motion-duration: 360ms;                          /* 300–400ms 区间 */
+  --motion-ease: cubic-bezier(.165, .84, .44, 1);    /* power1.out 量级 */
+  --motion-distance: 12px;                           /* 8–16px 区间 */
+  --motion-stagger: 60ms;                            /* 每项错峰 */
   --ease: cubic-bezier(.45, 0, .15, 1);
   --dur-fast: 160ms;
   --dur-base: 300ms;
@@ -119,7 +137,7 @@
   --dur-reveal: 1100ms;    /* 入场 */
   --dur-hover: 600ms;      /* hover 位移 */
   --stagger: 120ms;        /* 每项错峰 */
-  --ease-out: var(--ease);   /* 既有别名 */
+  --ease-out: var(--ease);   /* @deprecated 用 --ease / --motion-ease */
 
   /* 阴影 */
   --shadow-card: none;

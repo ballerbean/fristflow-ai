@@ -17,7 +17,7 @@
 @keyframes motion-rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(var(--motion-distance, 12px));
   }
 
   to {
@@ -68,14 +68,14 @@
 
 /* 错峰入场：--i 由组件传入 index，不改 DOM 结构 */
 .u-enter-item {
-  animation: motion-rise var(--dur-reveal) var(--ease) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
+  animation: motion-rise var(--motion-duration) var(--motion-ease) both;
+  animation-delay: calc(var(--i, 0) * var(--motion-stagger));
 }
 
 /* 发丝线绘制：配合 .chapter / .hairline 的 1px 分隔线 */
 .u-draw {
   transform-origin: left;
-  animation: motion-draw var(--dur-base) var(--ease) both;
+  animation: motion-draw var(--motion-duration) var(--motion-ease) both;
 }
 
 /* 渐进增强的关键：基础态不设 opacity: 0。
@@ -83,17 +83,109 @@
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .u-reveal {
-      animation: motion-rise var(--dur-scroll) var(--ease) both;
+      animation: motion-rise var(--motion-duration) var(--motion-ease) both;
       animation-timeline: view();
       animation-range: entry 0% cover 26%;
     }
 
     .u-reveal-item {
-      animation: motion-rise var(--dur-scroll) var(--ease) both;
+      animation: motion-rise var(--motion-duration) var(--motion-ease) both;
       animation-timeline: view();
       animation-range: entry 0% cover 22%;
-      animation-delay: calc(var(--i, 0) * 40ms);
+      animation-delay: calc(var(--i, 0) * var(--motion-stagger));
     }
+  }
+}
+
+/* ===== 方案 A：逐行遮罩揭示 + 发丝线生长 ===== */
+
+/* 大标题逐行从遮罩下升起（逐行非逐字，与规范兼容）。
+   padding/margin 对消给衬线下伸部留呼吸，避免裁切。 */
+@keyframes motion-line-rise {
+  from {
+    transform: translateY(112%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+.u-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: .1em;
+  margin-bottom: -.1em;
+}
+
+.u-line-mask__inner {
+  display: block;
+  animation: motion-line-rise var(--dur-reveal) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* 滚动版：章节标题进入视口时逐行升起；不支持时间轴时立即可见。 */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .u-line-mask__inner--scroll {
+      animation: motion-line-rise var(--dur-scroll) var(--ease) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+  }
+}
+
+/* 发丝线生长：底线恒在（无 JS / 不支持时间轴也完整），
+   墨线随滚动从左向右"画"出，左端 64px 朱橙段作进度标记。 */
+.hairline-draw {
+  position: relative;
+  display: block;
+  height: 1px;
+  background: var(--color-hairline);
+}
+
+.hairline-draw::before,
+.hairline-draw::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.hairline-draw::before {
+  right: 0;
+  background: var(--color-primary);
+}
+
+.hairline-draw::after {
+  width: 64px;
+  background: var(--color-tertiary);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hairline-draw::before,
+    .hairline-draw::after {
+      animation: motion-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@media print {
+  .u-line-mask__inner,
+  .u-line-mask__inner--scroll {
+    animation: none;
+    transform: none;
+  }
+
+  .hairline-draw::before,
+  .hairline-draw::after {
+    display: none;
   }
 }
 

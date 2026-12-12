@@ -371,7 +371,7 @@
 
 .barTrack {
   height: 14px;
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
 }
 
 .barFill {

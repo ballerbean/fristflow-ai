@@ -576,6 +576,9 @@ export default function TokenConsole() {
               >
                 {copied ? "已复制" : "复制"}
               </button>
+              <span aria-live="polite" className="visually-hidden">
+                {copied ? "令牌已复制到剪贴板" : ""}
+              </span>
               <pre className={styles.outPre}>{canvasCss}</pre>
             </div>
           </div>

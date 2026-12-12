@@ -272,7 +272,7 @@
   padding: 10px var(--space-md);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   font-size: 15px;
   line-height: 1.6;
 }
@@ -380,7 +380,7 @@
   padding: 40px var(--space-lg) var(--space-md);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
 }
 
 .promptLabel {
@@ -470,7 +470,7 @@
 }
 
 .gateRow:hover {
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
 }
 
 .gateStage {

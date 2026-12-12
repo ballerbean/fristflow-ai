@@ -37,7 +37,8 @@ def login_staff(client: Client):
     from django.contrib.auth import get_user_model
 
     User = get_user_model()
-    user = User.objects.create_user("staffer", "staff@example.com", "pw-123456", is_staff=True)
+    # 财务区仅 superuser
+    user = User.objects.create_superuser("staffer", "staff@example.com", "pw-123456")
     client.force_login(user)
     return user
 

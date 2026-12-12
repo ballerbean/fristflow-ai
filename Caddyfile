@@ -1,0 +1,29 @@
+# Fristflow 生产反代：单域名同源
+# SITE_DOMAIN 在 .env 里填（不带 https://，例如 example.com），DNS A 记录先指到 VPS。
+# Caddy 自动申请/续期 Let's Encrypt 证书，前提是 80/443 已放行且域名已解析。
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Django 后台与静态资源走后端；其余全部走 Next.js 前台。
+	# /api/v1 不对公网开放：前台在服务端用容器内网直连 backend，浏览器不需要它。
+	handle /admin/* {
+		reverse_proxy backend:8000
+	}
+	handle /static/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	# 后台批量导入上限与 Django 的 DATA_UPLOAD_MAX_MEMORY_SIZE(25MB) 对齐并留余量
+	request_body {
+		max_size 32MB
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

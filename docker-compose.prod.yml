@@ -1,0 +1,39 @@
+# Fristflow 生产覆盖层（VPS 自托管）
+# 用法：docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# 设计：单域名同源。Caddy 终止 HTTPS，/admin 与 /static 转 Django，其余转 Next.js。
+# 同源是硬要求：/me 私有区复用 Django sessionid cookie，后台若走另一个域名/端口，
+# 登录 cookie 带不过去，middleware 会一直把你踢回登录页。
+# db/backend/frontend 在基础文件里的端口只绑 127.0.0.1，公网只暴露 Caddy 的 80/443。
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    environment:
+      # Caddyfile 里的 {$SITE_DOMAIN} 占位符由此注入（在 .env 里填真实域名）
+      SITE_DOMAIN: ${SITE_DOMAIN:?请在 .env 中设置 SITE_DOMAIN，例如 example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - internal
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  # 基础文件里 portal-net 是 external（为与本机 ledger 服务共享网络）。
+  # 全新 VPS 上没有这个网络、也没有 ledger 容器，compose 会直接报错起不来，
+  # 故生产覆盖层把它改回普通网络。若以后要在同一台 VPS 上跑 ledger，
+  # 先 docker network create portal-net，再把这里改回 external: true。
+  portal-net:
+    external: false

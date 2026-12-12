@@ -227,7 +227,7 @@ def main() -> int:
 
     cfg = load_config()
     articles = fetch_articles()
-    log(f"门户已发布文章 {len(articles)} 篇｜base={cfg['base_token']} table={cfg['table_id']}")
+    log(f"门户已发布文章 {len(articles)} 篇｜base=***{cfg['base_token'][-4:]} table=***{cfg['table_id'][-4:]}")
 
     state = {} if args.full else load_state()
     mapping: dict[str, dict] = state.get("mapping") or {}

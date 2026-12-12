@@ -92,7 +92,7 @@
 
 /* 表头沿用 u-label-cjk 的中文小标签字号与字距，字重 600 */
 .prose th {
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   font-family: var(--font-text);
   font-size: var(--text-label);
   font-weight: 600;
@@ -104,7 +104,7 @@
 .prose code {
   padding: 2px 6px;
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
@@ -144,7 +144,7 @@
   padding: var(--space-lg);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   font-size: var(--text-body-sm);
   line-height: 1.6;
 }
@@ -302,7 +302,7 @@
   padding: var(--space-sm) var(--space-md);
   border-top: 1px solid var(--color-hairline);
   border-bottom: 1px solid var(--color-hairline);
-  background: var(--color-surface);
+  background: var(--color-surface-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -451,4 +451,20 @@
   .prose-code__copy {
     display: none;
   }
+}
+
+/* 标题锚点：hover/聚焦时在标题后显现朱橙 #，可复制本节链接 */
+.prose-heading__anchor {
+  margin-left: 0.35em;
+  color: var(--color-accent-text);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast, 160ms) var(--ease, ease);
+}
+.prose-heading:hover .prose-heading__anchor,
+.prose-heading__anchor:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .prose-heading__anchor { opacity: 0.45; }
 }

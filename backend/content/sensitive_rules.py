@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -31,8 +32,8 @@ RULES: tuple[SensitiveRule, ...] = (
         "credential_assignment",
         "疑似账号或口令",
         re.compile(
-            r"(?i)(?:password|passwd|pwd|secret|token|api[_ -]?key|密码|口令|密钥|令牌)"
-            r"\s*[:=：]\s*\S+"
+            r"(?i)[\"']?(?:password|passwd|pwd|secret|token|api[_ -]?key|密码|口令|密钥|令牌)[\"']?"
+            r"\s*[:=：是为]\s*[\"']?\S+"
         ),
     ),
     SensitiveRule(
@@ -48,7 +49,35 @@ RULES: tuple[SensitiveRule, ...] = (
     SensitiveRule(
         "private_key",
         "私钥内容",
-        re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+        re.compile(r"(?i)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    ),
+    SensitiveRule(
+        "bearer_token",
+        "疑似 Bearer 令牌",
+        re.compile(r"(?i)authorization\s*[:=]\s*bearer\s+\S+|\bbearer\s+[A-Za-z0-9._-]{16,}"),
+    ),
+    SensitiveRule(
+        "jwt_or_cloud_key",
+        "疑似 JWT/云密钥",
+        re.compile(
+            r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+            r"|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b"
+        ),
+    ),
+    SensitiveRule(
+        "url_credentials",
+        "URL 内嵌凭据",
+        re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@"),
+    ),
+    SensitiveRule(
+        "metadata_or_loopback",
+        "云元数据/回环地址",
+        re.compile(r"\b169\.254\.169\.254\b|\b127\.0\.0\.1\b|(?i:\b[a-z0-9-]+\.internal\b)"),
+    ),
+    SensitiveRule(
+        "cn_id_or_phone",
+        "疑似身份证/手机号",
+        re.compile(r"\b[1-9]\d{16}[\dXx]\b|\b1[3-9]\d{9}\b"),
     ),
     SensitiveRule(
         "customer_contract",
@@ -65,7 +94,10 @@ def scan_sensitive(*values: str) -> list[SensitiveHit]:
     for value in values:
         if not value:
             continue
-        for line_number, line in enumerate(value.splitlines(), start=1):
+        # 归一化防绕过：NFKC（全角→半角）+ 去零宽/不可见字符
+        normalized = unicodedata.normalize("NFKC", value)
+        normalized = re.sub(r"[\u200b-\u200f\ufeff\u00ad]", "", normalized)
+        for line_number, line in enumerate(normalized.splitlines(), start=1):
             for rule in RULES:
                 if rule.pattern.search(line):
                     key = (rule.rule_id, line_number)

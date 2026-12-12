@@ -6,6 +6,12 @@ export const SITE_NAME = "Bean";
 export const SITE_DESCRIPTION =
   "个人门户：简历、工作项目、学习记录、项目、AI 探索与英语学习，以及可复用的工具与作品。";
 
+/** OG 图地址：/og 路由按标题即时生成 1200×630 分享图。 */
+export function ogImageUrl(title: string, kicker: string): string {
+  const params = new URLSearchParams({ title, kicker });
+  return `${siteUrl()}/og?${params.toString()}`;
+}
+
 interface PageMetaInput {
   title: string;
   description: string;
@@ -21,6 +27,7 @@ export function pageMetadata({
   noindex = false,
 }: PageMetaInput): Metadata {
   const url = `${siteUrl()}${path}`;
+  const image = ogImageUrl(title, SITE_NAME.toUpperCase());
   return {
     title,
     description,
@@ -32,8 +39,9 @@ export function pageMetadata({
       url,
       siteName: SITE_NAME,
       locale: "zh_CN",
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
-    twitter: { card: "summary", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }
@@ -57,6 +65,11 @@ export function articleMetadata(article: Article): Metadata {
     article.summary.trim() || excerpt(article.content_md) || SITE_DESCRIPTION;
   const path = `/${article.category}/${encodeURIComponent(article.slug)}`;
   const url = `${siteUrl()}${path}`;
+  const image = article.cover_image
+    ? /^https?:\/\//i.test(article.cover_image)
+      ? article.cover_image
+      : `${siteUrl()}${article.cover_image.startsWith("/") ? article.cover_image : `/${article.cover_image}`}`
+    : ogImageUrl(article.title, article.category.toUpperCase());
   return {
     title: article.title,
     description,
@@ -71,7 +84,13 @@ export function articleMetadata(article: Article): Metadata {
       publishedTime: article.published_at ?? undefined,
       modifiedTime: article.updated_at,
       tags: article.tags.map((tag) => tag.name),
+      images: [{ url: image, width: 1200, height: 630, alt: article.title }],
     },
-    twitter: { card: "summary", title: article.title, description },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description,
+      images: [image],
+    },
   };
 }

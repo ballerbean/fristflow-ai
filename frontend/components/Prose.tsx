@@ -42,12 +42,28 @@ function ProseImage({ src, alt, title }: React.ComponentProps<"img">) {
 export default function Prose({ content }: { content: string }) {
   const headingCounts = new Map<string, number>();
   const components: Components = {
-    h2: ({ children }) => (
-      <h2 id={nextHeadingId(nodeText(children), headingCounts)}>{children}</h2>
-    ),
-    h3: ({ children }) => (
-      <h3 id={nextHeadingId(nodeText(children), headingCounts)}>{children}</h3>
-    ),
+    h2: ({ children }) => {
+      const id = nextHeadingId(nodeText(children), headingCounts);
+      return (
+        <h2 className="prose-heading" id={id}>
+          {children}
+          <a aria-label="本节链接" className="prose-heading__anchor" href={`#${id}`}>
+            #
+          </a>
+        </h2>
+      );
+    },
+    h3: ({ children }) => {
+      const id = nextHeadingId(nodeText(children), headingCounts);
+      return (
+        <h3 className="prose-heading" id={id}>
+          {children}
+          <a aria-label="本节链接" className="prose-heading__anchor" href={`#${id}`}>
+            #
+          </a>
+        </h3>
+      );
+    },
     pre: ({ children }) => <ProseCodeBlock>{children}</ProseCodeBlock>,
     img: ProseImage,
   };

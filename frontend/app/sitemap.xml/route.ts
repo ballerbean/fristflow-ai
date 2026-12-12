@@ -1,6 +1,7 @@
 import { apiGet, type Article, type Paginated } from "@/lib/api";
 import { hasArticleDetailPage } from "@/lib/content";
 import { ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
+import { WORKS } from "@/lib/works";
 import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +30,8 @@ export async function GET(): Promise<Response> {
     "/notes",
     "/ai",
     "/ai/works",
-    "/ai/works/english-methodology",
-    "/ai/works/design-token-console",
+    "/ai/x-picks",
+    "/ai/sap-knowledge",
     "/english",
     "/project/features",
     "/prompt-atlas",
@@ -39,6 +40,11 @@ export async function GET(): Promise<Response> {
     "/about",
   ];
   for (const path of staticRoutes) add(`${base}${path}`);
+
+  // 只收站内原生作品页；/demos/* 离线演示不进 sitemap。
+  for (const work of WORKS) {
+    if (work.href.startsWith("/ai/works/")) add(`${base}${work.href}`);
+  }
 
   for (const prompt of ATLAS_PROMPTS) {
     add(`${base}/prompt-atlas/${encodeURIComponent(prompt.id)}`);
@@ -73,6 +79,9 @@ export async function GET(): Promise<Response> {
 ${urls.join("\n")}
 </urlset>`;
   return new Response(xml, {
-    headers: { "Content-Type": "application/xml; charset=utf-8" },
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+    },
   });
 }
