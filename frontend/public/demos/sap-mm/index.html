@@ -366,7 +366,7 @@ section[id],.layout{scroll-margin-top:64px}
 
 <section class="section" id="townSection">
   <h3>SAP 小镇 — 一张订单开进工厂里</h3>
-  <p>等距视角的工厂全景：左边供应商工厂，中间采购部、仓库与车间，右边财务楼，右上方是销售与客户。顶部可切换 P2P 采购与 O2C 销售（SD）两条可播放主线。点「播放订单」，小卡车会沿道路把一张采购订单从需求一路送到付款：转弯减速、倒车进月台、叉车逐托卸货、单据纸片在建筑之间飞。画面下方有库存、GR/IR、应付三本实时账本随步骤滚动，顶部 KPI 实时计数；异常事件库可触发发票冻结、收货冲销、GR/IR 挂账与盘点差异四种上线常见异常。探索模式下点任意建筑可进入内部：仓库能一路下钻——货架 → 托盘 → 纸箱 → 箱子里的螺丝、眼镜片等物料实物（带物料号、批次与库存状态）；供应商工厂、采购部、车间、财务楼与客户展厅也各有内景，点产线、单据堆、工单看板、账本墙、红色抽屉都能看明细，面包屑逐层返回。本版块为模拟演示，单据号、金额与会计分录按真实 SAP 逻辑编写，不连接真实系统。</p>
+  <p>等距视角的工厂全景：左边供应商工厂，中间采购部、仓库与车间，右边财务楼，右上方是销售与客户。顶部可切换 P2P 采购与 O2C 销售（SD）两条可播放主线。点「播放订单」，小卡车会沿道路把一张采购订单从需求一路送到付款：转弯减速、倒车进月台、叉车逐托卸货、单据纸片在建筑之间飞。画面下方有库存、GR/IR、应付三本实时账本随步骤滚动，顶部 KPI 实时计数；异常事件库按流程各有四种上线常见异常：P2P 可触发发票冻结、收货冲销、GR/IR 挂账与盘点差异，O2C 可触发信用冻结、ATP 不足分批确认、拣配短缺与开票会计未释放。探索模式下点任意建筑可进入内部：仓库能一路下钻——货架 → 托盘 → 纸箱 → 箱子里的螺丝、眼镜片等物料实物（带物料号、批次与库存状态）；供应商工厂、采购部、车间、财务楼与客户展厅也各有内景，点产线、单据堆、工单看板、账本墙、红色抽屉都能看明细，面包屑逐层返回。本版块为模拟演示，单据号、金额与会计分录按真实 SAP 逻辑编写，不连接真实系统。</p>
   <div class="town-layout">
     <div class="town-card">
       <div class="town-head"><b>● SAP 小镇 — 拖动旋转 · 滚轮/双指缩放 · 探索模式点建筑进内部下钻</b><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="tbtn on" id="flowP2P">P2P 采购</button><button class="tbtn" id="flowO2C">O2C 销售</button><button class="tbtn on" id="townPlay">▶ 播放订单</button><button class="tbtn" id="townPrev">上一步</button><button class="tbtn" id="townNext">下一步</button><button class="tbtn" id="townMode">探索模式</button><button class="tbtn" id="townResetView">重置视角</button></div></div>
@@ -375,7 +375,7 @@ section[id],.layout{scroll-margin-top:64px}
         <div class="kcard"><span class="klabel" id="kpiOpenLabel">未清采购订单</span><b class="kval" id="kpiOpen">0 单</b><span class="ksub" id="kpiOpenSub">PO 4500012389 尚未创建</span></div>
         <div class="kcard"><span class="klabel" id="kpiFrozenLabel">冻结发票</span><b class="kval" id="kpiFrozen">0 张</b><span class="ksub" id="kpiFrozenSub">无冻结 · 付款通道正常</span></div>
       </div>
-      <div class="anom-row" id="anomRow"><span class="anom-title">⚠ 异常事件库</span><button class="abtn" data-anom="freeze">发票冻结</button><button class="abtn" data-anom="reverse">收货冲销</button><button class="abtn" data-anom="grir">GR/IR 挂账</button><button class="abtn" data-anom="pi">盘点差异</button></div>
+      <div class="anom-row" id="anomRow"><span class="anom-title">⚠ 异常事件库</span><button class="abtn" data-flow="p2p" data-anom="freeze">发票冻结</button><button class="abtn" data-flow="p2p" data-anom="reverse">收货冲销</button><button class="abtn" data-flow="p2p" data-anom="grir">GR/IR 挂账</button><button class="abtn" data-flow="p2p" data-anom="pi">盘点差异</button><button class="abtn" data-flow="o2c" data-anom="credit" style="display:none">信用冻结</button><button class="abtn" data-flow="o2c" data-anom="atp" style="display:none">ATP 不足分批确认</button><button class="abtn" data-flow="o2c" data-anom="pick" style="display:none">拣配短缺</button><button class="abtn" data-flow="o2c" data-anom="billing" style="display:none">开票会计未释放</button></div>
       <div id="townWrap"><div id="townLabels"></div><div class="town-badge" id="townBadge">P2P 主线 · 第 1 / 12 步</div><div class="town-caption" id="townCaption"></div><div class="town-hint">演示模式画面干净，适合讲方案；探索模式点建筑进入内部，可层层下钻到物料实物</div></div>
       <div id="interiorPane" style="display:none">
         <div class="crumbs" id="crumbs"></div>
@@ -960,7 +960,27 @@ var TOWN_ANOM={
   scene:"盘点凭证 MI01 建好、账面冻结，MI04 录入实盘 880 PC，账面却是 900 PC——少了 20 PC，差异 ¥2,400 要过账，仓库和财务都得签字确认。",
   check:["MI20 / MI24 看盘点差异清单与差异金额，先排除录入错误","差异偏大先用 MI05 重新计数，别急着过账","MB51 回查盘点期间的领料、转储凭证，找实物的真实去向"],
   handle:["确认实盘无误 → MI07 过账差异：702 盘亏出库，库存减少 20 PC","差异原因留痕：领料未过账、批次混放、报废未登记是最常见的三个来源","差异过账直接影响财务，盘点权限与审批要单独管控"],
-  acct:"盘亏：借 库存差异 / 损益 ¥2,400　贷 库存（BSX）¥2,400（移动类型 702）；盘盈用 701 反向。"}
+  acct:"盘亏：借 库存差异 / 损益 ¥2,400　贷 库存（BSX）¥2,400（移动类型 702）；盘盈用 701 反向。"},
+ credit:{name:"信用冻结",step:1,beam:"finance",color:0xdc2626,title:"信用检查超限，SO 被冻结、建不了交货单",en:"CREDIT BLOCK · VBAK-CMGST / FSCM",
+  scene:"SO 3001234 保存时触发信用检查：客户信用额度 ¥100,000，已有敞口 ¥62,000（未清应收加已确认未开票订单），本单 50 副 × ¥800 = ¥40,000、含 13% 销项税的敞口 ¥45,200，合计 ¥107,200，超额度 ¥7,200。订单保存成功但被置上信用冻结，VL01N 建交货单时直接被拦——货在仓库里好好的，就是发不出去。敞口口径（算不算未清订单、交货单）由信用检查配置决定，不同系统可能不同。",
+  check:["VA03 看 SO 的信用状态（VBAK-CMGST）与冻结原因，先确认是超限而不是主数据缺失","S/4 走 FSCM 信用管理：UKM_BP 看业务伙伴的信用段、额度与当前敞口；ECC 经典信用则查 FD32，两边口径别混","VKM1 拉被冻结单据清单，核对敞口里有没有早该清掉的旧订单或已收款未清账项"],
+  handle:["客户先回款清掉旧应收，或走审批临时调高额度，再在 VKM1 释放冻结单据","与客户协商预付款或分批下单，先放行额度内的部分，不要为了发货直接关掉信用检查","释放后重新 VL01N 建交货；若配置在交货、发货环节也查信用，额度没真正腾出来还会再被冻"],
+  acct:"无会计分录：SO 本身不记账，冻结拦的是后续单据流（交货、发货、开票）。当前库存仍 200 副、应收 ¥0，未清销售订单 1 单——敞口 ¥45,200 只是信用口径的占用，不是账上的应收。"},
+ atp:{name:"ATP 不足分批确认",step:1,beam:"warehouse",color:0xd97706,title:"可用量只够确认 30 副，计划行拆成两行",en:"ATP PARTIAL CONFIRMATION · VBEP / CO09",
+  scene:"成品 GL-200 账面有 200 副，但其中 170 副已被在先订单的计划行确认占用，本单 50 副做 ATP 可用性检查时只剩 30 副可确认。系统把计划行拆成两行：第一行确认 30 副（净额 ¥24,000）按原交期，第二行 20 副（净额 ¥16,000）确认日期推后到补货或生产完成之后。注意 ATP 看的是「可承诺量」，不是仓库实物——实物 200 副一副没少，少的是没被别人订走的量。",
+  check:["CO09 看物料的 ATP 概览，或 MD04 看库存/需求清单，确认 170 副是被哪些订单、哪天占用的","VA03 看 SO 计划行（VBEP）：两行各自的确认数量与确认日期，别只看订单总量","可用性检查范围（OVZ9 等配置）决定算不算采购订单、生产订单、安全库存，确认结果对不上先查这里"],
+  handle:["与客户确认分批交货：先按确认的 30 副建交货单发货，剩余 20 副等补货到货再发","催生产或采购把 20 副补上，补货入库后用 V_V2 重排程，把第二行确认日期提前","不要手工强行改确认数量硬凑 50 副——那只是把缺货从这一单挪到在先订单头上"],
+  acct:"无会计分录：确认只是占用可承诺量，库存实物仍 200 副、金额 ¥80,000 未动，应收 ¥0。两行净额 ¥24,000 + ¥16,000 = ¥40,000，与订单总额一致，只是交期和后续开票被拆成了两批。"},
+ pick:{name:"拣配短缺",step:3,beam:"warehouse",color:0x7c3aed,title:"交货 50 副只拣到 46 副，PGI 被拦",en:"PICKING SHORTAGE · LIKP / LIPS",
+  scene:"外向交货单 80004567 要发 50 副，仓库按批次 GL20261201 实拣只有 46 副——差 4 副（破损、错放或账面与实物对不上）。拣配量 46 ≠ 交货量 50，VL02N 做发货过账 PGI 时被系统拦下：卡车装了 46 副停在月台，库存账一副没扣。",
+  check:["VL03N 看交货单行项目（LIPS）的拣配状态与拣配量，确认差的是哪一行、哪个批次","MMBE 按工厂、库存地点、批次核对那 4 副到底在哪，是别的库存地点还是质检/冻结状态","接 EWM 的仓库查仓库任务与仓库监视器（/SCWM/MON），看任务是未确认还是确认时报了差异"],
+  handle:["找到货就补拣 4 副、确认拣配量到 50，再正常 PGI","确认短缺且客户同意分批 → 把交货量改成 46 副先发货（净额 ¥36,800），剩余 4 副留待补发","账实差异查不清不要强行过账：走盘点或库存调整流程留痕，先分清是丢货还是记账错误"],
+  acct:"无会计分录：PGI 未过账，库存仍 200 副、金额 ¥80,000，成本 ¥0 未结转，应收 ¥0。若改 46 副发货，PGI 后库存 154 副、结转成本 46 × ¥400 = ¥18,400。"},
+ billing:{name:"开票会计未释放",step:5,beam:"finance",color:0xe11d48,title:"开票凭证已生成，却没有过账到 FI",en:"BILLING NOT RELEASED TO ACCOUNTING · VBRK / VFX3",
+  scene:"VF01 引用交货单生成开票凭证 90005678，含税 ¥45,200，但过账到 FI 时被拦：SD 里发票存在，FI 里却没有会计凭证，应收账本上找不到这 ¥45,200。常见原因是 VKOA 收入科目确定缺组合、税码或客户统驭科目有问题。最尴尬的是发票可能已经发给客户，财务对账和催款却查无此账。",
+  check:["VFX3 拉未释放到会计的开票凭证清单，打开 90005678 看错误日志，先拿到确切报错","VF03 里做科目确定分析，核对 VKOA 按销售组织、客户/物料科目分配组等条件找没找到收入科目","顺带查税码与客户主数据的统驭科目，排除税额算不出、应收科目带不出的情况"],
+  handle:["补好 VKOA 科目确定或主数据后，在 VFX3 释放到会计，不要再 VF01 重开一张造成重复开票","开票凭证本身内容开错（如数量、价格错）→ VF11 冲销后重新开票，而不是硬释放","释放后回 FI 核对应收未清项 ¥45,200 已生成，再通知财务按正常账期催款"],
+  acct:"未释放前 FI 无凭证：应收 ¥0、收入 ¥0、销项税 ¥0，但 PGI 已结转成本 ¥20,000、库存已降到 150 副，成本与收入暂时错期。VFX3 释放后补记：借 应收账款 ¥45,200　贷 主营业务收入 ¥40,000 + 销项税 ¥5,200（13% 演示），毛利 ¥20,000 才对得上。"}
 };
 var townStep=0,townPlaying=false,townAnomaly=null,townMode='demo',townSpeed=1,playElapsed=0,playPhase='act',playInt=null;
 document.body.classList.add('town-demo');
@@ -986,22 +1006,23 @@ function ledgerState(){
   return {stockQty:stockQty,stockVal:stockVal,grir:grir,ap:ap,open:open};
 }
 function updateTownNumbers(){
-  if(townFlow==='o2c'){var st=townStep,qty=st>=4?150:200,ar=st===5?45200:0,bank=st>=6?45200:0;
+  if(townFlow==='o2c'){var st=townStep,qty=st>=4?150:200,ar=st===5?45200:0,bank=st>=6?45200:0,an=townAnomaly;
+   if(an==='billing')ar=0;
    var L={kpiStockLabel:'库存 · 成品 GL-200',kpiOpenLabel:'未清销售订单',kpiFrozenLabel:'应收账款',ledStockLabel:'账本一 · 成品库存（BSX）',ledGrirLabel:'账本二 · 应收账款',ledApLabel:'账本三 · 银行存款'};
    Object.keys(L).forEach(function(k){document.getElementById(k).textContent=L[k]});
    countTo(document.getElementById('kpiStock'),qty,function(v){return Math.round(v)+' 副'});
-   document.getElementById('kpiStockSub').textContent='库存金额 '+fmtY(qty*400)+' · 成本 ¥400/副';
+   document.getElementById('kpiStockSub').textContent='库存金额 '+fmtY(qty*400)+' · 成本 ¥400/副'+(an==='atp'?' · 其中 170 副已被在先订单确认':an==='pick'?' · 拣配短缺，PGI 未过账未扣库存':'');
    document.getElementById('kpiOpen').textContent=(st>=1&&st<=5?1:0)+' 单';
-   document.getElementById('kpiOpenSub').textContent=st===0?'SO 3001234 尚未创建':st>=6?'SO 3001234 · 已结清':st>=4?'SO 3001234 · 已发货待收款':'SO 3001234 · 等待交货';
+   document.getElementById('kpiOpenSub').textContent=an==='credit'?'SO 3001234 · 信用冻结，不能建交货':an==='atp'?'SO 3001234 · 确认 30/50 副，分批交货':an==='pick'?'SO 3001234 · 交货 80004567 拣配 46/50 副':an==='billing'?'SO 3001234 · 已发货，开票未释放到 FI':st===0?'SO 3001234 尚未创建':st>=6?'SO 3001234 · 已结清':st>=4?'SO 3001234 · 已发货待收款':'SO 3001234 · 等待交货';
    document.getElementById('kpiFrozen').textContent=fmtY(ar);
-   document.getElementById('kpiFrozenSub').textContent=ar?'发票 90005678 · 含税未清':st>=6?'已收款清零':'尚未开票';
+   document.getElementById('kpiFrozenSub').textContent=an==='billing'?'开票 90005678 未释放 · FI 应收为 ¥0':an==='credit'?'信用冻结 · 敞口 ¥45,200 占额度，未开票':ar?'发票 90005678 · 含税未清':st>=6?'已收款清零':'尚未开票';
    countTo(document.getElementById('ledStockVal'),qty*400,function(v){return qty+' 副 · '+fmtY(v)});
-   document.getElementById('ledStockSub').textContent=st>=4?'601 发货后 · 成本 ¥20,000 已结转':'期初成品库存 · ¥400/副';
+   document.getElementById('ledStockSub').textContent=an==='billing'?'601 发货后 · 成本 ¥20,000 已结转，收入未释放':an==='pick'?'实拣 46/50 副 · PGI 被拦，库存仍 200 副':an==='atp'?'实物 200 副未动 · 可确认量只剩 30 副':an==='credit'?'信用冻结拦在交货前 · 库存未动':st>=4?'601 发货后 · 成本 ¥20,000 已结转':'期初成品库存 · ¥400/副';
    countTo(document.getElementById('ledGrirVal'),ar,function(v){return fmtY(v)});
-   document.getElementById('ledGrirSub').textContent=ar?'收入 ¥40,000 + 销项税 ¥5,200（13% 演示）':st>=6?'F-28 已清账':'无未清应收';
+   document.getElementById('ledGrirSub').textContent=an==='billing'?'开票凭证 90005678 已生成 · 未过账 FI，查 VFX3':an==='credit'?'信用冻结 · 无未清应收':ar?'收入 ¥40,000 + 销项税 ¥5,200（13% 演示）':st>=6?'F-28 已清账':'无未清应收';
    countTo(document.getElementById('ledApVal'),bank,function(v){return fmtY(v)});
-   document.getElementById('ledApSub').textContent=bank?'客户电汇到账 · 毛利 ¥20,000':'尚未收款';
-   document.getElementById('ledGrir').classList.toggle('hl',ar>0);document.getElementById('ledAp').classList.remove('hlred');document.getElementById('ledAp').classList.toggle('hl',bank>0);return;}
+   document.getElementById('ledApSub').textContent=bank?'客户电汇到账 · 毛利 ¥20,000':an==='billing'?'尚未收款 · 应收未形成，无法催款清账':'尚未收款';
+   document.getElementById('ledGrir').classList.toggle('hl',ar>0);document.getElementById('ledGrir').classList.toggle('hlred',an==='billing');document.getElementById('ledAp').classList.remove('hlred');document.getElementById('ledAp').classList.toggle('hl',bank>0);return;}
   var _L={kpiStockLabel:'库存 · 原材料 A',kpiOpenLabel:'未清采购订单',kpiFrozenLabel:'冻结发票',ledStockLabel:'账本一 · 库存科目（BSX）',ledGrirLabel:'账本二 · GR/IR 清算（WRX）',ledApLabel:'账本三 · 应付账款'};Object.keys(_L).forEach(function(k){document.getElementById(k).textContent=_L[k]});
   var L=ledgerState(),st=townStep;
   countTo(document.getElementById('kpiStock'),L.stockQty,function(v){return Math.round(v)+' PC';});
@@ -1079,7 +1100,7 @@ function setAnomaly(id){
   renderTownSteps();townRenderDetail('step');updateTruckTarget();
 }
 document.querySelectorAll('.abtn').forEach(function(b){b.onclick=function(){setAnomaly(townAnomaly===b.dataset.anom?null:b.dataset.anom);};});
-function setTownFlow(f){if(townPlaying)stopPlay();townFlow=f;townAnomaly=null;document.querySelectorAll('.abtn').forEach(function(b){b.classList.remove('on')});townStep=0;playElapsed=0;playPhase='act';document.getElementById('flowP2P').classList.toggle('on',f==='p2p');document.getElementById('flowO2C').classList.toggle('on',f==='o2c');document.getElementById('anomRow').style.display=f==='o2c'?'none':'';syncTown();}
+function setTownFlow(f){if(townPlaying)stopPlay();townFlow=f;townAnomaly=null;document.querySelectorAll('.abtn').forEach(function(b){b.classList.remove('on')});townStep=0;playElapsed=0;playPhase='act';document.getElementById('flowP2P').classList.toggle('on',f==='p2p');document.getElementById('flowO2C').classList.toggle('on',f==='o2c');document.querySelectorAll('.abtn').forEach(function(b){b.style.display=b.dataset.flow===f?'':'none'});syncTown();}
 document.getElementById('flowP2P').onclick=function(){setTownFlow('p2p')};
 document.getElementById('flowO2C').onclick=function(){setTownFlow('o2c')};
 document.getElementById('townMode').onclick=function(e){townMode=townMode==='demo'?'explore':'demo';document.body.classList.toggle('town-demo',townMode==='demo');e.target.textContent=townMode==='demo'?'探索模式':'演示模式';e.target.classList.toggle('on',townMode==='explore');townRenderDetail('step');};
