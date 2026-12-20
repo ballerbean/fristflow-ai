@@ -11,13 +11,21 @@ from .sensitive_rules import scan_sensitive
 
 
 class PublishedArticleManager(models.Manager):
-    """公开内容的唯一查询入口。"""
+    """公开内容的唯一查询入口。
+
+    放行条件缺一不可（deny-by-default）：已发布 + 已人工复核 + 敏感扫描通过
+    + 显式公开标记（is_public）+ 已脱敏确认（desensitized）+ 未软删除。
+    is_public 是作者的公开意图，desensitized 是内容已脱敏的人工确认；
+    两者与 reviewed 相互独立，任何一项未显式打开都不对外可见。
+    """
 
     def get_queryset(self):
         return super().get_queryset().filter(
             status=Article.Status.PUBLISHED,
             reviewed=True,
             sensitive_scan_passed=True,
+            is_public=True,
+            desensitized=True,
             deleted=False,
         )
 
@@ -78,6 +86,18 @@ class Article(models.Model):
     )
     reviewed = models.BooleanField("已人工复核", default=False)
     sensitive_scan_passed = models.BooleanField("敏感扫描通过", default=False)
+    # 选择性发布双标记：默认双关，导入/新建内容绝不自动公开；
+    # 必须逐篇显式打开 is_public 并确认 desensitized 后才可能对外可见。
+    is_public = models.BooleanField(
+        "显式公开",
+        default=False,
+        help_text="作者显式决定对外公开；未打开时即使已发布也不进公开接口。",
+    )
+    desensitized = models.BooleanField(
+        "已脱敏确认",
+        default=False,
+        help_text="人工确认正文/摘要/封面/meta 已去除真实项目与个人信息；内容变更后自动重置。",
+    )
     deleted = models.BooleanField("软删除", default=False)
     published_at = models.DateTimeField("发布时间", null=True, blank=True)
     created_at = models.DateTimeField("创建时间", auto_now_add=True)
@@ -96,7 +116,14 @@ class Article(models.Model):
         ordering = ("-published_at", "-created_at")
         indexes = [
             models.Index(
-                fields=("status", "reviewed", "sensitive_scan_passed", "deleted"),
+                fields=(
+                    "status",
+                    "reviewed",
+                    "sensitive_scan_passed",
+                    "is_public",
+                    "desensitized",
+                    "deleted",
+                ),
                 name="idx_articles_public",
             ),
             models.Index(fields=("category",), name="idx_articles_category"),
@@ -133,6 +160,8 @@ class Article(models.Model):
                 "deleted",
                 "reviewed",
                 "sensitive_scan_passed",
+                "is_public",
+                "desensitized",
                 "published_at",
                 "deleted_at",
                 "updated_at",
@@ -153,6 +182,10 @@ class Article(models.Model):
                 raise ValidationError({"reviewed": "发布前必须完成人工复核。"})
             if not self.sensitive_scan_passed:
                 raise ValidationError({"sensitive_scan_passed": "发布前必须通过敏感扫描。"})
+            if not self.is_public:
+                raise ValidationError({"is_public": "发布前必须显式标记为公开。"})
+            if not self.desensitized:
+                raise ValidationError({"desensitized": "发布前必须确认内容已脱敏。"})
             hits = scan_sensitive(self.title, self.summary, self.content_md)
             if hits:
                 labels = "、".join(sorted({hit.label for hit in hits}))

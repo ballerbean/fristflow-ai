@@ -227,3 +227,51 @@
 .mapFigure { margin: 0 0 36px; }
 .mapFigure img { width: 100%; height: auto; display: block; border: 1px solid var(--color-hairline, #D5D5D2); }
 .mapFigure figcaption { margin-top: 10px; font-size: 13px; color: var(--color-secondary-strong, #5A5B5D); }
+
+/* 相关概念 / 图谱邻居：数据来自图谱边，文字链不用卡片。 */
+.graphLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  max-width: 720px;
+  margin-top: 10px;
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+}
+
+.graphLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+
+.graphLinks a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.graphMore {
+  color: var(--color-secondary);
+}
+
+/* 移动端全景表：列宽保底 + 横向滚动，不把中文挤成竖排。 */
+@media (max-width: 767px) {
+  .flowTable {
+    min-width: 620px;
+  }
+
+  .flowTable thead th {
+    white-space: nowrap;
+  }
+
+  .flowTableWrap::after {
+    content: "左右滑动查看全部列 →";
+    display: block;
+    margin-top: 10px;
+    color: var(--color-secondary);
+    font-size: var(--text-meta);
+  }
+}

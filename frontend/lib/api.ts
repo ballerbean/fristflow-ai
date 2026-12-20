@@ -1,6 +1,20 @@
 // 后端 API 基址：Docker Compose 内由环境变量注入；本地开发默认 localhost:8000
 const API_BASE = process.env.DJANGO_API_BASE_URL ?? "http://localhost:8000";
 
+/**
+ * 接口错误：保留 HTTP 状态码，页面据此区分「内容不存在（404）」
+ * 与「后端不可用（5xx 等）」，避免后端宕机被伪装成 404。
+ */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(path: string, status: number) {
+    super(`API ${path} -> ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 /** 所有公开接口统一封装，强制 no-store 保证与 PostgreSQL 真相源强一致。 */
 export async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}/api/v1/public${path}`, {
@@ -8,7 +22,7 @@ export async function apiGet<T>(path: string): Promise<T> {
     headers: { Accept: "application/json" },
   });
   if (!res.ok) {
-    throw new Error(`API ${path} -> ${res.status}`);
+    throw new ApiError(path, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -148,17 +162,6 @@ export interface HomeData {
   latest: Article[];
   /** 后端未升级时缺省，调用方按 [] 处理。 */
   chapters?: HomeChapter[];
-}
-
-/** 私有区接口错误：保留 HTTP 状态码，页面据此区分「账本不可用」与其他失败。 */
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(path: string, status: number) {
-    super(`API ${path} -> ${status}`);
-    this.name = "ApiError";
-    this.status = status;
-  }
 }
 
 /**

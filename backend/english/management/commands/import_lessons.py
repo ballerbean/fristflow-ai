@@ -12,6 +12,7 @@ from content.services import (
     publish_article,
     review_article,
     set_article_tags,
+    update_article,
 )
 from english.models import CourseLesson, LessonScript
 
@@ -47,7 +48,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--publish",
             action="store_true",
-            help="导入后自动人工复核并发布（仅用于自制学习笔记；发布仍受敏感词扫描约束）。",
+            help=(
+                "导入后自动人工复核并发布（仅用于自制学习笔记；发布仍受敏感词扫描约束）。"
+                "该开关同时视为显式公开 + 已脱敏确认（is_public/desensitized），慎用。"
+            ),
         )
         parser.add_argument(
             "--dry-run",
@@ -132,6 +136,11 @@ class Command(BaseCommand):
             if publish:
                 try:
                     review_article(article, "lesson_import", reviewed=True)
+                    # --publish 是操作者显式决定：自制笔记同时标记公开与脱敏确认，
+                    # 经 update_article 落审计；不加 --publish 时双标记保持关闭。
+                    update_article(
+                        article, "lesson_import", is_public=True, desensitized=True
+                    )
                     publish_article(article, "lesson_import")
                     published += 1
                 except ContentStateError as exc:

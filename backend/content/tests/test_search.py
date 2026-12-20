@@ -17,6 +17,8 @@ def make_published(title: str, category: str = Article.Category.NOTES) -> Articl
     article = create_article(article, "tester")
     article.reviewed = True
     article.sensitive_scan_passed = True
+    article.is_public = True
+    article.desensitized = True
     article.status = Article.Status.PUBLISHED
     article.published_at = timezone.now()
     article.save()

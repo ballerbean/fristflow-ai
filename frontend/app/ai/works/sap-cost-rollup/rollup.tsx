@@ -383,7 +383,7 @@ export default function RollupExplorer() {
         <p className={styles.links}>
           <a href={DATA_URL}>原始数据 rollup.json</a>
           <Link href="/ai/works/sap-data-health">主数据体检报告 →</Link>
-          <a href="/demos/sap-km/index.html">返回 SAP 知识库演示</a>
+          <Link href="/ai/sap-knowledge/">返回 SAP 知识专题</Link>
           <Link href="/ai/works">← 全部作品</Link>
         </p>
       </div>

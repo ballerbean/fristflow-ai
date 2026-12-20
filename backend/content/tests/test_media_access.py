@@ -20,6 +20,8 @@ def make_article(title: str, *, published: bool = True) -> Article:
     if published:
         article.reviewed = True
         article.sensitive_scan_passed = True
+        article.is_public = True
+        article.desensitized = True
         article.status = Article.Status.PUBLISHED
         article.published_at = timezone.now()
         article.save()

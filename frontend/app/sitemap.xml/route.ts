@@ -2,6 +2,11 @@ import { apiGet, type Article, type Paginated } from "@/lib/api";
 import { hasArticleDetailPage } from "@/lib/content";
 import { ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
 import { WORKS } from "@/lib/works";
+import {
+  SAP_GRAPH_HREF,
+  SAP_GRAPH_NODES,
+  sapGraphNodeHref,
+} from "@/lib/sap-graph";
 import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -32,18 +37,39 @@ export async function GET(): Promise<Response> {
     "/ai/works",
     "/ai/x-picks",
     "/ai/sap-knowledge",
+    "/ai/sap-knowledge/nodes",
     "/english",
     "/project/features",
     "/prompt-atlas",
     "/prompt-atlas/library",
+    "/tools",
+    "/tools/tcode",
+    "/tools/tax-calculator",
+    "/tools/flashcards",
+    "/tools/fs-generator",
+    "/tools/interview",
+    "/tools/tables",
+    "/tools/glossary",
+    "/ai/interface-integration",
+    "/ai/sap-knowledge/pp-fi",
+    "/evidence",
+    "/resume/one-page",
+    "/data",
     "/tags",
     "/about",
   ];
   for (const path of staticRoutes) add(`${base}${path}`);
 
-  // 只收站内原生作品页；/demos/* 离线演示不进 sitemap。
+  // 站内原生作品页进 sitemap；图谱演示页是站内入口（新路由
+  // /demos/sap-logistics/，旧 /demos/sap-mm/ 不再收录），一并收录。
   for (const work of WORKS) {
     if (work.href.startsWith("/ai/works/")) add(`${base}${work.href}`);
+  }
+  add(`${base}${SAP_GRAPH_HREF}`);
+
+  // 55 个图谱概念页：独立 URL，全部进 sitemap。
+  for (const node of SAP_GRAPH_NODES) {
+    add(`${base}${sapGraphNodeHref(node.id)}`);
   }
 
   for (const prompt of ATLAS_PROMPTS) {

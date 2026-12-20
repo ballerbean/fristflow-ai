@@ -3,11 +3,11 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { fetchArticles } from "@/lib/api";
 import ArticleRow from "@/components/ArticleRow";
-import ArtifactGrid from "@/components/ArtifactGrid";
 import EmptyState from "@/components/EmptyState";
 import Pagination from "@/components/Pagination";
 import { CATEGORY_META, categoryChapter } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
+import { WORKS } from "@/lib/works";
 
 export const metadata: Metadata = pageMetadata({
   title: CATEGORY_META.ai.label,
@@ -22,15 +22,14 @@ export default async function Page({
 }) {
   const { page = "1" } = await searchParams;
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const [articles, artifacts] = await Promise.all([
-    fetchArticles({ category: "ai", kind: "article", page: pageNum, pageSize: 10 }).catch(
-      () => null,
-    ),
-    fetchArticles({ category: "ai", kind: "artifact", pageSize: 50 }).catch(() => null),
-  ]);
+  const articles = await fetchArticles({
+    category: "ai",
+    kind: "article",
+    page: pageNum,
+    pageSize: 10,
+  }).catch(() => null);
 
   const articleItems = articles?.items ?? [];
-  const artifactItems = artifacts?.items ?? [];
   const meta = CATEGORY_META.ai;
   /** 放宽为 string，避免字面量真值判断把 meta 收窄成 never。 */
   const overview: string = meta.overview;
@@ -110,54 +109,21 @@ export default async function Page({
           )}
         </section>
 
-        <section aria-labelledby="ai-xpicks-title" className="ai-section">
+        {/* X 精选与 SAP 知识专题属知识区，作品清单属实验室区：
+            这里不再重复聚合，只留一个去 AI 作品页的入口。
+            后端 kind=artifact 只是作品卡镜像（见 lib/works.ts），
+            不再在本页另渲染一份作品墙。 */}
+        <section aria-labelledby="ai-works-title" className="ai-section">
           <div className="ai-section__header">
-            <h2 className="ai-section__title" id="ai-xpicks-title">
-              X 精选
+            <h2 className="ai-section__title" id="ai-works-title">
+              AI 作品
             </h2>
             <p className="ai-section__description">
-              从 X 抓取、核实原文后整理的方法论与案例：供应链与企业软件、FDE 与企业落地、
-              Agent 工程、独立开发。
-              <Link href="/ai/x-picks">进入 X 精选 →</Link>
+              {WORKS.length} 件可以直接打开的交互作品统一收在作品页：SAP 后勤知识图谱 ·
+              SAP 小镇、主数据体检、BOM 展开、方法论与工具。
+              <Link href="/ai/works">进入 AI 作品 →</Link>
             </p>
           </div>
-        </section>
-
-        <section aria-labelledby="ai-sapknow-title" className="ai-section">
-          <div className="ai-section__header">
-            <h2 className="ai-section__title" id="ai-sapknow-title">
-              SAP 知识专题
-            </h2>
-            <p className="ai-section__description">
-              从 SAP Community 精选整理的 MM / WM / QM 知识：业务场景、系统操作与
-              行业解决方案，与 SAP MM 知识图谱互相印证。
-              <Link href="/ai/sap-knowledge">进入 SAP 知识专题 →</Link>
-            </p>
-          </div>
-        </section>
-
-        <section aria-labelledby="ai-artifacts-title" className="ai-section">
-          <div className="ai-section__header">
-            <h2 className="ai-section__title" id="ai-artifacts-title">
-              作品集
-            </h2>
-            <p className="ai-section__description">可以直接打开的工具、可交互的演示与图片记录。</p>
-          </div>
-          {artifacts === null ? (
-            <EmptyState
-              actionHref="/ai"
-              actionLabel="重试"
-              description="请检查服务是否启动，或稍后重试。"
-              title="内容暂时无法读取"
-            />
-          ) : artifactItems.length > 0 ? (
-            <ArtifactGrid articles={artifactItems} />
-          ) : (
-            <EmptyState
-              description="作品发布后会出现在这里。"
-              title="暂无公开作品"
-            />
-          )}
         </section>
       </div>
     </div>

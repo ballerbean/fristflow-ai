@@ -4,11 +4,12 @@ import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "@/components/EmptyState";
 import { CountUp, MagneticLink } from "@/components/motion";
 import { apiGet, type HomeData, type HomeHero } from "@/lib/api";
-import { CATEGORY_META, categoryChapter } from "@/lib/content";
+import { articleHref, CATEGORY_META, categoryChapter } from "@/lib/content";
 import { pageMetadata, SITE_DESCRIPTION } from "@/lib/metadata";
-import { FDE_COURSES } from "@/lib/claude-fde";
+import { ATLAS_CATEGORIES, ATLAS_PROMPTS } from "@/lib/prompt-atlas/data";
 import { SAP_KNOWLEDGE, SAP_KNOWLEDGE_GROUPS } from "@/lib/sap-knowledge";
 import { WORKS } from "@/lib/works";
+import { SAP_GRAPH_EDGE_COUNT, SAP_GRAPH_HREF, SAP_GRAPH_NODE_COUNT } from "@/lib/sap-graph";
 import { X_PICKS } from "@/lib/x-picks";
 
 export const metadata: Metadata = pageMetadata({
@@ -19,31 +20,90 @@ export const metadata: Metadata = pageMetadata({
 
 const DEFAULT_HERO = {
   title: "你好，我是 Bean。",
-  description: "后端工程师，在这里记录工作、学习与生活，也把值得留下的经验整理成一扇对外的窗。",
+  description:
+    "SAP 后勤顾问，专注 MM 采购与库存，把 SD、QM、WM/EWM 的集成关系整理成可探索的图谱；日常用 AI 做接口 FS、排障与知识沉淀的自动化。",
 };
 
 /** TODO: 后续挪进 home_hero 设置，本卡先写死。 */
 const HERO_TAGLINE = "THINK LONG. GROW SLOWLY. COMPOUND QUIETLY.";
 
+/** 首页双入口：面试官走证据链，自己走学习系统（下方 DualEntry 展开两条链）。 */
 const DEFAULT_CTAS: { label: string; href: string }[] = [
-  { label: "查看简历", href: "/resume" },
-  { label: "浏览项目", href: "/project" },
+  { label: "面试官从这里看证据", href: "#evidence-chain" },
+  { label: "我的学习系统", href: "#learning-system" },
 ];
+
+const DUAL_ENTRIES: {
+  id: string;
+  latin: string;
+  title: string;
+  description: string;
+  links: { label: string; href: string; hard?: boolean }[];
+}[] = [
+  {
+    id: "evidence-chain",
+    latin: "FOR INTERVIEWERS",
+    title: "面试官证据链",
+    description: "按简历 → 图谱 → 作品的顺序看：先看经历，再看把后勤全链做成可探索作品的证据。",
+    links: [
+      { label: "简历", href: "/resume" },
+      {
+        label: `SAP 后勤知识图谱 · SAP 小镇（${SAP_GRAPH_NODE_COUNT} 节点 / ${SAP_GRAPH_EDGE_COUNT} 边）`,
+        href: SAP_GRAPH_HREF,
+        hard: true,
+      },
+      { label: "AI 作品", href: "/ai/works" },
+    ],
+  },
+  {
+    id: "learning-system",
+    latin: "LEARNING SYSTEM",
+    title: "我的学习系统",
+    description: "按专题 → 英语 → 记录的顺序学：SAP 专题与概念页是知识底座，记录留下复用结论。",
+    links: [
+      { label: "SAP 知识专题", href: "/ai/sap-knowledge" },
+      { label: "图谱概念页", href: "/ai/sap-knowledge/nodes" },
+      { label: "英语学习", href: "/english" },
+      { label: "学习记录", href: "/notes" },
+    ],
+  },
+];
+
+function DualEntry() {
+  return (
+    <section aria-label="双入口" className="container home-dual">
+      {DUAL_ENTRIES.map((entry) => (
+        <article className="home-dual__entry" id={entry.id} key={entry.id}>
+          <p className="eyebrow">{entry.latin}</p>
+          <h2 className="home-dual__title">{entry.title}</h2>
+          <p className="home-dual__desc">{entry.description}</p>
+          <ol className="home-dual__links">
+            {entry.links.map((link, index) => (
+              <li key={link.href}>
+                <span aria-hidden="true" className="home-dual__step">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {link.hard ? (
+                  <a href={link.href}>{link.label} →</a>
+                ) : (
+                  <Link href={link.href}>{link.label} →</Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </section>
+  );
+}
 const CORE_CATEGORIES = ["work", "project", "notes", "resume"] as const;
 
 const DOMAIN_SUBLINKS: Partial<
   Record<(typeof CORE_CATEGORIES)[number], { label: string; href: string }[]>
 > = {
-  project: [
-    { label: "功能墙", href: "/project/features" },
-    { label: "Prompt Atlas", href: "/prompt-atlas" },
-    { label: "AI 作品", href: "/ai/works" },
-  ],
-  notes: [
-    { label: "SAP 知识专题", href: "/ai/sap-knowledge" },
-    { label: "AI 思考", href: "/ai" },
-    { label: "英语课次", href: "/english" },
-  ],
+  // 子链接只挂本域内的子页；跨区入口（SAP 专题、AI 作品、提示词
+  // 档案馆、英语学习）由四区导航与精选专题承担，不在这里重复挂。
+  project: [{ label: "功能墙", href: "/project/features" }],
 };
 
 function isSitePath(href: string | undefined): href is string {
@@ -105,7 +165,7 @@ const FEATURED_TOPICS: {
     href: "/ai/sap-knowledge",
     tone: "sky",
     countLabel: `${SAP_KNOWLEDGE.length} 篇 · ${SAP_KNOWLEDGE_GROUPS.length} 组`,
-    description: "MM / WM / QM 一体化全景与实战整理，含接口 FS 与集成：方向、字段映射、幂等、回执与对账。",
+    description: `MM / SD / QM / WM·EWM 一体化全景与实战整理，含 ${SAP_GRAPH_NODE_COUNT} 个图谱概念页与接口 FS：方向、字段映射、幂等、回执与对账。`,
   },
   {
     latin: "AI WORKS",
@@ -113,15 +173,15 @@ const FEATURED_TOPICS: {
     href: "/ai/works",
     tone: "pink",
     countLabel: `${WORKS.length} 件作品`,
-    description: "可直接打开体验的交互作品：知识图谱、方法论页面与工具，把能力做成看得见的东西。",
+    description: `可直接打开体验的交互作品：SAP 后勤知识图谱 · SAP 小镇（${SAP_GRAPH_NODE_COUNT} 节点 / ${SAP_GRAPH_EDGE_COUNT} 边）、方法论页面与工具，把能力做成看得见的东西。`,
   },
   {
-    latin: "CLAUDE FDE",
-    title: "Claude FDE 学习",
-    href: "/ai/works/claude-fde",
+    latin: "PROMPT ATLAS",
+    title: "提示词档案馆",
+    href: "/prompt-atlas",
     tone: "lilac",
-    countLabel: `${FDE_COURSES.length} 门课 · 阶段 0–8`,
-    description: "Forward Deployed Engineering 学习路径：课程地图、落地 playbook 与可复制的试点计划模板。",
+    countLabel: `${ATLAS_PROMPTS.length} 条 · ${ATLAS_CATEGORIES.length} 个场景`,
+    description: "从知识库提炼的可复用提示词，按工作场景归档：每条附使用心法与出处，打开即可复制。",
   },
   {
     latin: "X PICKS",
@@ -254,6 +314,8 @@ export default async function Page() {
         </div>
       </section>
 
+      <DualEntry />
+
       {home === null ? (
         <div className="container home-empty">
           <EmptyState
@@ -269,7 +331,7 @@ export default async function Page() {
             const meta = CATEGORY_META[chapter.category];
             const { tone } = categoryChapter(chapter.category);
             const no = String(index + 1).padStart(2, "0");
-            const displayLabel = chapter.category === "notes" ? "记录" : meta.label;
+            const displayLabel = meta.label;
             const sublinks =
               DOMAIN_SUBLINKS[chapter.category as (typeof CORE_CATEGORIES)[number]] ?? [];
             return (
@@ -305,7 +367,7 @@ export default async function Page() {
                       key={item.slug}
                       style={{ "--i": itemIndex } as CSSProperties}
                     >
-                      <Link href={`/${chapter.category}/${item.slug}`}>
+                      <Link href={articleHref({ category: chapter.category, slug: item.slug })}>
                         <span className="chapter__date u-meta">
                           {formatMonthDay(item.published_at)}
                         </span>

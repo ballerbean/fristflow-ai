@@ -4,7 +4,7 @@ import { siteUrl } from "@/lib/site-url";
 
 export const SITE_NAME = "Bean";
 export const SITE_DESCRIPTION =
-  "个人门户：简历、工作项目、学习记录、项目、AI 探索与英语学习，以及可复用的工具与作品。";
+  "SAP 后勤顾问的个人门户：MM 采购与库存、SD/QM/WM·EWM 集成图谱、AI 自动化作品、学习记录与英语学习。";
 
 /** OG 图地址：/og 路由按标题即时生成 1200×630 分享图。 */
 export function ogImageUrl(title: string, kicker: string): string {

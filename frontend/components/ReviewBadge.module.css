@@ -1,0 +1,23 @@
+/* 内容分级徽标：发丝线描边小标，零阴影；小字强调色达 AA。 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-pill, 999px);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.reviewed {
+  color: var(--color-state-success);
+  border-color: var(--color-state-success);
+}
+
+.draft {
+  color: var(--color-accent-text);
+  border-color: var(--color-accent-text);
+}

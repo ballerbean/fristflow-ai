@@ -52,7 +52,7 @@
 }
 
 .category-archive {
-  padding-top: clamp(104px, 15vw, 220px);
+  padding-top: clamp(56px, 9vw, 128px);
 }
 
 .category-archive__head {

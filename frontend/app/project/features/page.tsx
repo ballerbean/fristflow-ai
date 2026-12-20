@@ -7,7 +7,7 @@ import FeatureCard from "./feature-card";
 import ProjectHeader from "../project-header";
 
 export const metadata: Metadata = pageMetadata({
-  title: "项目功能",
+  title: "功能墙",
   description: "已上线与建设中的功能入口、技术栈一览。",
   path: "/project/features",
 });

@@ -26,6 +26,8 @@ def make_article(**kwargs) -> Article:
     if status is not None and status != Article.Status.DRAFT:
         article.reviewed = True
         article.sensitive_scan_passed = True
+        article.is_public = True
+        article.desensitized = True
         article.status = status
         article.save()
         article.refresh_from_db()
@@ -96,7 +98,9 @@ def test_admin_publish_action_uses_publish_state_machine(client: Client):
     login(client)
     article = make_article()
     article.reviewed = True
-    article.save(update_fields={"reviewed"})
+    article.is_public = True
+    article.desensitized = True
+    article.save(update_fields={"reviewed", "is_public", "desensitized"})
 
     response = client.post(
         "/admin/content/article/",
@@ -295,7 +299,9 @@ def test_batch_unreview_action_clears_flag(client: Client):
     login(client)
     article = make_article()
     article.reviewed = True
-    article.save(update_fields={"reviewed"})
+    article.is_public = True
+    article.desensitized = True
+    article.save(update_fields={"reviewed", "is_public", "desensitized"})
 
     client.post(
         "/admin/content/article/",
@@ -332,7 +338,7 @@ def test_admin_form_toggle_reviewed_keeps_flag(client: Client):
 
 
 def test_reviewed_article_can_be_published_after_batch_review(client: Client):
-    """完整链路：批量复核 → 批量发布。"""
+    """完整链路：批量复核 → 显式公开+脱敏确认 → 批量发布。"""
     login(client)
     article = make_article(title="可发布链路")
 
@@ -342,11 +348,21 @@ def test_reviewed_article_can_be_published_after_batch_review(client: Client):
     )
     client.post(
         "/admin/content/article/",
+        {"action": "mark_public", "_selected_action": [str(article.pk)]},
+    )
+    client.post(
+        "/admin/content/article/",
+        {"action": "mark_desensitized", "_selected_action": [str(article.pk)]},
+    )
+    client.post(
+        "/admin/content/article/",
         {"action": "publish_selected", "_selected_action": [str(article.pk)]},
     )
 
     article.refresh_from_db()
     assert article.reviewed is True
+    assert article.is_public is True
+    assert article.desensitized is True
     assert article.status == Article.Status.PUBLISHED
 
 

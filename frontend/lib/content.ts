@@ -34,7 +34,7 @@ export const CATEGORY_META = {
     short: "AI",
     latin: "HARNESS AI",
     description: "AI 相关的实践记录、工具与作品。",
-    overview: "AI 相关的实践记录、工具与作品。文章记录使用与搭建过程，作品以“作品”类型单独呈现，便于直接打开。",
+    overview: "AI 相关的实践记录与方法沉淀。可直接打开的交互作品统一收在「AI 作品」页，这里只留文章。",
   },
   english: {
     label: "英语学习",

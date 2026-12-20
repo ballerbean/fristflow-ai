@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
       { source: "/demos/sap-km", destination: "/demos/sap-km/index.html" },
       { source: "/demos/sap-mm/", destination: "/demos/sap-mm/index.html" },
       { source: "/demos/sap-mm", destination: "/demos/sap-mm/index.html" },
+      { source: "/demos/sap-logistics/", destination: "/demos/sap-logistics/index.html" },
+      { source: "/demos/sap-logistics", destination: "/demos/sap-logistics/index.html" },
       { source: "/ledger", destination: `${ledger}/ledger` },
       { source: "/ledger/:path*", destination: `${ledger}/ledger/:path*` },
     ];

@@ -158,13 +158,31 @@ class ArticleAdmin(admin.ModelAdmin):
         "status",
         "reviewed",
         "sensitive_scan_passed",
+        "is_public",
+        "desensitized",
         "deleted",
     )
-    list_filter = ("category", "kind", "status", "reviewed", "sensitive_scan_passed", "deleted")
+    list_filter = (
+        "category",
+        "kind",
+        "status",
+        "reviewed",
+        "sensitive_scan_passed",
+        "is_public",
+        "desensitized",
+        "deleted",
+    )
     search_fields = ("title", "slug", "content_md")
     readonly_fields = ("slug", "published_at", "created_at", "updated_at", "deleted_at")
     filter_horizontal = ()
-    actions = ("mark_reviewed", "unmark_reviewed", "publish_selected")
+    actions = (
+        "mark_reviewed",
+        "unmark_reviewed",
+        "mark_public",
+        "unmark_public",
+        "mark_desensitized",
+        "publish_selected",
+    )
     form = ArticleAdminForm
 
     def get_fields(self, request, obj=None):
@@ -257,7 +275,8 @@ class ArticleAdmin(admin.ModelAdmin):
                 ):
                     self.message_user(
                         request,
-                        "正文/标题已修改，人工复核已重置，请重新复核后再发布。",
+                        "正文/标题已修改，人工复核与脱敏确认已重置，"
+                        "请重新复核并确认脱敏后再发布。",
                         level=messages.WARNING,
                     )
             else:
@@ -290,6 +309,35 @@ class ArticleAdmin(admin.ModelAdmin):
         if changed:
             label = "已标记人工复核" if reviewed else "已取消人工复核"
             self.message_user(request, f"{label} {changed} 篇文章。", level=messages.SUCCESS)
+        for failure in failures:
+            self.message_user(request, failure, level=messages.ERROR)
+
+    @admin.action(description="标记为显式公开", permissions=["change"])
+    def mark_public(self, request, queryset):
+        self._set_flags(request, queryset, is_public=True)
+
+    @admin.action(description="取消显式公开（已发布将退回草稿）", permissions=["change"])
+    def unmark_public(self, request, queryset):
+        self._set_flags(request, queryset, is_public=False)
+
+    @admin.action(description="标记为已脱敏确认", permissions=["change"])
+    def mark_desensitized(self, request, queryset):
+        self._set_flags(request, queryset, desensitized=True)
+
+    def _set_flags(self, request, queryset, **flags):
+        changed = 0
+        failures: list[str] = []
+        for article in queryset:
+            if article.deleted:
+                failures.append(f"{article.title}：已删除文章不能标记。")
+                continue
+            try:
+                update_article(article, request.user, **flags)
+                changed += 1
+            except ContentStateError as exc:
+                failures.append(f"{article.title}：{exc}")
+        if changed:
+            self.message_user(request, f"已更新标记 {changed} 篇文章。", level=messages.SUCCESS)
         for failure in failures:
             self.message_user(request, failure, level=messages.ERROR)
 

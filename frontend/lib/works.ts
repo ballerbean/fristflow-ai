@@ -1,8 +1,19 @@
+import {
+  SAP_GRAPH_EDGE_COUNT,
+  SAP_GRAPH_HREF,
+  SAP_GRAPH_NODE_COUNT,
+} from "@/lib/sap-graph";
+
 /**
- * 站内作品页清单。
+ * 站内作品页清单（单轨说明）。
  *
- * 与后端 kind=artifact 记录一一对应：slug 相同，meta.entry_url 指向这里的 href。
- * 封面仍复用 public/demos/<slug>/cover.jpg（卡片封面），但页面本身已是站内原生路由。
+ * 本文件是作品卡的唯一数据源：标题、描述、证据字段都以这里为准。
+ * 后端 kind=artifact 记录只作发布状态与卡片墙镜像，slug 必须与这里
+ * 一致、meta.entry_url 指向这里的 href；两边不一致时改后端记录对齐
+ * 本文件，不要在页面里另写一份文案。图谱作品 slug 已随路由改名为
+ * sap-logistics（旧 sap-mm），Admin 记录按新 slug 建。
+ * 封面仍复用 public 下既有图片文件（图谱封面文件名暂为 sap-mm.jpg，
+ * 只是图片文件名，不代表作品名）。
  */
 export interface WorkEntry {
   slug: string;
@@ -12,6 +23,11 @@ export interface WorkEntry {
   cover: string;
   href: string;
   tech: readonly string[];
+  /**
+   * 证据字段：可核查的规模/数据口径，只写作品本身能证明的数字，
+   * 不写无来源的更新日期或测试数。没有硬数字时写可核查的构成。
+   */
+  evidence: readonly string[];
 }
 
 export const WORKS: readonly WorkEntry[] = [
@@ -24,6 +40,7 @@ export const WORKS: readonly WorkEntry[] = [
     cover: "/demos/english-methodology/cover.jpg",
     href: "/ai/works/english-methodology",
     tech: ["方法论", "提示词"],
+    evidence: ["三阶段路线", "六段可粘贴提示词", "过关清单"],
   },
   {
     slug: "design-token-console",
@@ -34,6 +51,7 @@ export const WORKS: readonly WorkEntry[] = [
     cover: "/demos/design-token-console/cover.jpg",
     href: "/ai/works/design-token-console",
     tech: ["设计系统", "交互演示"],
+    evidence: ["字阶/间距/圆角/阴影/主色可调", "画布实时重绘"],
   },
   {
     slug: "sap-data-health",
@@ -44,6 +62,7 @@ export const WORKS: readonly WorkEntry[] = [
     cover: "/covers/sap-data-health.jpg",
     href: "/ai/works/sap-data-health",
     tech: ["SAP", "主数据", "数据审计"],
+    evidence: ["4,502 个物料", "5,305 行 BOM", "6,802 行路由", "演示数据集"],
   },
   {
     slug: "sap-cost-rollup",
@@ -54,16 +73,24 @@ export const WORKS: readonly WorkEntry[] = [
     cover: "/covers/sap-cost-rollup.jpg",
     href: "/ai/works/sap-cost-rollup",
     tech: ["SAP", "BOM", "成本滚加"],
+    evidence: ["8 层 BOM 展开", "叶料用量表", "成本为演示假设单价"],
   },
   {
-    slug: "sap-mm",
-    title: "SAP MM 知识图谱",
-    latin: "MM KNOWLEDGE GRAPH",
+    slug: "sap-logistics",
+    title: "SAP 后勤知识图谱 · SAP 小镇",
+    latin: "LOGISTICS KNOWLEDGE GRAPH",
     description:
-      "3D 交互探索：一张订单走全厂——34 个节点、58 条关系的 MM 知识图谱可旋转缩放，SAP 小镇里点建筑下钻到仓库货架与物料实物，单据流、发票冻结异常、面试闪卡与 T-Code 速查一并在内。",
+      `3D 交互探索：一张订单走全厂——${SAP_GRAPH_NODE_COUNT} 个节点、${SAP_GRAPH_EDGE_COUNT} 条关系的后勤知识图谱可旋转缩放，覆盖 MM 采购库存、SD 销售、QM 质检与 WM/EWM 仓储；SAP 小镇里点建筑下钻到仓库货架与物料实物，单据流、异常、面试闪卡与 T-Code 速查一并在内。`,
     cover: "/covers/sap-mm.jpg",
-    href: "/demos/sap-mm/",
-    tech: ["SAP", "MM", "3D 交互", "SAP 小镇", "闪卡"],
+    href: SAP_GRAPH_HREF,
+    tech: ["SAP", "MM", "SD", "QM", "WM/EWM", "3D 交互", "SAP 小镇", "闪卡"],
+    evidence: [
+      `${SAP_GRAPH_NODE_COUNT} 个节点`,
+      `${SAP_GRAPH_EDGE_COUNT} 条边`,
+      "11 个域",
+      "P2P / O2C 单据流",
+      "更新 2026-12-19",
+    ],
   },
   {
     slug: "claude-fde",
@@ -74,5 +101,6 @@ export const WORKS: readonly WorkEntry[] = [
     cover: "/covers/claude-fde.jpg",
     href: "/ai/works/claude-fde",
     tech: ["Claude", "FDE", "交付方法论", "试点计划"],
+    evidence: ["11 门课", "约 9.5 小时", "试点计划模板"],
   },
 ] as const;

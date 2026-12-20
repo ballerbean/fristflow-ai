@@ -376,7 +376,7 @@ export default function HealthReport() {
             <p className={styles.links}>
               <a href={DATA_URL}>原始数据 health.json</a>
               <Link href="/ai/works/sap-cost-rollup">BOM 展开与成本滚加 →</Link>
-              <a href="/demos/sap-km/index.html">返回 SAP 知识库演示</a>
+              <Link href="/ai/sap-knowledge/">返回 SAP 知识专题</Link>
               <Link href="/ai/works">← 全部作品</Link>
             </p>
           </>

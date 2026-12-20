@@ -27,6 +27,8 @@ def make_published_article(title: str) -> Article:
         status=Article.Status.PUBLISHED,
         reviewed=True,
         sensitive_scan_passed=True,
+        is_public=True,
+        desensitized=True,
     )
 
 

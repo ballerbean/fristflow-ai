@@ -93,6 +93,8 @@ def create_article(article: Article, actor: object, tag_names: list[str] | None 
                 "title": article.title,
                 "category": article.category,
                 "sensitive_scan_passed": article.sensitive_scan_passed,
+                "is_public": article.is_public,
+                "desensitized": article.desensitized,
             },
         )
     return article
@@ -114,9 +116,17 @@ def update_article(
     if content_changed:
         article.status = Article.Status.DRAFT
         article.reviewed = False
+        # 脱敏确认只对旧内容成立：正文/摘要/meta/标签等一变，必须重新确认。
+        # is_public 是公开意图，保留不重置，但草稿状态下不对外可见。
+        article.desensitized = False
         _scan_and_mark(article, tag_names)
     elif {"reviewed"} & set(changes):
         _scan_and_mark(article)
+    if article.status == Article.Status.PUBLISHED and not (
+        article.is_public and article.desensitized
+    ):
+        # 撤回任一公开标记 = 立即撤回公开，退回草稿而不是留一个"已发布但不可见"的矛盾态。
+        article.status = Article.Status.DRAFT
 
     with transaction.atomic():
         try:
@@ -132,6 +142,9 @@ def update_article(
             "status_from": previous.status,
             "status_to": article.status,
             "reviewed_reset": content_changed,
+            "desensitized_reset": content_changed,
+            "is_public": article.is_public,
+            "desensitized": article.desensitized,
         }
         _write_audit(actor, "update", article, detail)
     return article
@@ -142,6 +155,10 @@ def publish_article(article: Article, actor: object) -> Article:
         raise ContentStateError("已删除文章不能发布。")
     if not article.reviewed:
         raise ContentStateError("发布前必须完成人工复核。")
+    if not article.is_public:
+        raise ContentStateError("发布前必须显式标记为公开（is_public）。")
+    if not article.desensitized:
+        raise ContentStateError("发布前必须确认内容已脱敏（desensitized）。")
     previous_status = article.status
     hits = scan_sensitive(*_article_scan_values(article))
     if hits:
@@ -162,7 +179,12 @@ def publish_article(article: Article, actor: object) -> Article:
             actor,
             "publish",
             article,
-            {"status_from": previous_status, "status_to": Article.Status.PUBLISHED},
+            {
+                "status_from": previous_status,
+                "status_to": Article.Status.PUBLISHED,
+                "is_public": article.is_public,
+                "desensitized": article.desensitized,
+            },
         )
     return article
 
@@ -216,6 +238,8 @@ def soft_delete_article(article: Article, actor: object) -> Article:
         article.status = Article.Status.DRAFT
         article.reviewed = False
         article.sensitive_scan_passed = False
+        article.is_public = False
+        article.desensitized = False
         article.deleted = True
         article.save()
         _write_audit(
@@ -234,6 +258,8 @@ def restore_article(article: Article, actor: object) -> Article:
         article.status = Article.Status.DRAFT
         article.reviewed = False
         article.sensitive_scan_passed = False
+        article.is_public = False
+        article.desensitized = False
         article.deleted = False
         article.deleted_at = None
         article.published_at = None

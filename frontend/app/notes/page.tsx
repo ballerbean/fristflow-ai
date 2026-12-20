@@ -10,12 +10,6 @@ export const metadata: Metadata = pageMetadata({
   path: "/notes",
 });
 
-const NOTES_SUBTABS = [
-  { href: "/notes", label: "学习笔记", latin: "NOTES", active: true },
-  { href: "/ai", label: "AI 思考", latin: "AI" },
-  { href: "/english", label: "英语课次", latin: "ENGLISH" },
-];
-
 export default async function Page({
   searchParams,
 }: {
@@ -31,5 +25,5 @@ export default async function Page({
   } catch {
     data = null;
   }
-  return <CategoryListPage category="notes" data={data} subTabs={NOTES_SUBTABS} title="记录" />;
+  return <CategoryListPage category="notes" data={data} title="学习记录" />;
 }

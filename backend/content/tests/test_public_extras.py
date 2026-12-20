@@ -27,6 +27,8 @@ def make_published(
         set_article_tags(article, tags)
     article.reviewed = True
     article.sensitive_scan_passed = True
+    article.is_public = True
+    article.desensitized = True
     article.status = Article.Status.PUBLISHED
     article.published_at = timezone.now() - timedelta(days=days_ago)
     article.save()
@@ -160,6 +162,8 @@ def test_artifact_meta_exposes_entry_url_and_hides_unknown_keys() -> None:
     article = create_article(article, "tester")
     article.reviewed = True
     article.sensitive_scan_passed = True
+    article.is_public = True
+    article.desensitized = True
     article.status = Article.Status.PUBLISHED
     article.save()
 

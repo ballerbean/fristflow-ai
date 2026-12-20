@@ -6,3 +6,6 @@ node_modules
 .env
 .env.*
 !.env.example
+
+# 晨报索引标题是私有数据，绝不进前端镜像/bundle（服务端运行时读 data/ 私有文件）
+lib/briefing-index-data.json

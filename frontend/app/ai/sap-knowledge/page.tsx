@@ -8,12 +8,21 @@ import {
   type SapKnowledgeEntry,
 } from "@/lib/sap-knowledge";
 import { pageMetadata } from "@/lib/metadata";
+import ReviewBadge from "@/components/ReviewBadge";
+import {
+  SAP_GRAPH_EDGE_COUNT,
+  SAP_GRAPH_HREF,
+  SAP_GRAPH_NODE_COUNT,
+  sapGraphNodeHref,
+  sapKnowledgeNeighbors,
+  sapKnowledgeNodes,
+} from "@/lib/sap-graph";
 import styles from "./sap-knowledge.module.css";
 
 export const metadata: Metadata = pageMetadata({
-  title: "SAP 知识专题 · MM / WM / QM",
+  title: "SAP 知识专题 · MM / SD / QM / WM·EWM",
   description:
-    "从 SAP Community 精选整理的 MM 采购与库存、WM/EWM 仓储作业、QM 质量管理知识：结合业务场景、系统操作与行业解决方案，附原文链接。",
+    "从 SAP Community 精选整理的 MM 采购与库存、SD 销售、QM 质量管理、WM/EWM 仓储作业知识：结合业务场景、系统操作与行业解决方案，附原文链接与图谱概念页。",
   path: "/ai/sap-knowledge",
 });
 
@@ -27,13 +36,18 @@ function Field({ label, text }: { label: string; text: string }) {
 }
 
 function EntryRow({ entry, index }: { entry: SapKnowledgeEntry; index: number }) {
+  const conceptNodes = sapKnowledgeNodes(entry.id);
+  const neighborNodes = sapKnowledgeNeighbors(entry.id);
   return (
     <article className={styles.pick} id={entry.id}>
       <p className={styles.pickNo} aria-hidden="true">
         {String(index + 1).padStart(2, "0")}
       </p>
       <div className={styles.pickBody}>
-        <h3 className={styles.pickTitle}>{entry.title}</h3>
+        <h3 className={styles.pickTitle}>
+          {entry.title}{" "}
+          <ReviewBadge status={entry.url ? "已审阅" : "工作稿"} />
+        </h3>
         <p className={styles.pickMeta}>
           {entry.author} · {entry.date}
           <span className={styles.pickTags}>{entry.tags.join(" / ")}</span>
@@ -43,6 +57,31 @@ function EntryRow({ entry, index }: { entry: SapKnowledgeEntry; index: number })
         <Field label="系统操作" text={entry.operations} />
         <Field label="解决方案" text={entry.solution} />
         <Field label="集成关键点" text={entry.integration} />
+        {conceptNodes.length > 0 ? (
+          <p className={styles.graphLinks}>
+            <span className={styles.whyLabel}>相关概念</span>
+            {conceptNodes.map((node) => (
+              <Link href={sapGraphNodeHref(node.id)} key={node.id}>
+                {node.label}
+              </Link>
+            ))}
+          </p>
+        ) : null}
+        {neighborNodes.length > 0 ? (
+          <p className={styles.graphLinks}>
+            <span className={styles.whyLabel}>图谱邻居</span>
+            {neighborNodes.slice(0, 8).map((node) => (
+              <Link href={sapGraphNodeHref(node.id)} key={node.id}>
+                {node.label}
+              </Link>
+            ))}
+            {neighborNodes.length > 8 ? (
+              <span className={styles.graphMore}>
+                等 {neighborNodes.length} 个，见概念页反链
+              </span>
+            ) : null}
+          </p>
+        ) : null}
         {entry.url ? (
           <p className={styles.source}>
             <a href={entry.url} target="_blank" rel="noreferrer">
@@ -62,7 +101,7 @@ export default function Page() {
     <div className={styles.page}>
       <div className="container">
         <header className={styles.header}>
-          <p className={`u-label-latin ${styles.label}`}>SAP KNOWLEDGE · MM / WM / QM</p>
+          <p className={`u-label-latin ${styles.label}`}>SAP KNOWLEDGE · MM / SD / QM / WM·EWM</p>
           <h1 className={`u-section ${styles.title}`}>
             <span className="u-line-mask">
               <span
@@ -74,11 +113,19 @@ export default function Page() {
             </span>
           </h1>
           <p className={styles.lede}>
-            从 SAP Community 精选、逐篇核实原文后整理的 MM / WM(EWM) / QM
+            从 SAP Community 精选、逐篇核实原文后整理的 MM / SD / QM / WM(EWM)
             知识：每篇结合业务场景、业务流程与系统操作，讲清一个行业问题如何用
-            SAP 解决。观点归原作者，要点为转述提炼，判断请回原文核对。
+            SAP 解决。观点归原作者，要点为转述提炼，判断请回原文核对；
+            标「已审阅」的条目已核实原文，标「工作稿」的是个人整理。
             配套可交互的
-            <Link href="/demos/sap-mm/"> SAP MM 知识图谱与小镇 →</Link>
+            <a href={SAP_GRAPH_HREF}>
+              {" "}
+              SAP 后勤知识图谱 · SAP 小镇（{SAP_GRAPH_NODE_COUNT} 节点 /{" "}
+              {SAP_GRAPH_EDGE_COUNT} 边）→
+            </a>
+            ，或按
+            <Link href="/ai/sap-knowledge/nodes"> {SAP_GRAPH_NODE_COUNT} 个概念页 </Link>
+            逐个看。
           </p>
           <dl className={styles.facts}>
             <div>
@@ -88,6 +135,16 @@ export default function Page() {
             <div>
               <dt>整理方式</dt>
               <dd>核实原文后转述，业务 + 操作 + 集成三段式</dd>
+            </div>
+            <div>
+              <dt>图谱概念</dt>
+              <dd>
+                {SAP_GRAPH_NODE_COUNT} 个节点 · {SAP_GRAPH_EDGE_COUNT} 条边 · 11 个域
+              </dd>
+            </div>
+            <div>
+              <dt>内容分级</dt>
+              <dd>已审阅 = 已核实原文；工作稿 = 个人整理待复核</dd>
             </div>
           </dl>
         </header>
@@ -171,8 +228,10 @@ export default function Page() {
             （ECC / 经典 WM 时代）已在文中标注适用系统，S/4HANA 落地前请对照
             SAP Help Portal 与本系统配置复核。后续按同一标准继续追加。
             想动手探索，去
-            <Link href="/demos/sap-mm/"> SAP MM 知识图谱与小镇 </Link>
-            里旋转图谱、下钻仓位。
+            <a href={SAP_GRAPH_HREF}> SAP 后勤知识图谱 · SAP 小镇 </a>
+            里旋转图谱、下钻仓位，或从
+            <Link href="/ai/sap-knowledge/nodes">概念页索引</Link>
+            按域逐个看节点、反链与邻居。
           </p>
         </section>
       </div>

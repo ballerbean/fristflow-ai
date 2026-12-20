@@ -23,9 +23,8 @@ export const dynamic = "force-dynamic";
 const TITLE = "提示词档案馆";
 const LATIN = "PROMPT ATLAS";
 /** 概览文案写死在本页：本页不进后台发布链路。 */
-const LEAD =
-  "从知识库提炼的 96 条可复用提示词，按 10 个工作场景归档。每条附使用心法与出处，打开即可复制。";
-const TOTAL_LABEL = "浏览全部 96 条";
+const LEAD = `从知识库提炼的 ${ATLAS_PROMPTS.length} 条可复用提示词，按 ${ATLAS_CATEGORIES.length} 个工作场景归档。每条附使用心法与出处，打开即可复制。`;
+const TOTAL_LABEL = `浏览全部 ${ATLAS_PROMPTS.length} 条`;
 
 /** UTC 日序：同一自然日内取值恒定，跨日自动换签。 */
 function dayOfYear(now: Date): number {

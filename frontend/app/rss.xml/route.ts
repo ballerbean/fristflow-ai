@@ -1,6 +1,7 @@
 import { apiGet, type Article, type Paginated } from "@/lib/api";
 import { hasArticleDetailPage } from "@/lib/content";
 import { siteUrl } from "@/lib/site-url";
+import { rssStaticItemsXml } from "@/lib/rss-items";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export async function GET(): Promise<Response> {
     <description>个人门户：简历、工作项目、学习记录、项目、AI 探索与英语学习。</description>
     <language>zh-cn</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-${items}  </channel>
+${items}${rssStaticItemsXml(base)}  </channel>
 </rss>`;
   return new Response(xml, {
     headers: {

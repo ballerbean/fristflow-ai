@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// 私有区边界：/me/* 与 /ledger* 一律先鉴权（ledger 纵深防御，不依赖其自有鉴权），未登录跳转 Django Admin 登录页。
+// 私有区边界：/me/*、/ledger* 与 /records/briefings* 一律先鉴权（ledger 纵深防御，不依赖其自有鉴权），未登录跳转 Django Admin 登录页。
+// /records/briefings 是晨报索引草稿核对页：条目全部未公开（双标记关闭），
+// 标题含内部口径，未登录不得可见，故与 /me 同走 Django session 鉴权。
 // 登录态复用 Django session（sessionid cookie），不新建后端端点，
 // 用现有管理接口的 200 / 401 作为登录态判定依据。
 
@@ -44,7 +46,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/me/:path*", "/ledger", "/ledger/:path*"],
+  matcher: ["/me/:path*", "/ledger", "/ledger/:path*", "/records/briefings", "/records/briefings/:path*"],
   // 需要读取运行期环境变量（DJANGO_API_BASE_URL 由 compose 在启动时注入），
   // 而 Edge 运行时会把它内联到构建产物里，故使用 Node.js 运行时。
   runtime: "nodejs",

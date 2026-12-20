@@ -1,6 +1,6 @@
 # Fristflow 个人门户站
 
-> 一句话定位：面向公众的个人门户——简历 / 工作项目 / 学习记录 / 生活记录四大板块，配后台内容管理系统；内容从 Obsidian 知识库以 Markdown 上传导入。
+> 一句话定位：面向公众的个人门户——档案 / 知识 / 实验室 / 记录四区（简历与工作项目、SAP 知识图谱与专题、AI 作品与独立项目、学习记录），配后台内容管理系统；内容从 Obsidian 知识库以 Markdown 上传导入。栏目归属以 `frontend/lib/navigation.ts` 为准，一个入口只归一区。
 
 ## 项目性质
 
@@ -103,4 +103,4 @@ npm run lint / typecheck / test / build        # 前端质量门（frontend/）
 
 ## 本阶段范围
 
-前台四大板块与后台内容管理主链路已可用；搜索走后端 `/api/v1/public/search`（`icontains`），后续按需换 PG 全文检索。部署与运维待生产环境就绪后补齐。
+前台四区导航与后台内容管理主链路已可用；搜索走后端 `/api/v1/public/search`（`icontains`），后续按需换 PG 全文检索。部署与运维待生产环境就绪后补齐。

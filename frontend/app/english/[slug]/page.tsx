@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { apiGet, type Article } from "@/lib/api";
+import { ApiError, apiGet, type Article } from "@/lib/api";
 import ArticleDetail from "@/components/ArticleDetail";
 import LessonDetail, { type LessonNavItem } from "@/components/LessonDetail";
 import { articlePageMetadata } from "@/lib/article-page-meta";
@@ -48,7 +48,10 @@ export default async function Page({
   let article: Article | null = null;
   try {
     article = await apiGet<Article>(`/articles/${encodeURIComponent(slug)}`);
-  } catch {
+  } catch (error) {
+    // 只有后端明确返回 404 才是「文章不存在」；后端宕机、5xx、网络错误
+    // 重新抛出交给 error boundary，不能伪装成 404 让用户以为页面没了。
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
     article = null;
   }
   if (!article || article.category !== "english") notFound();

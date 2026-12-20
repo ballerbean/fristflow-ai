@@ -127,6 +127,7 @@
 
   .nav-mobile-btn {
     flex: 0 0 auto;
+    min-height: 44px;
     padding: var(--space-xs) 0;
     border: 0;
     background: transparent;
@@ -219,7 +220,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-sm) var(--space-lg);
+    gap: 0 var(--space-lg);
     padding-top: var(--space-md);
   }
 
@@ -232,6 +233,18 @@
 
   .nav-mobile-drawer__sublink[aria-current="page"] {
     color: var(--color-accent-text);
+  }
+
+  /* 四区抽屉：每区子链接紧贴区标题下方，与下一区发丝线分隔 */
+  .nav-mobile-drawer__zone-links {
+    padding-top: 0;
+    padding-bottom: var(--space-md);
+  }
+
+  .nav-mobile-drawer__zone-links .nav-mobile-drawer__sublink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 
@@ -1010,7 +1023,7 @@
 
 /* ===== EmptyState ===== */
 .empty-state {
-  padding: var(--space-3xl) var(--space-lg);
+  padding: var(--space-2xl) var(--space-lg);
   border: 0;
   border-radius: var(--radius-none);
   background: transparent;
@@ -1041,7 +1054,7 @@
 
 .empty-state__action {
   display: inline-flex;
-  min-height: auto;
+  min-height: 44px;
   align-items: center;
   margin-top: var(--space-md);
   border-bottom: 2px solid var(--color-accent);
@@ -1268,3 +1281,29 @@
 }
 
 .search-overlay__input::-webkit-search-cancel-button { display: none; }
+
+/* 404 / 简历打印按钮：globals 移动端把 .button 拉满整行，
+   这两个是文字型动作，收回自适应宽度并左对齐。 */
+.not-found__action,
+.resume-print-button {
+  width: auto;
+}
+
+.not-found {
+  padding-top: clamp(64px, 10vw, 120px);
+  padding-bottom: clamp(64px, 10vw, 120px);
+}
+
+.ai-section__description a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--color-accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ai-section__description a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

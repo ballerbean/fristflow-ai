@@ -4,22 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import SearchOverlay from "@/components/SearchOverlay";
-
-const links: { href: string; label: string; hard?: boolean }[] = [
-  // 四大核心域：工作 / 项目 / 记录 / 简历（AI 作品与 Prompt Atlas 归入项目，英语归入记录）
-  { href: "/work", label: "工作" },
-  { href: "/project", label: "项目" },
-  { href: "/notes", label: "记录" },
-  { href: "/resume", label: "简历" },
-];
-
-const drawerExtraLinks: { href: string; label: string }[] = [
-  { href: "/prompt-atlas", label: "Prompt Atlas" },
-  { href: "/ai/works", label: "AI 作品" },
-  { href: "/english", label: "英语课次" },
-  { href: "/tags", label: "标签索引" },
-  { href: "/about", label: "关于" },
-];
+import { NAV_ZONES, activeNavZoneId, type NavLink } from "@/lib/navigation";
 
 export default function SiteNav() {
   const pathname = usePathname();
@@ -28,25 +13,10 @@ export default function SiteNav() {
   const [searchSeed, setSearchSeed] = useState("");
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
 
-  const isActive = (href: string) => {
-    if (href === "/project") {
-      return (
-        pathname === "/project" ||
-        pathname.startsWith("/project/") ||
-        pathname.startsWith("/prompt-atlas") ||
-        pathname.startsWith("/ai/works")
-      );
-    }
-    if (href === "/notes") {
-      return (
-        pathname === "/notes" ||
-        pathname.startsWith("/notes/") ||
-        pathname.startsWith("/english") ||
-        (pathname.startsWith("/ai") && !pathname.startsWith("/ai/works"))
-      );
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const activeZone = activeNavZoneId(pathname);
+  const isZoneActive = (zoneId: string) => activeZone === zoneId;
+  const isLinkActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
 
   // 路由变化时自动收起移动端抽屉与搜索栏
   useEffect(() => {
@@ -135,22 +105,17 @@ export default function SiteNav() {
           </form>
 
           <div className="nav-links">
-            {links.map((link) =>
-              link.hard ? (
-                <a className="nav-link" href={link.href} key={link.href}>
-                  {link.label}
-                </a>
-              ) : (
-                <Link
-                  aria-current={isActive(link.href) ? "page" : undefined}
-                  className="nav-link"
-                  href={link.href}
-                  key={link.href}
-                >
-                  {link.label}
-                </Link>
-              ),
-            )}
+            {NAV_ZONES.map((zone) => (
+              <Link
+                aria-current={isZoneActive(zone.id) ? "page" : undefined}
+                className="nav-link"
+                href={zone.href}
+                key={zone.id}
+                title={zone.description}
+              >
+                {zone.label}
+              </Link>
+            ))}
           </div>
 
           {/* 移动端单行操作按钮（保持 64px 高度） */}
@@ -181,35 +146,46 @@ export default function SiteNav() {
           <div className="nav-mobile-panel nav-mobile-drawer" id="mobile-nav-drawer">
             <div className="container">
               <ul className="nav-mobile-drawer__list">
-                {links.map((link) => (
-                  <li className="nav-mobile-drawer__item" key={link.href}>
+                {NAV_ZONES.map((zone) => (
+                  <li className="nav-mobile-drawer__item" key={zone.id}>
                     <Link
-                      aria-current={isActive(link.href) ? "page" : undefined}
+                      aria-current={isZoneActive(zone.id) ? "page" : undefined}
                       className="nav-mobile-drawer__link"
-                      href={link.href}
+                      href={zone.href}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      <span>{link.label}</span>
+                      <span>{zone.label}</span>
                       <span aria-hidden="true" className="nav-mobile-drawer__arrow">
                         →
                       </span>
                     </Link>
+                    <div className="nav-mobile-drawer__extra nav-mobile-drawer__zone-links">
+                      {zone.links.map((item: NavLink) =>
+                        item.hard ? (
+                          <a
+                            className="nav-mobile-drawer__sublink"
+                            href={item.href}
+                            key={item.href}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {item.label}
+                          </a>
+                        ) : (
+                          <Link
+                            aria-current={isLinkActive(item.href) ? "page" : undefined}
+                            className="nav-mobile-drawer__sublink"
+                            href={item.href}
+                            key={item.href}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {item.label}
+                          </Link>
+                        ),
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
-              <div className="nav-mobile-drawer__extra">
-                {drawerExtraLinks.map((item) => (
-                  <Link
-                    aria-current={isActive(item.href) ? "page" : undefined}
-                    className="nav-mobile-drawer__sublink"
-                    href={item.href}
-                    key={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
             </div>
           </div>
         )}

@@ -36,6 +36,13 @@ backend/media/
 backend/staticfiles/
 backend/test-media/
 data/
+# 例外：前端数据报表页路由目录不是运行时数据
+!frontend/app/data/
+!frontend/app/data/**
+# 晨报索引标题/链接是私有数据：只存 data/ 私有文件，服务端运行时读取；
+# 旧前端数据文件即使被误生成也绝不入库、不进前端 bundle（公开仓库防泄漏）
+data/briefing_index.private.json
+frontend/lib/briefing-index-data.json
 
 # ---------- 浏览器与测试产物 ----------
 playwright-report/

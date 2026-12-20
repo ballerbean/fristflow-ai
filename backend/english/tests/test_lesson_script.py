@@ -29,6 +29,8 @@ def make_lesson(slug: str = "nce1-l001", status: str = Article.Status.PUBLISHED)
         status=status,
         reviewed=status == Article.Status.PUBLISHED,
         sensitive_scan_passed=status == Article.Status.PUBLISHED,
+        is_public=status == Article.Status.PUBLISHED,
+        desensitized=status == Article.Status.PUBLISHED,
     )
 
 

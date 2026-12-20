@@ -141,6 +141,8 @@ def article_dict(article: Article) -> dict:
         "status": article.status,
         "reviewed": article.reviewed,
         "sensitive_scan_passed": article.sensitive_scan_passed,
+        "is_public": article.is_public,
+        "desensitized": article.desensitized,
         "deleted": article.deleted,
         "published_at": article.published_at.isoformat() if article.published_at else None,
         "updated_at": article.updated_at.isoformat(),
@@ -245,11 +247,17 @@ class ArticleIn(Schema):
     content_md: str
     cover_image: str = ""
     is_featured: bool = False
+    # 选择性发布双标记：默认双关，必须显式传 true 才标记。
+    is_public: bool = False
+    desensitized: bool = False
     tags: list[str] = []
 
 
 class ArticleUpdateIn(ArticleIn):
     reviewed: bool | None = None
+    # 更新时省略 = 不动现有标记，避免全量回传把已标记内容误清零。
+    is_public: bool | None = None
+    desensitized: bool | None = None
 
 
 def parse_front_matter(text: str) -> tuple[dict, str]:
@@ -995,6 +1003,8 @@ def admin_create_article(request: HttpRequest, payload: ArticleIn) -> dict:
                 content_md=payload.content_md,
                 cover_image=payload.cover_image,
                 is_featured=payload.is_featured,
+                is_public=payload.is_public,
+                desensitized=payload.desensitized,
             ),
             request.user,
             payload.tags,
@@ -1018,6 +1028,10 @@ def admin_update_article(request: HttpRequest, article_id: str, payload: Article
     }
     if payload.reviewed is not None:
         changes["reviewed"] = payload.reviewed
+    if payload.is_public is not None:
+        changes["is_public"] = payload.is_public
+    if payload.desensitized is not None:
+        changes["desensitized"] = payload.desensitized
     with audit_actor(request.user.get_username()):
         update_article(article, request.user, payload.tags, **changes)
     return article_dict(article)

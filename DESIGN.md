@@ -350,6 +350,10 @@ mint `#8FB3A4` / butter `#BFAE72`。
 
 ## Ambient Layer（环境互动层）
 
+> **实现状态（2026-12-19 核对）：⬜ 未实现。** 前端无 canvas / simplex noise /
+> `requestIdleCallback` 环境层代码；本节为保留的设计承诺，未排期前不得宣称已具备，
+> 性能预算中 ambient 的 12KB 是预留额度、非实测值。做或删（移除承诺）待 Gregory 拍板。
+
 Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 
 - **内容只有两样**：两层 simplex noise 生成的纸纹噪点（`ambient-ink-soft` 墨色）+
@@ -365,6 +369,10 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 - **禁令**：不与滚动联动、不与内容互动、不出现任何色彩（只许墨色透明度变化）。
 
 ## Presence（在场感）
+
+> **实现状态（2026-12-19 核对）：⬜ 未实现。** 无服务端聚合计数、无轮询、
+> 无 `presence-strip` 组件；首页 `home-hero__presence` 只是静态的域/文章计数眉标，
+> 不是在场感模块，勿混为已实现。服务端聚合口径未定，做或删待 Gregory 拍板。
 
 **`presence-strip`**：章节标题下方一行的"此刻在读"模块。
 
@@ -420,6 +428,19 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 - **`artifact-card`**：20px 圆角、1px 描边、零阴影；海报直角 11:13；hover 仅 `scale(1.02)`（600ms）。
 
 ## States（四态完备）
+
+> **实现状态（2026-12-19 核对）：⚠️ 部分已实现，未达"四态齐全"。**
+>
+> | 区域 | Loading | Empty | Error | Success |
+> |---|---|---|---|---|
+> | 搜索页 `/search` | ⬜ 无骨架（服务端渲染；搜索浮层仅"搜索中…"文字） | ✅ 人话空态 | ✅ 人话错误态（无重试按钮，仅返回首页） | ✅ 结果列表 |
+> | 章节/文章列表（notes、work、ai、ai/works、x-picks、sap-knowledge 及详情） | ✅ `loading.tsx` 骨架屏 | ✅ `EmptyState` | ⚠️ 多与空态合并（请求失败落为空列表显示"暂无公开内容"，无独立错误态与重试） | ✅ 内容渲染 |
+> | 首页、english、project、resume、about、tags、search | ⬜ 无 `loading.tsx` 骨架 | ✅ 多数有空态 | ⚠️ 同上合并 | ✅ |
+> | 灯箱 | 未逐项核对四态 | — | — | — |
+> | presence | ⬜ 模块本身未实现 | — | — | — |
+>
+> 另有参数偏差：骨架实现为 1.8s 透明度呼吸（`sk-breathe`），规范下表写 1.4s
+> shimmer 脉冲；统一方向（改实现或改规范）未定，标注在此不虚报一致。
 
 所有异步区域（搜索、章节列表、灯箱、presence）**必须四态齐全**。只画默认态视为未完成。
 
@@ -497,7 +518,7 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 | LCP | < 2.5s（4G 中端机） |
 | 首屏 JS | < 200KB gzip（ambient 12KB + presence 4KB 计算在内） |
 | CLS | < 0.05（骨架屏必须占位真实尺寸；章节描述 `min-height: 3.5em` 已保障） |
-| 字体 | Noto Serif SC 子集化（用到的字重 + 常用 3500 字），`font-display: swap` |
+| 字体 | ✅ 已实现（分片形式）：Noto Serif SC / Noto Sans SC 各 101 片 unicode-range 分片 woff2 自托管、按需加载，可变字重 400–700；Serif 与 Bebas Neue 用 `font-display: swap`，Sans 用 `optional`。注意这不是"常用 3500 字裁剪"——全字集分片、浏览器只下载命中的片；原"3500 字"表述已按实现修正 |
 | ambient 初始化 | `requestIdleCallback`，且 `document.hidden` 暂停 |
 
 ## Do's and Don'ts
@@ -529,7 +550,7 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 - ❌ 给搜索、筛选、复制等交互控件加入场延迟。
 - ❌ 卡片套卡片、满屏阴影、玻璃拟态、hover 放大超过 1.02。
 - ❌ 把所有区块做成同一种竖直列表——章节制就是为了打破这种单调。
-- ❌ three.js / WebGL / 3D 场景（阅读站带不动也不该带）。
+- ❌ three.js / WebGL / 3D 场景（阅读站带不动也不该带）。**唯一豁免**：`public/demos/sap-logistics/` 的 SAP 后勤知识图谱 · SAP 小镇是独立单文件交互演示（Gregory 2026-12-19 确认保留 3D 并要求显示），不属于阅读站页面；其界面框架须用站内令牌（白底/墨/朱橙/发丝线），3D 画布可留深色舞台，节点分类色为信息编码保留。此豁免不扩展到站内其他页面；站内新增 3D 互动须先改本条再做。
 - ❌ 光标轨迹、鼠标跟随粒子、色彩化环境层。
 - ❌ presence 显示"0 人"、显示错误态空壳。
 - ❌ spinner 转圈（一律骨架屏）；❌ 人数数字做跳动画。
@@ -559,10 +580,10 @@ Hero 背景的一块**可选** canvas，`z-index: 0`，内容层 `z-index: 1`。
 |---|---|
 | 章节制栅格 / 字阶分工 / 纸墨配色 / 发丝线 / 零阴影 | ✅ 已实现（v2 起） |
 | skip link / focus-visible / Esc 关灯箱 | ✅ 已实现 |
-| 四态（骨架屏 / 空 / 错 / 成功） | ⚠️ 部分——搜索已覆盖，章节列表待补 |
-| Ambient layer | ⬜ 未实现 |
-| Presence | ⬜ 未实现（需先定服务端聚合口径） |
-| 字体子集化 | ⬜ 未实现 |
+| 四态（骨架屏 / 空 / 错 / 成功） | ⚠️ 部分已实现（2026-12-19 核对，明细见 States 节）：列表/详情骨架与空态已覆盖；搜索无骨架、列表错误态多与空态合并无重试、灯箱未核、presence 未实现；骨架 1.8s 呼吸与规范 1.4s shimmer 有偏差待统一 |
+| Ambient layer | ⬜ 未实现（规范保留、未排期；做或移除承诺待拍板，不得宣称已具备） |
+| Presence | ⬜ 未实现（需先定服务端聚合口径；首页静态计数眉标不是 presence-strip） |
+| 字体子集化 | ✅ 已实现（unicode-range 分片形式，Serif/Sans 各 101 片自托管 woff2；非"常用 3500 字"裁剪，Sans 为 `font-display: optional` 与规范 swap 有别，已在性能预算节标注） |
 
 ## 版本说明
 

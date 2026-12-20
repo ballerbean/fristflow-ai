@@ -11,7 +11,21 @@ describe("searchStaticEntries", () => {
 
   it("标签可命中作品", () => {
     const hits = searchStaticEntries("知识图谱");
-    expect(hits.some((hit) => hit.href === "/demos/sap-mm/")).toBe(true);
+    expect(hits.some((hit) => hit.href === "/demos/sap-logistics/")).toBe(true);
+    expect(hits.some((hit) => hit.href === "/demos/sap-mm/")).toBe(false);
+  });
+
+  it("概念页可按节点名与 T-Code 命中", () => {
+    expect(
+      searchStaticEntries("采购订单 PO").some(
+        (hit) => hit.href === "/ai/sap-knowledge/nodes/po",
+      ),
+    ).toBe(true);
+    expect(
+      searchStaticEntries("QA11").some(
+        (hit) => hit.href === "/ai/sap-knowledge/nodes/qmud",
+      ),
+    ).toBe(true);
   });
 
   it("多关键词 AND 且空查询无结果", () => {

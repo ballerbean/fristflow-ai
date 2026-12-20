@@ -127,6 +127,10 @@ function WorkRow({ work }: { work: WorkEntry }) {
         <span className={`u-label-latin ${styles.itemLabel}`}>{work.latin}</span>
         <span className={styles.itemTitle}>{work.title}</span>
         <span className={styles.itemDesc}>{work.description}</span>
+        <span className={styles.evidence}>
+          <span className={styles.evidenceLabel}>证据</span>
+          {work.evidence.join(" · ")}
+        </span>
         <span className={styles.tech}>
           {work.tech.map((tag) => (
             <span className={styles.techTag} key={tag}>
