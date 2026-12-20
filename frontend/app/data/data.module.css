@@ -1,0 +1,172 @@
+/* 数据报表页：白底 / 墨 / 朱橙 / 发丝线 / 零阴影，令牌全取 globals.css。
+   版式与 X 精选页同型：页头 + 分组（发丝线 + 拉丁小标 + 衬线组题）。 */
+
+.page {
+  padding: clamp(48px, 8vw, 96px) 0 clamp(96px, 14vw, 160px);
+}
+
+.header {
+  max-width: 720px;
+}
+
+.label {
+  color: var(--color-accent-text);
+}
+
+.title {
+  margin-top: 14px;
+  color: var(--color-primary);
+}
+
+.lede {
+  margin-top: 18px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-lg);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 36px;
+}
+
+.facts dt {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: 0.14em;
+}
+
+.facts dd {
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+}
+
+.group {
+  margin-top: clamp(72px, 10vw, 120px);
+}
+
+.rule {
+  margin-bottom: clamp(32px, 5vw, 48px);
+}
+
+.groupLabel {
+  color: var(--color-accent-text);
+}
+
+.groupTitle {
+  margin-top: 10px;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.groupLede {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-md);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 36px;
+}
+
+.stat {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: 16px;
+}
+
+.statValue {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.statLabel {
+  margin-top: 8px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-sm);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.chartTitle {
+  margin-top: 48px;
+  margin-bottom: 16px;
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.chartNote {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.milestones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestone {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-lg);
+  padding: 16px 0;
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.7;
+}
+
+.milestoneDate {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: 0.14em;
+  padding-top: 4px;
+}
+
+.summary {
+  max-width: 720px;
+  margin-top: 12px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  .facts,
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .milestone {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

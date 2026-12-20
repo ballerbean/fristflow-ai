@@ -1,0 +1,172 @@
+/* 图谱概念页：与 SAP 专题页同型（白底/墨/朱橙/发丝线/零阴影）。 */
+.page {
+  padding: clamp(48px, 8vw, 96px) 0 clamp(96px, 14vw, 160px);
+}
+
+.header {
+  max-width: 720px;
+}
+
+.label {
+  color: var(--color-accent-text);
+}
+
+.title {
+  margin-top: 14px;
+  color: var(--color-primary);
+}
+
+.lede {
+  margin-top: 18px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-lg);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 28px;
+  font-size: var(--text-body-sm);
+}
+
+.crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+
+.crumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 36px;
+  max-width: 720px;
+}
+
+.facts dt {
+  color: var(--color-accent-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label-latin);
+  letter-spacing: 0.14em;
+}
+
+.facts dd {
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-size: var(--text-body-md);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-body-sm);
+}
+
+.section {
+  margin-top: clamp(56px, 8vw, 88px);
+  max-width: 720px;
+}
+
+.sectionTitle {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.body {
+  margin-top: 14px;
+  color: var(--color-secondary-strong);
+  font-size: var(--text-body-md);
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
+.linkList {
+  display: grid;
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.linkList li {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.linkList a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  min-height: 44px;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.linkList a:hover .linkTitle {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.linkTitle {
+  color: var(--color-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-item);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.linkMeta {
+  color: var(--color-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+}
+
+.domainGroup {
+  margin-top: clamp(56px, 8vw, 88px);
+}
+
+.domainTitle {
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.domainCount {
+  margin-left: 12px;
+  color: var(--color-secondary);
+  font-family: var(--font-text);
+  font-size: var(--text-body-sm);
+  font-weight: 400;
+}
+
+.note {
+  max-width: 720px;
+  margin-top: 14px;
+  color: var(--color-secondary);
+  font-size: var(--text-body-sm);
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
