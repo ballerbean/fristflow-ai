@@ -214,3 +214,135 @@ body:has(.wb-shell[data-wb-theme="dark"]){background:#0A0A0E}
 }
 .wb-bento-card .wb-card-links{margin-top:auto}
 .wb-hero4 h1{max-width:560px}
+
+/* ===== v6 unslop（2026-12-25）：去紫蓝渐变/光晕/徽章，Linear 冷灰+靛蓝单 accent（A 配色，2026-12-26 选定）。
+   方法 unslop by Damir Sokolovsky (@heydamir), CC BY 4.0。
+   方向：精确、安静、冷灰工具感；唯一彩色时刻 = SAP小镇图谱预览图本身。 */
+/* Pass 2 颜色：Linear 冷灰中性阶 + 靛蓝 accent，三 text role */
+.wb-shell{
+  --wb-bg:#F7F8F8; --wb-surface:#FFFFFF; --wb-raised:#EEF0F2;
+  --wb-ink:#1A1D21; --wb-secondary:#5A6068; --wb-muted:#8A919C;
+  --wb-border:#E6E8EB; --wb-accent:#5E6AD2; --wb-accent-soft:#ECEEFA;
+  --wb-green:#27A644; --wb-radius:16px;
+  --wb-shadow:0 1px 2px rgba(26,29,33,.05);
+  --wb-shadow-hover:0 2px 8px rgba(26,29,33,.07);
+  font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.wb-shell[data-wb-theme="dark"]{
+  --wb-bg:#0F1011; --wb-surface:#17181A; --wb-raised:#1F2023;
+  --wb-ink:#F7F8F8; --wb-secondary:#B4B8C0; --wb-muted:#8A8F98;
+  --wb-border:#26272B; --wb-accent:#828DF8; --wb-accent-soft:#1E2038;
+  --wb-green:#4CC38A;
+  --wb-shadow:none; --wb-shadow-hover:none;
+}
+body:has(.wb-shell[data-wb-theme="dark"]){background:#0F1011}
+/* 去光晕/网格/渐变 wash 与卡片 tint */
+.wb-hero::before,.wb-hero4::before,.wb-hero4::after,.wb-pagehead4::before{content:none;background:none}
+.wb-card-sap,.wb-card-ai,.wb-card-docs{background:transparent}
+.wb-grad{background:none;color:var(--wb-accent);-webkit-text-fill-color:currentColor}
+.wb-brand-mark{background:var(--wb-accent);color:#FFFFFF;border-radius:8px;font-weight:700;width:32px;height:32px;font-size:16px}
+.wb-dot{box-shadow:none}
+.wb-shell[data-wb-theme="dark"] .astryx-card,.wb-shell[data-wb-theme="dark"] .wb-preview,
+.wb-shell[data-wb-theme="dark"] .wb-pagehead4,.wb-shell[data-wb-theme="dark"] .wb-pick-list{box-shadow:none}
+.wb-shell[data-wb-theme="dark"] .wb-side{background:var(--wb-surface)}
+/* Pass 1 间距：4px 网格，同类同尺寸 */
+.wb-side{padding:20px 16px;gap:4px}
+.wb-brand{gap:8px;padding:4px 8px 16px}
+.wb-side-label{padding:20px 12px 8px}
+.wb-side-item{gap:8px;padding:8px 12px;min-height:40px;border-radius:8px;font-size:14px}
+.wb-side-status{padding:12px;border-radius:8px;margin-top:auto}
+.wb-side-foot{padding-top:12px;margin-top:12px}
+.wb-theme-row{padding:8px 12px;font-size:13px}
+.wb-page{gap:32px}
+.wb-hero4{gap:40px;padding:24px 0 0}
+.wb-bento-card,.wb-entry{gap:8px;padding:24px}
+.wb-doc-card{gap:8px;padding:20px}
+.wb-docs-filters{gap:16px;padding:20px}
+.wb-doc-grid{gap:16px}
+.wb-pick{gap:16px;padding:16px 20px}
+.wb-preview-bar{padding:8px 16px;gap:8px}
+.wb-preview-foot{padding:16px 20px}
+.wb-stats>div{padding:16px 20px}
+.wb-card-links a{padding:8px 0}
+.wb-timeline{gap:16px}
+.wb-timeline div{padding-top:8px;gap:4px}
+/* Pass 3/7 图标与细节：图标退回中性，计数改 quiet mono，圆角按尺寸 */
+.wb-icon-badge{width:40px;height:40px;border-radius:8px;background:var(--wb-raised);color:var(--wb-ink)}
+.wb-doc-card .wb-icon-badge{width:36px;height:36px;border-radius:8px}
+.wb-count{background:none;padding:0;border-radius:0;font-size:12px;font-weight:500;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.wb-side-item.is-active .wb-count{background:none}
+.wb-side-item:hover{background:var(--wb-raised)}
+.wb-status{border:none;background:none;padding:0;border-radius:0;margin-bottom:16px;font-weight:500}
+.wb-skill-tags{gap:8px}
+.wb-skill-tags span{font-size:13px;font-weight:500;padding:4px 12px;border-radius:8px;background:var(--wb-raised);border-color:transparent}
+.wb-preview{border-radius:16px;box-shadow:var(--wb-shadow)}
+.wb-preview-bar span{background:var(--wb-border)}
+.wb-preview-bar span:first-child,.wb-preview-bar span:nth-child(2),.wb-preview-bar span:nth-child(3){background:var(--wb-border)}
+.wb-preview-enter{background:var(--wb-ink);color:var(--wb-bg);border:none;backdrop-filter:none;
+  font-size:13px;font-weight:600;padding:8px 12px;border-radius:8px;right:12px;bottom:12px}
+.wb-pagehead4{border-radius:16px;padding:24px}
+.wb-shell .astryx-button{border-radius:8px}
+.wb-shell .astryx-button[data-variant="primary"]{border-radius:8px}
+.wb-pick-tag{flex:none;font-size:12px;color:var(--wb-muted);min-width:32px}
+.wb-shell a:focus-visible,.wb-shell button:focus-visible{outline:2px solid var(--wb-accent);outline-offset:2px}
+/* Pass 4/5 文案层级与字阶：字重 400/500/600/700，整数号，数字 tabular */
+.wb-hero4 h1{font-size:clamp(36px,4.6vw,52px);line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.wb-hero4-copy p{font-size:16px;line-height:1.75;color:var(--wb-secondary)}
+.wb-hero-meta{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.wb-bento-card h2,.wb-entry h2{font-size:20px;font-weight:600}
+.wb-bento-card p,.wb-entry p{font-size:14px;line-height:1.7;color:var(--wb-secondary)}
+.wb-card-stat{font-size:13px;font-weight:500;color:var(--wb-muted);font-variant-numeric:tabular-nums}
+.wb-card-links a{font-size:14px}
+.wb-entry-go{font-size:14px;font-weight:600;color:var(--wb-ink)}
+.wb-pagehead h1,.wb-pagehead4 h1{font-size:clamp(28px,4vw,36px);font-weight:700;letter-spacing:-.01em}
+.wb-pagehead p,.wb-pagehead4 p{font-size:15px;line-height:1.75;color:var(--wb-secondary)}
+.wb-eyebrow{font-size:12px;font-weight:500;letter-spacing:0;color:var(--wb-muted);text-transform:none;margin-bottom:8px}
+.wb-side-label{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+.wb-section-head h2{font-size:18px;font-weight:600}
+.wb-section-head a{font-size:14px;font-weight:500;color:var(--wb-ink)}
+.wb-pick-main strong{font-size:15px;font-weight:600}
+.wb-pick-main small{font-size:13px}
+.wb-doc-card h2{font-size:16px;font-weight:600}
+.wb-doc-card p{font-size:14px;line-height:1.7;color:var(--wb-secondary)}
+.wb-doc-meta{font-size:12px;font-variant-numeric:tabular-nums}
+.wb-stats strong{font-size:26px;font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums}
+.wb-timeline strong{font-size:13px;font-weight:600;color:var(--wb-ink)}
+.wb-timeline span{font-size:13px;line-height:1.65;color:var(--wb-secondary)}
+.wb-timeline div{border-top:1px solid var(--wb-border)}
+.wb-brand-text strong{font-size:15px;font-weight:600}
+.wb-side-status{font-size:13px}
+.wb-side-status small{font-variant-numeric:tabular-nums;color:var(--wb-muted)}
+.wb-preview-bar em{font-variant-numeric:tabular-nums}
+/* Pass 9 动效：不浮起、不动画 layout，统一 .16s */
+.wb-shell .astryx-card{transition:border-color .16s ease,box-shadow .16s ease}
+.wb-shell .astryx-card:hover{transform:none;box-shadow:var(--wb-shadow-hover);border-color:var(--wb-muted)}
+.wb-preview{transition:border-color .16s ease}
+.wb-preview:hover{transform:none;box-shadow:var(--wb-shadow);border-color:var(--wb-muted)}
+.wb-card-links a{transition:color .16s ease}
+.wb-card-links a:hover{color:var(--wb-accent);padding-left:0}
+.wb-pick{transition:background .16s ease}
+.wb-pick:hover{background:var(--wb-raised)}
+.wb-reveal{transform:translateY(8px);transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.wb-enter{animation-duration:.4s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+/* 工作台表格（Pass 6/7）：发丝线行、表头 muted、日期 tabular */
+.wb-table{width:100%;border-collapse:collapse;font-size:14px}
+.wb-table th{text-align:left;font-size:12px;font-weight:500;color:var(--wb-muted);
+  padding:8px 12px 8px 0;border-bottom:1px solid var(--wb-border)}
+.wb-table td{padding:12px 12px 12px 0;border-bottom:1px solid var(--wb-border);vertical-align:middle}
+.wb-table tbody tr:hover{background:var(--wb-raised)}
+.wb-table .wb-td-date{font-variant-numeric:tabular-nums;color:var(--wb-muted);white-space:nowrap}
+/* 移动端：去玻璃，实色面 */
+@media (max-width:860px){
+  .wb-container{padding:24px 16px 96px}
+  .wb-hero4{gap:24px}
+  .wb-topbar{backdrop-filter:none;background:var(--wb-surface)}
+  .wb-bottomnav{left:0;right:0;bottom:0;border:none;border-top:1px solid var(--wb-border);
+    border-radius:0;box-shadow:none;backdrop-filter:none;background:var(--wb-surface);
+    padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .wb-bottomnav a{font-size:12px;min-height:48px;border-radius:8px;gap:4px;padding:4px 0}
+  .wb-bottomnav a.is-active{color:var(--wb-ink);font-weight:600;background:var(--wb-raised)}
+  .wb-table{display:block;overflow-x:auto}
+}
+
+.wb-shell[data-wb-theme="dark"] .wb-brand-mark{color:#0F1011}

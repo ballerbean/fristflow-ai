@@ -70,7 +70,7 @@ export default function WorkbenchClient({ items, note }: { items: WorkbenchItem[
           {msg ? <Text type="body">{msg}</Text> : null}
         </VStack>
       </Card>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <table className="wb-table">
         <thead><tr><th>选</th><th>标题</th><th>类目</th><th>来源</th><th>状态</th><th>复核/脱敏</th><th>更新</th></tr></thead>
         <tbody>
           {visible.map((r) => (
@@ -83,9 +83,9 @@ export default function WorkbenchClient({ items, note }: { items: WorkbenchItem[
                 }} /></td>
               <td>{r.title}</td>
               <td><Badge label={CATS.find((c) => c.id === r.archive_category)?.label ?? r.archive_category} variant="neutral" /></td>
-              <td>{r.source}</td><td>{r.status}</td>
+              <td>{r.source}</td><td>{{ draft: "草稿", published: "已发布", archived: "已归档" }[r.status] ?? r.status}</td>
               <td>{r.reviewed ? "已复核" : "未复核"} / {r.desensitized ? "已脱敏" : "未脱敏"}</td>
-              <td>{r.updated_at.slice(0, 10)}</td>
+              <td className="wb-td-date">{r.updated_at.slice(0, 10)}</td>
             </tr>
           ))}
         </tbody>

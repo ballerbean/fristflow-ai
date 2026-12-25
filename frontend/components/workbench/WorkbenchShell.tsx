@@ -10,7 +10,7 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { NAV_ZONES, activeNavZoneId } from "@/lib/navigation";
 import { Icon } from "./icons";
 const NAV_ICON: Record<string, string> = { home: "home", sap: "sap", ai: "ai", docs: "docs" };
-const NAV_COUNT: Record<string, string> = { sap: "55", ai: "09:00", docs: "5类" };
+const NAV_COUNT: Record<string, string> = { sap: "55", ai: "09:00", docs: "6类" };
 export default function WorkbenchShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [dark, setDark] = useState(false);
@@ -44,14 +44,14 @@ export default function WorkbenchShell({ children }: { children: React.ReactNode
             <div className="wb-side-label">导航</div><nav className="wb-side-nav" aria-label="工作台导航">
               {items.map((i) => (
                 <Link key={i.id} href={i.href} className={`wb-side-item${isActive(i.id) ? " is-active" : ""}`}>
-                  <Icon name={i.icon} size={19} /><span className="wb-side-text">{i.label}</span>{NAV_COUNT[i.id] && <em className="wb-count">{NAV_COUNT[i.id]}</em>}
+                  <Icon name={i.icon} size={18} /><span className="wb-side-text">{i.label}</span>{NAV_COUNT[i.id] && <em className="wb-count">{NAV_COUNT[i.id]}</em>}
                 </Link>
               ))}
             </nav>
             <div className="wb-side-status"><span className="wb-dot" /><span>晨报运行中</span><small>09:00</small></div>
             <div className="wb-side-foot">
-              <Link href="/search" className="wb-side-item"><Icon name="search" size={19} /><span>搜索</span></Link>
-              <Link href="/resume/one-page" className="wb-side-item"><Icon name="resume" size={19} /><span>简历一页纸</span></Link>
+              <Link href="/search" className="wb-side-item"><Icon name="search" size={18} /><span>搜索</span></Link>
+              <Link href="/resume/one-page" className="wb-side-item"><Icon name="resume" size={18} /><span>简历一页纸</span></Link>
               <div className="wb-theme-row"><span>{dark ? "深色模式" : "浅色模式"}</span><Switch label="深色" value={dark} onChange={toggle} /></div>
             </div>
           </aside>
@@ -63,7 +63,7 @@ export default function WorkbenchShell({ children }: { children: React.ReactNode
           <nav className="wb-bottomnav" aria-label="移动导航">
             {items.map((i) => (
               <Link key={i.id} href={i.href} className={isActive(i.id) ? "is-active" : ""}>
-                <Icon name={i.icon} size={20} /><span>{i.label}</span>
+                <Icon name={i.icon} size={18} /><span>{i.label}</span>
               </Link>
             ))}
           </nav>

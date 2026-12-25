@@ -28,11 +28,23 @@ class Command(BaseCommand):
         category = str(front_matter.get("category") or options["category"])
         if category not in Article.Category.values:
             raise CommandError("front matter 中的 category 不合法。")
+        # 晨报等自动归档：front matter 可带 source / archive_category，
+        # 不合法直接拒绝，避免静默落成手动/其他类目。仍为草稿，不绕发布闸。
+        source = str(front_matter.get("source") or Article.Source.MANUAL)
+        if source not in Article.Source.values:
+            raise CommandError("front matter 中的 source 不合法。")
+        archive_category = str(
+            front_matter.get("archive_category") or Article.ArchiveCategory.OTHER
+        )
+        if archive_category not in Article.ArchiveCategory.values:
+            raise CommandError("front matter 中的 archive_category 不合法。")
         try:
             article = create_article(
                 Article(
                     title=str(front_matter.get("title") or path.stem)[:255],
                     category=category,
+                    archive_category=archive_category,
+                    source=source,
                     summary=str(front_matter.get("summary") or "")[:2000],
                     content_md=content,
                 ),
