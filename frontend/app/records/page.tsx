@@ -12,6 +12,12 @@ export const metadata: Metadata = pageMetadata({
 
 const ENTRIES = [
   {
+    href: "/docs",
+    name: "文档归档",
+    meta: "DOCS · ARCHIVE",
+    description: "全部已发布文档按 SAP/AI/英语/阅读/生活归档，标签与搜索筛选。",
+  },
+  {
     href: "/notes",
     name: "学习记录",
     meta: "NOTES",

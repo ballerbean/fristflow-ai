@@ -23,15 +23,15 @@ describe("四区导航归属", () => {
   });
 
   it("详情页归属正确：AI 文章归实验室，知识子页不被 /ai 前缀抢走", () => {
-    expect(activeNavZoneId("/ai/some-article")).toBe("labs");
-    expect(activeNavZoneId("/ai/works/claude-fde")).toBe("labs");
-    expect(activeNavZoneId("/ai/sap-knowledge")).toBe("knowledge");
-    expect(activeNavZoneId("/ai/sap-knowledge/nodes/po")).toBe("knowledge");
-    expect(activeNavZoneId("/ai/x-picks")).toBe("knowledge");
-    expect(activeNavZoneId("/work/some-project")).toBe("profile");
-    expect(activeNavZoneId("/notes/some-note")).toBe("records");
-    expect(activeNavZoneId("/english/lesson-1")).toBe("labs");
-    expect(activeNavZoneId("/prompt-atlas/library")).toBe("labs");
+    expect(activeNavZoneId("/ai/some-article")).toBe("ai");
+    expect(activeNavZoneId("/ai/works/claude-fde")).toBe("ai");
+    expect(activeNavZoneId("/ai/sap-knowledge")).toBe("sap");
+    expect(activeNavZoneId("/ai/sap-knowledge/nodes/po")).toBe("sap");
+    expect(activeNavZoneId("/ai/x-picks")).toBe("sap");
+    expect(activeNavZoneId("/work/some-project")).toBe("home");
+    expect(activeNavZoneId("/notes/some-note")).toBe("docs");
+    expect(activeNavZoneId("/english/lesson-1")).toBe("docs");
+    expect(activeNavZoneId("/prompt-atlas/library")).toBe("ai");
     expect(activeNavZoneId("/")).toBeUndefined();
     expect(activeNavZoneId("/me")).toBeUndefined();
   });

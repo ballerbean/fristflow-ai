@@ -80,6 +80,9 @@ export interface Article {
   title: string;
   slug: string;
   category: "notes" | "work" | "resume" | "project" | "ai" | "english";
+  /** P1 文档归档类目；旧后端缺省，调用方按 "other" 处理。 */
+  archive_category?: ArchiveCategory;
+  source?: string;
   summary: string;
   content_md: string;
   cover_image: string | null;
@@ -105,7 +108,10 @@ export interface Paginated<T> {
   page_size: number;
 }
 
+export type ArchiveCategory = "sap" | "ai" | "english" | "reading" | "life" | "other";
+
 export interface ArticleQuery {
+  archiveCategory?: ArchiveCategory;
   category?: Article["category"];
   kind?: ArticleKind;
   page?: number;
@@ -116,6 +122,7 @@ export interface ArticleQuery {
 export async function fetchArticles(query: ArticleQuery = {}): Promise<Paginated<Article>> {
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
+  if (query.archiveCategory) params.set("archive_category", query.archiveCategory);
   if (query.kind) params.set("kind", query.kind);
   if (query.page !== undefined) params.set("page", String(query.page));
   if (query.pageSize !== undefined) params.set("page_size", String(query.pageSize));

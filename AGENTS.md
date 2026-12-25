@@ -51,7 +51,11 @@ npm run lint / typecheck / test / build        # 前端质量门（frontend/）
 - Python 用 `pathlib`，不用 `os.path`；优先标准库；遵循 `backend/pyproject.toml` 的 ruff 规则。
 - 依赖只增不减需说明理由；两个 `package-lock.json`（根无、frontend 有）与 `requirements*.txt` 必须锁版本入库，CI 用 `npm ci` / 固定版本 pip。
 
-## 设计规范（强制，不可协商）
+## 设计规范（2026-12-25 Bean 推翻旧规，改 Astryx）
+
+新 UI 以 Astryx 为准（见 DESIGN.md 顶部）；下方 v3 约束仅存量退场参考。安全铁律不变。
+
+### 旧 v3 约束（存量参考）
 
 **唯一事实源是仓库根的 `DESIGN.md`**（Google DESIGN.md 规范，含 YAML 令牌 + 声明式规则，
 `npx -y -p @google/design.md designmd lint DESIGN.md` 必须 0 error）。任何新增页面、组件、

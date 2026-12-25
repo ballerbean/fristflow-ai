@@ -154,6 +154,8 @@ class ArticleAdmin(admin.ModelAdmin):
     list_display = (
         "title",
         "category",
+        "archive_category",
+        "source",
         "kind",
         "status",
         "reviewed",
@@ -163,6 +165,8 @@ class ArticleAdmin(admin.ModelAdmin):
         "deleted",
     )
     list_filter = (
+        "archive_category",
+        "source",
         "category",
         "kind",
         "status",

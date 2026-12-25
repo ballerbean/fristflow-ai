@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
     imageSizes: [64, 128, 256, 384],
     minimumCacheTTL: 86400,
   },
+  // 工作台旧入口映射（2026-12-25）：旧栏目入口重定向到新三类，详情路由保留可达。
+  async redirects() {
+    return [
+      { source: "/knowledge", destination: "/sap", permanent: false },
+      { source: "/labs", destination: "/ai-projects", permanent: false },
+      { source: "/records", destination: "/docs", permanent: false },
+      { source: "/archive", destination: "/docs", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

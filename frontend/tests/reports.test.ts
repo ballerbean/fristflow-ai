@@ -115,9 +115,9 @@ describe("学习聚合数据", () => {
 
 describe("报表入口与图表", () => {
   it("/data 挂在记录区，搜索索引有且仅有一条", () => {
-    const records = NAV_ZONES.find((zone) => zone.id === "records");
+    const records = NAV_ZONES.find((zone) => zone.id === "docs");
     expect(records?.links.some((link) => link.href === "/data")).toBe(true);
-    expect(activeNavZoneId("/data")).toBe("records");
+    expect(activeNavZoneId("/data")).toBe("docs");
     const entries = STATIC_SEARCH_ENTRIES.filter(
       (entry) => entry.href === "/data",
     );

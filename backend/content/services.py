@@ -77,6 +77,11 @@ def create_article(article: Article, actor: object, tag_names: list[str] | None 
         raise ContentStateError("新建文章必须保存为草稿。")
     article.deleted = False
     article.deleted_at = None
+    # 晨报自动归档（P2）：来源=晨报且未指定类目时进阅读类目；
+    # 仍为草稿，发布仍过复核/敏感扫描/脱敏状态机，不绕闸。
+    if (article.source == Article.Source.BRIEFING
+            and article.archive_category == Article.ArchiveCategory.OTHER):
+        article.archive_category = Article.ArchiveCategory.READING
     _scan_and_mark(article, tag_names)
     with transaction.atomic():
         try:
@@ -266,3 +271,17 @@ def restore_article(article: Article, actor: object) -> Article:
         article.save()
         _write_audit(actor, "restore", article, {"status_to": Article.Status.DRAFT})
     return article
+
+def bulk_set_archive_category(ids: list, archive_category: str, actor: object) -> int:
+    """工作台批量改归档类目（仅组织维度，不改发布状态/标记）。"""
+    if archive_category not in Article.ArchiveCategory.values:
+        raise ContentStateError("归档类目不合法。")
+    rows = list(Article.objects.filter(pk__in=ids, deleted=False))
+    with transaction.atomic():
+        for article in rows:
+            old = article.archive_category
+            article.archive_category = archive_category
+            article.save(update_fields={"archive_category", "updated_at"})
+            _write_audit(actor, "bulk_archive_category", article,
+                         {"from": old, "to": archive_category})
+    return len(rows)

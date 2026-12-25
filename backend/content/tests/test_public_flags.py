@@ -1,7 +1,8 @@
 """选择性发布双标记（is_public / desensitized）治理测试。
 
 口径：公开 = published + reviewed + 敏感扫描通过 + is_public + desensitized
-+ 未软删除，缺一不可。新建默认双关；发布不自动打开标记；内容变更重置
++ 未软删除，缺一不可。2026-12-25 Gregory 拍板新建 is_public 默认开、
+desensitized 默认关（草稿仍不公开）；内容变更重置
 desensitized；撤回任一标记使已发布内容退回草稿。
 """
 
@@ -61,15 +62,17 @@ def force_published(article: Article, **overrides) -> None:
     article.refresh_from_db()
 
 
-def test_new_article_defaults_both_flags_off():
+def test_new_article_defaults_public_intent_on_desensitized_off():
     article = make_draft()
-    assert article.is_public is False
+    assert article.is_public is True  # P0 拍板默认公开意图
+    assert article.status == Article.Status.DRAFT
+    assert article.reviewed is False
     assert article.desensitized is False
     assert not Article.published.filter(pk=article.pk).exists()
 
 
 def test_publish_blocked_without_is_public():
-    article = make_ready(desensitized=True)
+    article = make_ready(is_public=False, desensitized=True)
     with pytest.raises(ContentStateError, match="is_public"):
         publish_article(article, "tester")
     article.refresh_from_db()
@@ -164,6 +167,7 @@ def test_migration_backfill_only_previously_public_rows():
     visible = make_draft("存量已公开")
     force_published(visible, is_public=False, desensitized=False)
     draft = make_draft("存量草稿")
+    Article.objects.filter(pk=draft.pk).update(is_public=False, desensitized=False)
     unreviewed = make_draft("存量未复核")
     force_published(unreviewed, reviewed=False, is_public=False, desensitized=False)
 

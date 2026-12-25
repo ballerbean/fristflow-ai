@@ -35,6 +35,7 @@ from .models import Article, ArticleImage, AuditLog, SiteSetting, Tag
 from .services import (
     ContentStateError,
     archive_article,
+    bulk_set_archive_category,
     create_article,
     publish_article,
     restore_article,
@@ -135,6 +136,8 @@ def article_dict(article: Article) -> dict:
         "title": article.title,
         "slug": article.slug,
         "category": article.category,
+        "archive_category": article.archive_category,
+        "source": article.source,
         "summary": article.summary,
         "content_md": article.content_md,
         "cover_image": article.cover_image,
@@ -247,9 +250,11 @@ class ArticleIn(Schema):
     content_md: str
     cover_image: str = ""
     is_featured: bool = False
-    # 选择性发布双标记：默认双关，必须显式传 true 才标记。
-    is_public: bool = False
+    # 2026-12-25 拍板：is_public 默认开，desensitized 默认关（状态机不拆）。
+    is_public: bool = True
     desensitized: bool = False
+    archive_category: str = "other"
+    source: str = "manual"
     tags: list[str] = []
 
 
@@ -300,6 +305,7 @@ def public_articles(
     request: HttpRequest,
     section: str | None = None,
     category: str | None = None,
+    archive_category: str | None = None,
     kind: str | None = None,
     tag: str | None = None,
     page: int = 1,
@@ -312,6 +318,10 @@ def public_articles(
         if wanted not in Article.Category.values:
             return paginate([], page, page_size)
         rows = rows.filter(category=wanted)
+    if archive_category:
+        if archive_category not in Article.ArchiveCategory.values:
+            return paginate([], page, page_size)
+        rows = rows.filter(archive_category=archive_category)
     if kind:
         if kind not in Article.Kind.values:
             return paginate([], page, page_size)
@@ -495,10 +505,18 @@ def public_about(request: HttpRequest) -> dict:
 
 
 @admin.get("/articles", auth=django_auth)
-def admin_articles(request: HttpRequest, page: int = 1, page_size: int = 20) -> dict:
+def admin_articles(request: HttpRequest, page: int = 1, page_size: int = 20,
+                   archive_category: str = "", source: str = "", q: str = "") -> dict:
     require_staff(request, "content.view_article")
+    rows = Article.objects.filter(deleted=False)
+    if archive_category in Article.ArchiveCategory.values:
+        rows = rows.filter(archive_category=archive_category)
+    if source in Article.Source.values:
+        rows = rows.filter(source=source)
+    if q:
+        rows = rows.filter(Q(title__icontains=q) | Q(summary__icontains=q))
     rows = (
-        Article.objects.filter(deleted=False)
+        rows
         .select_related()
         .prefetch_related("tags")
         .order_by("-updated_at")
@@ -982,6 +1000,21 @@ def _save_image(request: HttpRequest, file: UploadedFile, suffix: str) -> dict:
     return {"url": f"/media/{filename}"}
 
 
+class BulkArchiveIn(Schema):
+    ids: list[str]
+    archive_category: str
+
+
+@admin.post("/articles/bulk-archive-category", auth=django_auth)
+def admin_bulk_archive_category(request: HttpRequest, payload: BulkArchiveIn) -> dict:
+    """工作台批量改类目：staff+change 权限，匿名不可达。"""
+    require_staff(request, "content.change_article")
+    with audit_actor(request.user.get_username()):
+        updated = bulk_set_archive_category(
+            payload.ids[:200], payload.archive_category, request.user)
+    return {"updated": updated, "archive_category": payload.archive_category}
+
+
 @admin.get("/articles/{article_id}", auth=django_auth)
 def admin_article(request: HttpRequest, article_id: str) -> dict:
     require_staff(request, "content.view_article")
@@ -1005,6 +1038,11 @@ def admin_create_article(request: HttpRequest, payload: ArticleIn) -> dict:
                 is_featured=payload.is_featured,
                 is_public=payload.is_public,
                 desensitized=payload.desensitized,
+                archive_category=(payload.archive_category
+                                  if payload.archive_category in Article.ArchiveCategory.values
+                                  else Article.ArchiveCategory.OTHER),
+                source=(payload.source if payload.source in Article.Source.values
+                        else Article.Source.MANUAL),
             ),
             request.user,
             payload.tags,

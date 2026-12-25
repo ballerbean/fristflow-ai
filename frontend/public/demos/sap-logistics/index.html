@@ -3,14 +3,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="color-scheme" content="light"/>
+<meta name="color-scheme" content="light dark"/>
 <link rel="icon" href="data:,"/>
 <title>SAP 后勤知识图谱 · SAP 小镇</title>
 <meta name="description" content="SAP 后勤知识图谱 · SAP 小镇：MM 采购库存、SD 销售、QM 来料质检闭环与 WM/EWM 仓储作业已落地（P2P / O2C / QM / WM-EWM）。"/>
-<meta name="theme-color" content="#ffffff"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet"/>
+<meta name="theme-color" content="#FAFAFA"/>
+<script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=(q==='dark'||q==='light')?q:(localStorage.getItem('sap-graph-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#0A0A0E':'#FAFAFA';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <meta property="og:title" content="SAP 后勤知识图谱 · SAP 小镇"/>
 <meta property="og:description" content="一张订单走全厂：MM·SD·QM 后勤图谱、P2P/O2C 小镇、单据流、特殊场景与学习闭环。"/>
 <meta property="og:type" content="website"/>
@@ -25,7 +23,7 @@ console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated 
 
 </script>
 <style>
-:root{--bg:#ffffff;--surface:#ffffff;--surface2:#f4f3ef;--ink:#171717;--muted:#6e6f71;--line:#d5d5d2;--blue:#b23a1e;--blue-dark:#b23a1e;--accent:#eb5939;--accent-text:#b23a1e;--sky:#8fb6cc;--amber:#b45309;--radius:20px}
+:root{--bg:#FAFAFA;--surface:#ffffff;--surface2:#F4F4F5;--ink:#18181B;--muted:#52525B;--line:#E4E4E7;--blue:#2563EB;--blue-dark:#1D4ED8;--accent:#2563EB;--accent-text:#1D4ED8;--sky:#8fb6cc;--amber:#b45309;--radius:20px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:"Noto Sans SC",system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
 a{color:var(--blue)}button,input{font:inherit}
 .top{max-width:1240px;margin:0 auto;padding:22px 18px 0}
@@ -49,21 +47,21 @@ h1 span{color:var(--blue)}
 .pill.active{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .layout{max-width:1240px;margin:14px auto 0;padding:0 18px;display:grid;grid-template-columns:1fr 360px;gap:14px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}}
-.graph-card{background:#0d0d0d;border:1px solid #171717;border-radius:20px;overflow:hidden;position:relative}
-.graph-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:#f4f3ef;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,.08)}
+.graph-card{background:radial-gradient(1100px 620px at 78% -10%,rgba(79,110,247,.28),transparent 60%),radial-gradient(900px 560px at 8% 108%,rgba(45,212,191,.16),transparent 55%),radial-gradient(700px 500px at 50% 55%,rgba(139,92,246,.12),transparent 65%),linear-gradient(165deg,#131a33 0%,#0b1024 52%,#0a0f1e 100%);border:1px solid rgba(148,178,255,.22);border-radius:20px;overflow:hidden;position:relative;box-shadow:0 24px 60px -24px rgba(11,16,36,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+.graph-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:#F4F4F5;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,.08)}
 .graph-head b{color:#fff;font-size:13px}
 .graph-tools{display:flex;gap:6px;flex-wrap:wrap}
-.gbtn{min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f4f3ef;cursor:pointer;font-size:12.5px}
-.gbtn.on{background:#fff;color:#0d0d0d}
-#wrap{position:relative;height:560px;overflow:hidden;touch-action:none;cursor:grab}
+.gbtn{min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#F4F4F5;cursor:pointer;font-size:12.5px}
+.gbtn.on{background:#fff;color:#18181B}
+#wrap{position:relative;height:560px;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(1px 1px at 12% 22%,rgba(255,255,255,.5),transparent 60%),radial-gradient(1.5px 1.5px at 84% 14%,rgba(191,219,254,.55),transparent 60%),radial-gradient(1px 1px at 66% 78%,rgba(255,255,255,.4),transparent 60%),radial-gradient(1.5px 1.5px at 28% 86%,rgba(153,246,228,.45),transparent 60%),radial-gradient(560px 360px at 50% 46%,rgba(96,140,255,.13),transparent 70%)}
 #wrap:active{cursor:grabbing}
 @media(max-width:640px){#wrap{height:460px}}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .label{position:absolute;transform:translate(-50%,-130%);white-space:nowrap;font-size:11.5px;font-weight:700;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.9),0 0 2px #000;padding:2px 6px;border-radius:999px;transition:opacity .2s}
 .label.small{font-size:10.5px;font-weight:500;opacity:.92}
-.label.dim{opacity:.12}.label.sel{background:#fff;color:#0d0d0d;text-shadow:none}
-.hint{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.55);color:#d5d5d2;font-size:11.5px;padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px)}
-.legend{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.55);color:#e2e8f0;font-size:11px;padding:8px 10px;border-radius:10px;line-height:1.9;backdrop-filter:blur(6px)}
+.label.dim{opacity:.12}.label.sel{background:#fff;color:#18181B;text-shadow:none}
+.hint{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#E4E4E7;font-size:11.5px;padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px)}
+.legend{position:absolute;right:12px;bottom:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-size:11px;padding:8px 10px;border-radius:10px;line-height:1.9;backdrop-filter:blur(6px)}
 .legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
 .detail{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;min-height:560px}
 @media(max-width:900px){.detail{min-height:auto}}
@@ -98,10 +96,10 @@ th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);font
 th{background:var(--surface2);font-size:12px;letter-spacing:.06em}
 td code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--surface2);padding:2px 6px;border-radius:6px}
 .scrollx{overflow-x:auto;border-radius:14px}
-.rea-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);color:#f4f3ef;font-size:12.5px}
+.rea-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);color:#F4F4F5;font-size:12.5px}
 .rea-bar b{color:#fff;margin-right:2px}
-.rbtn{min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f4f3ef;cursor:pointer;font-size:12.5px;font-weight:600}
-.rbtn.on{background:#fff;color:#0d0d0d}
+.rbtn{min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#F4F4F5;cursor:pointer;font-size:12.5px;font-weight:600}
+.rbtn.on{background:#fff;color:#18181B}
 .flowtabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .ftab{min-height:42px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:700;font-size:13.5px}
 .ftab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -158,23 +156,23 @@ td code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--su
 .reacard.active{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .town-layout{display:grid;grid-template-columns:1fr 360px;gap:14px}
 @media(max-width:900px){.town-layout{grid-template-columns:1fr}}
-.town-card{background:linear-gradient(180deg,#f4f3ef,#ffffff 55%,#f4f3ef);border:1px solid #d5d5d2;border-radius:20px;overflow:hidden;position:relative}
-.town-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;color:#171717;font-size:12.5px;border-bottom:1px solid rgba(23,23,23,.12);background:rgba(255,255,255,.55)}
-.town-head b{color:#171717;font-size:13px}
-.tbtn{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid rgba(235,89,57,.35);background:#fff;color:#b23a1e;cursor:pointer;font-size:12.5px;font-weight:700}
-.tbtn.on{background:#b23a1e;color:#fff;border-color:#b23a1e}
+.town-card{background:linear-gradient(180deg,#F4F4F5,#ffffff 55%,#F4F4F5);border:1px solid #E4E4E7;border-radius:20px;overflow:hidden;position:relative}
+.town-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;color:#18181B;font-size:12.5px;border-bottom:1px solid rgba(23,23,23,.12);background:rgba(255,255,255,.55)}
+.town-head b{color:#18181B;font-size:13px}
+.tbtn{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid rgba(37,99,235,.35);background:#fff;color:#2563EB;cursor:pointer;font-size:12.5px;font-weight:700}
+.tbtn.on{background:#2563EB;color:#fff;border-color:#2563EB}
 .tbtn.danger.on{background:#dc2626;border-color:#dc2626}
 #townWrap{position:relative;height:520px;overflow:hidden;touch-action:none;cursor:grab}
 @media(max-width:640px){#townWrap{height:440px}}
 #townWrap:active{cursor:grabbing}
 #townLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.tlabel{position:absolute;transform:translate(-50%,-140%);white-space:nowrap;font-size:11.5px;font-weight:800;color:#171717;background:rgba(255,255,255,.92);border:1px solid #d5d5d2;padding:3px 8px;border-radius:999px;box-shadow:0 2px 8px rgba(23,23,23,.12)}
-.tlabel small{display:block;text-align:center;font-weight:600;color:#6e6f71;font-size:10px}
+.tlabel{position:absolute;transform:translate(-50%,-140%);white-space:nowrap;font-size:11.5px;font-weight:800;color:#18181B;background:rgba(255,255,255,.92);border:1px solid #E4E4E7;padding:3px 8px;border-radius:999px;box-shadow:0 2px 8px rgba(23,23,23,.12)}
+.tlabel small{display:block;text-align:center;font-weight:600;color:#52525B;font-size:10px}
 .tkpi{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.tkpi span{background:rgba(255,255,255,.94);border:1px solid #d5d5d2;border-radius:10px;padding:5px 9px;font-size:11.5px;font-weight:700;color:#171717;box-shadow:0 2px 8px rgba(23,23,23,.08)}
-.tkpi b{font-family:"IBM Plex Mono",monospace;color:#b23a1e}
-.town-hint{position:absolute;left:12px;bottom:12px;background:rgba(23,23,23,.72);color:#f4f3ef;font-size:11.5px;padding:6px 10px;border-radius:999px}
-.town-badge{position:absolute;right:12px;top:10px;background:#b23a1e;color:#fff;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
+.tkpi span{background:rgba(255,255,255,.94);border:1px solid #E4E4E7;border-radius:10px;padding:5px 9px;font-size:11.5px;font-weight:700;color:#18181B;box-shadow:0 2px 8px rgba(23,23,23,.08)}
+.tkpi b{font-family:"IBM Plex Mono",monospace;color:#2563EB}
+.town-hint{position:absolute;left:12px;bottom:12px;background:rgba(23,23,23,.72);color:#F4F4F5;font-size:11.5px;padding:6px 10px;border-radius:999px}
+.town-badge{position:absolute;right:12px;top:10px;background:#2563EB;color:#fff;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
 .town-badge.frozen{background:#dc2626}
 .town-steps{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .town-step{flex:1 1 118px;max-width:168px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;cursor:pointer;text-align:left;color:var(--ink)}
@@ -190,20 +188,20 @@ td code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--su
 .town-progress i{display:block;height:100%;background:var(--blue);transition:width .4s}
 .town-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 14px 0}
 @media(max-width:640px){.town-kpis{grid-template-columns:1fr}}
-.kcard,.lcard{background:#fff;border:1px solid #d5d5d2;border-radius:14px;padding:10px 14px;box-shadow:0 4px 14px rgba(23,23,23,.07);display:flex;flex-direction:column;gap:1px}
-.klabel{font-size:11px;font-weight:700;color:#6e6f71;letter-spacing:.04em}
-.kval{font-family:"IBM Plex Mono",monospace;font-size:19px;color:#171717;line-height:1.3}
-.ksub{font-size:11.5px;color:#6e6f71}
+.kcard,.lcard{background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:10px 14px;box-shadow:0 4px 14px rgba(23,23,23,.07);display:flex;flex-direction:column;gap:1px}
+.klabel{font-size:11px;font-weight:700;color:#52525B;letter-spacing:.04em}
+.kval{font-family:"IBM Plex Mono",monospace;font-size:19px;color:#18181B;line-height:1.3}
+.ksub{font-size:11.5px;color:#52525B}
 .anom-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:10px 14px 0}
 .anom-title{font-size:12px;font-weight:800;color:#7c2d12}
 .abtn{min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid #fecaca;background:#fff7f7;color:#991b1b;cursor:pointer;font-size:12.5px;font-weight:700}
 .abtn.on{background:#dc2626;color:#fff;border-color:#dc2626}
-.town-caption{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;max-width:min(680px,92%);background:rgba(255,255,255,.95);border:1px solid #d5d5d2;color:#171717;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(23,23,23,.14);text-align:center;pointer-events:none}
-.town-caption b{color:#b23a1e}
+.town-caption{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;max-width:min(680px,92%);background:rgba(255,255,255,.95);border:1px solid #E4E4E7;color:#18181B;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(23,23,23,.14);text-align:center;pointer-events:none}
+.town-caption b{color:#2563EB}
 .town-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px 0}
-.town-controls .csp{font-size:12px;font-weight:700;color:#5a5b5d}
-#townRange{flex:1 1 160px;accent-color:#b23a1e;height:28px}
-.tbtn.spd.on{background:#b23a1e;color:#fff}
+.town-controls .csp{font-size:12px;font-weight:700;color:#52525B}
+#townRange{flex:1 1 160px;accent-color:#2563EB;height:28px}
+.tbtn.spd.on{background:#2563EB;color:#fff}
 .town-ledgers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 14px 14px}
 @media(max-width:640px){.town-ledgers{grid-template-columns:1fr}}
 .lcard.hl{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
@@ -216,19 +214,19 @@ td code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--su
 .beat{display:flex;gap:9px;padding:9px 0;border-top:1px dashed var(--line)}
 .beat:first-of-type{border-top:0}
 .beat .tag{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;height:fit-content;margin-top:2px}
-.beat .tag.act{background:#f4f3ef;color:#b23a1e}
+.beat .tag.act{background:#EFF6FF;color:#1D4ED8}
 .beat .tag.say{background:#fef3c7;color:#92400e}
 .beat p{margin:0;font-size:13.5px}
 body.town-demo .town-detail .explore-only{display:none!important}
-#interiorWrap{position:relative;height:520px;overflow:hidden;touch-action:none;cursor:grab;background:#f4f3ef}
+#interiorWrap{position:relative;height:520px;overflow:hidden;touch-action:none;cursor:grab;background:#F4F4F5}
 @media(max-width:640px){#interiorWrap{height:440px}}
 #interiorWrap:active{cursor:grabbing}
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px 0}
-.crumb{min-height:34px;padding:5px 12px;border-radius:999px;border:1px solid #d5d5d2;background:#fff;color:#b23a1e;cursor:pointer;font-size:12.5px;font-weight:700}
-.crumb.cur{background:#b23a1e;color:#fff;border-color:#b23a1e}
-.crumb-sep{color:#8a8b8d;font-size:12px}
-.int-hint{position:absolute;left:12px;bottom:12px;background:rgba(23,23,23,.72);color:#f4f3ef;font-size:11.5px;padding:6px 10px;border-radius:999px;pointer-events:none}
-.int-badge{position:absolute;right:12px;top:10px;background:#b23a1e;color:#fff;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
+.crumb{min-height:34px;padding:5px 12px;border-radius:999px;border:1px solid #E4E4E7;background:#fff;color:#2563EB;cursor:pointer;font-size:12.5px;font-weight:700}
+.crumb.cur{background:#2563EB;color:#fff;border-color:#2563EB}
+.crumb-sep{color:#71717A;font-size:12px}
+.int-hint{position:absolute;left:12px;bottom:12px;background:rgba(23,23,23,.72);color:#F4F4F5;font-size:11.5px;padding:6px 10px;border-radius:999px;pointer-events:none}
+.int-badge{position:absolute;right:12px;top:10px;background:#2563EB;color:#fff;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
 footer{max-width:1240px;margin:0 auto;padding:28px 18px 36px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);margin-top:32px}
 
 /* ===== v2 enhancement layer ===== */
@@ -236,11 +234,11 @@ footer{max-width:1240px;margin:0 auto;padding:28px 18px 36px;color:var(--muted);
 body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
 .kicker,.en,.chip,code,.stat b,.kval,.no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important}
 .top{position:relative}
-.top:before{content:"";position:absolute;inset:8px 8px auto;height:180px;background:radial-gradient(520px 180px at 18% 0,rgba(235,89,57,.16),transparent 65%),radial-gradient(420px 160px at 86% 0,rgba(245,158,11,.14),transparent 65%);pointer-events:none;border-radius:24px}
+.top:before{content:"";position:absolute;inset:8px 8px auto;height:180px;background:radial-gradient(520px 180px at 18% 0,rgba(37,99,235,.10),transparent 65%),radial-gradient(420px 160px at 86% 0,rgba(96,165,250,.10),transparent 65%);pointer-events:none;border-radius:24px}
 .top>*{position:relative}
 .card,.scard,.fdetail,.tcase,.detail,.town-detail{box-shadow:var(--shadow)}
 .btn,.pill,.gbtn,.rbtn,.tbtn,.abtn,.crumb{min-height:44px}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(235,89,57,.55);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(37,99,235,.45);outline-offset:2px}
 .search{position:relative}
 .search input{outline:none}
 .search-results{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:80;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 44px rgba(23,23,23,.18);overflow:hidden;display:none;max-height:380px;overflow-y:auto}
@@ -272,10 +270,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[t
 }
 .learn-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
 @media(max-width:900px){.learn-grid{grid-template-columns:1fr}}
-.flashcard{min-height:260px;border-radius:20px;padding:26px;background:#0d0d0d;color:#fff;border:1px solid #171717;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 42px rgba(10,60,120,.25);cursor:pointer}
+.flashcard{min-height:260px;border-radius:20px;padding:26px;background:#18181B;color:#fff;border:1px solid #18181B;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 42px rgba(10,60,120,.25);cursor:pointer}
 .flashcard .fq{font-size:clamp(20px,3vw,30px);font-weight:850;line-height:1.35}
 .flashcard .fa{font-size:15.5px;line-height:1.65;color:#e8e6e0;white-space:pre-line}
-.flashcard .fmeta{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#eb5939;font-weight:800}
+.flashcard .fmeta{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#2563EB;font-weight:800}
 .learn-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .learn-tools button,.learn-tools select{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 15px;font-weight:750;cursor:pointer}
 .learn-tools button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -345,74 +343,74 @@ section[id],.layout{scroll-margin-top:64px}
 }
 
 /* ===== 2026-12-19 视觉收拢：站内令牌（纸墨朱橙） ===== */
-body{background:#ffffff;color:#171717}
+body{background:#ffffff;color:#18181B}
 .top:before{display:none}
-h1,.detail h2,.town-detail h2,.section>h2,.section>h3,.flashcard .fq{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",serif;font-weight:900;letter-spacing:0}
-h1 span{color:#eb5939}
-.kicker,.detail .en,.fstep .no,.town-step .no,.fstep .sys,.mod-tag,.flashcard .fmeta,.site-brand{font-family:"Bebas Neue","Noto Sans SC",sans-serif!important;letter-spacing:.18em;font-weight:400}
-.kicker{color:#b23a1e;font-size:14px}
-.detail .en{font-size:14px;color:#6e6f71}
-.stat b{font-family:"Bebas Neue","Noto Sans SC",sans-serif!important;font-size:16px;letter-spacing:.08em}
-.kval{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif!important;font-variant-numeric:tabular-nums;color:#171717}
+h1,.detail h2,.town-detail h2,.section>h2,.section>h3,.flashcard .fq{font-family:inherit;font-weight:900;letter-spacing:0}
+h1 span{color:#2563EB}
+.kicker,.detail .en,.fstep .no,.town-step .no,.fstep .sys,.mod-tag,.flashcard .fmeta,.site-brand{font-family:inherit!important;letter-spacing:.18em;font-weight:400}
+.kicker{color:#2563EB;font-size:14px}
+.detail .en{font-size:14px;color:#52525B}
+.stat b{font-family:inherit!important;font-size:16px;letter-spacing:.08em}
+.kval{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif!important;font-variant-numeric:tabular-nums;color:#18181B}
 .chip,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-shadow:none!important}
-.pill.active,.fstep.active,.tstep.active,.reacard.active,.node-list button.sel,.town-step.active{box-shadow:inset 0 0 0 1px #171717!important}
+.pill.active,.fstep.active,.tstep.active,.reacard.active,.node-list button.sel,.town-step.active{box-shadow:inset 0 0 0 1px #18181B!important}
 .toolbar-inner,.detail,.town-detail,.card,.scard,.fdetail,.tcase,.expand-card,.reacard,.step,.fstep,.tstep,.town-step,.node-list button,.search-results,.table,.scrollx,#tcodeSection table,.flashcard{border-radius:20px}
-.box,.fcell,.tdetail{border-radius:20px;background:#f4f3ef}
-.kcard,.lcard{border-radius:20px;border-color:#d5d5d2;background:#ffffff}
+.box,.fcell,.tdetail{border-radius:20px;background:#F4F4F5}
+.kcard,.lcard{border-radius:20px;border-color:#E4E4E7;background:#ffffff}
 .graph-card,.town-card{border-radius:20px}
-.btn.active,.ftab.active,.detail-actions button.on,.learn-tools button.primary{background:#b23a1e;border-color:#b23a1e;color:#fff}
-.btn.primary{background:#171717;color:#ffffff;border-color:#171717}
-a{color:#b23a1e}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(235,89,57,.55);outline-offset:2px}
-.level i,.town-progress i{background:#eb5939}
-.progressline i{background:#eb5939}
-.sstep .n{background:#b23a1e}
-.tbtn{border-color:#d5d5d2;background:#ffffff;color:#171717}
-.tbtn.on{background:#171717;color:#ffffff;border-color:#171717}
+.btn.active,.ftab.active,.detail-actions button.on,.learn-tools button.primary{background:#2563EB;border-color:#2563EB;color:#fff}
+.btn.primary{background:#18181B;color:#ffffff;border-color:#18181B}
+a{color:#2563EB}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(37,99,235,.45);outline-offset:2px}
+.level i,.town-progress i{background:#2563EB}
+.progressline i{background:#2563EB}
+.sstep .n{background:#2563EB}
+.tbtn{border-color:#E4E4E7;background:#ffffff;color:#18181B}
+.tbtn.on{background:#18181B;color:#ffffff;border-color:#18181B}
 .tbtn.danger.on{background:#dc2626;border-color:#dc2626}
-.tlabel{border-color:#d5d5d2;color:#171717}
-.tlabel small{color:#6e6f71}
-.town-badge,.int-badge{background:#171717;color:#ffffff}
+.tlabel{border-color:#E4E4E7;color:#18181B}
+.tlabel small{color:#52525B}
+.town-badge,.int-badge{background:#18181B;color:#ffffff}
 .town-badge.frozen{background:#dc2626}
-.town-caption{border-color:#d5d5d2;color:#171717}
-.town-caption b{color:#b23a1e}
-.town-hint,.int-hint{background:rgba(23,23,23,.78);color:#f4f3ef}
-#townRange{accent-color:#eb5939}
-.crumb{border-color:#d5d5d2;background:#ffffff;color:#171717}
-.crumb.cur{background:#171717;color:#ffffff;border-color:#171717}
-.graph-head{color:#f4f3ef}.graph-head b{color:#ffffff}
-.gbtn,.rbtn{border-color:rgba(255,255,255,.28);background:transparent;color:#f4f3ef}
-.gbtn.on,.rbtn.on{background:#ffffff;color:#0d0d0d}
-.rea-bar,.edge-bar{color:#f4f3ef}
+.town-caption{border-color:#E4E4E7;color:#18181B}
+.town-caption b{color:#2563EB}
+.town-hint,.int-hint{background:rgba(23,23,23,.78);color:#F4F4F5}
+#townRange{accent-color:#2563EB}
+.crumb{border-color:#E4E4E7;background:#ffffff;color:#18181B}
+.crumb.cur{background:#18181B;color:#ffffff;border-color:#18181B}
+.graph-head{color:#F4F4F5}.graph-head b{color:#ffffff}
+.gbtn,.rbtn{border-color:rgba(255,255,255,.28);background:transparent;color:#F4F4F5}
+.gbtn.on,.rbtn.on{background:#ffffff;color:#18181B}
+.rea-bar,.edge-bar{color:#F4F4F5}
 .edge-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-top:1px solid rgba(255,255,255,.14);font-size:12.5px}
 .edge-bar b{color:#ffffff;margin-right:2px}
-.edge-bar-note{color:#b9b7b0;font-size:11.5px}
+.edge-bar-note{color:#A1A1AA;font-size:11.5px}
 .edge-swatch{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .edge-count{font-variant-numeric:tabular-nums;opacity:.75}
 .legend .edge-swatch{width:14px;height:3px;border-radius:2px}
-.legend-edge-title{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);color:#b9b7b0}
-.rel-type{font-size:10.5px;color:#b23a1e;border:1px solid #d5d5d2;border-radius:999px;padding:1px 6px;margin-left:6px;font-weight:700}
-.concept-link{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:#b23a1e;text-decoration:none;border-top:1px solid #d5d5d2;padding-top:12px}
+.legend-edge-title{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);color:#A1A1AA}
+.rel-type{font-size:10.5px;color:#2563EB;border:1px solid #E4E4E7;border-radius:999px;padding:1px 6px;margin-left:6px;font-weight:700}
+.concept-link{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:#2563EB;text-decoration:none;border-top:1px solid #E4E4E7;padding-top:12px}
 .concept-link:hover{text-decoration:underline;text-underline-offset:3px}
-.site-nav{background:#ffffff;border-bottom:1px solid #d5d5d2}
+.site-nav{background:#ffffff;border-bottom:1px solid #E4E4E7}
 .site-nav-inner{max-width:1240px;margin:0 auto;padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.site-brand{font-size:20px;color:#171717;text-decoration:none;display:inline-flex;align-items:center;gap:2px}
-.site-brand-dot{width:7px;height:7px;background:#eb5939;display:inline-block;margin:0 3px}
+.site-brand{font-size:20px;color:#18181B;text-decoration:none;display:inline-flex;align-items:center;gap:2px}
+.site-brand-dot{width:7px;height:7px;background:#2563EB;display:inline-block;margin:0 3px}
 .site-nav-links{display:flex;gap:4px;flex-wrap:wrap}
-.site-nav-links a{color:#5a5b5d;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
-.site-nav-links a:hover{color:#171717;background:#f4f3ef}
-.site-nav-links a.cur{color:#b23a1e}
-.site-crumb{max-width:1240px;margin:0 auto;padding:0 18px 12px;font-size:12.5px;color:#6e6f71;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.site-crumb a{color:#6e6f71;text-decoration:none}
-.site-crumb a:hover{color:#b23a1e}
-.site-crumb-cur{color:#171717;font-weight:600}
+.site-nav-links a{color:#52525B;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
+.site-nav-links a:hover{color:#18181B;background:#F4F4F5}
+.site-nav-links a.cur{color:#2563EB}
+.site-crumb{max-width:1240px;margin:0 auto;padding:0 18px 12px;font-size:12.5px;color:#52525B;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.site-crumb a{color:#52525B;text-decoration:none}
+.site-crumb a:hover{color:#2563EB}
+.site-crumb-cur{color:#18181B;font-weight:600}
 .v2nav{background:rgba(255,255,255,.92)}
 @media print{.site-nav,.edge-bar{display:none!important}}
 
 /* ===== 2D/移动端精修 2026-12-20：标签可读、图例不遮图、字幕不臃肿 ===== */
 #wrap,#townWrap,#interiorWrap{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.label{background:rgba(13,13,13,.58);font-size:11.5px}
+.label{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(3,6,18,.35);font-size:11.5px}
 .label.small{font-size:11px;opacity:1}
 .label.dim{opacity:.14}
 .label.sel{background:#fff}
@@ -424,6 +422,77 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[t
   .tlabel{font-size:11.5px;padding:3px 8px}
   .tlabel small{font-size:10px}
 }
+/* ===== 2026-12-25 工作台 UI 对齐：#18181B / #2563EB / #FAFAFA / #E4E4E7 ===== */
+:root{--bg:#FAFAFA;--surface:#FFFFFF;--surface2:#F4F4F5;--ink:#18181B;--muted:#52525B;--line:#E4E4E7;--blue:#2563EB;--blue-dark:#1D4ED8;--accent:#2563EB;--accent-text:#1D4ED8;--radius:16px;--shadow:0 1px 2px rgba(24,24,27,.04),0 16px 40px -28px rgba(24,24,27,.28)}
+html[data-theme="dark"]{--bg:#0A0A0E;--surface:#131318;--surface2:#1C1C22;--ink:#FAFAFA;--muted:#A1A1AA;--line:#26262E;--blue:#3B82F6;--blue-dark:#60A5FA;--accent:#3B82F6;--accent-text:#93C5FD;--shadow:0 1px 2px rgba(0,0,0,.35),0 16px 40px -28px rgba(0,0,0,.8)}
+body{font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--blue)}
+.site-nav{position:sticky;top:0;z-index:120;background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.site-brand{font-family:inherit!important;letter-spacing:-.01em;font-weight:800;font-size:16px;color:var(--ink)}
+.site-brand-dot{width:8px;height:8px;border-radius:2px;background:var(--blue);margin:0 4px}
+.site-nav-links{align-items:center}
+.site-nav-links a{color:var(--muted);font-weight:600}
+.site-nav-links a:hover{color:var(--ink);background:var(--surface2)}
+.site-nav-links a.cur{color:var(--blue-dark);background:#EFF6FF}
+html[data-theme="dark"] .site-nav-links a.cur{background:rgba(59,130,246,.16);color:#93C5FD}
+.theme-toggle{min-height:40px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:650;font-size:13px;cursor:pointer}
+.theme-toggle:hover{border-color:#D4D4D8;background:var(--surface2)}
+.site-crumb{color:var(--muted)}.site-crumb a{color:var(--muted)}.site-crumb a:hover{color:var(--blue)}.site-crumb-cur{color:var(--ink)}
+.v2nav{background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom:1px solid var(--line)}
+.v2nav a{color:var(--muted)}.v2nav a.active,.v2nav a:hover{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.top{padding-top:34px}
+.top:before{display:block;inset:-10px 0 auto;height:260px;background:radial-gradient(560px 210px at 16% 0,rgba(37,99,235,.08),transparent 68%),radial-gradient(460px 190px at 88% 0,rgba(96,165,250,.06),transparent 68%)}
+.kicker{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;color:var(--blue);font-size:12px;letter-spacing:.12em;font-weight:700}
+h1,.detail h2,.town-detail h2,.section>h2,.section>h3,.flashcard .fq{font-family:inherit;font-weight:800;letter-spacing:-.025em}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.08}
+h1 span{color:var(--blue)}
+.lead{color:var(--muted);font-size:15.5px;line-height:1.75}
+.stat{background:var(--surface);border:1px solid var(--line);color:var(--muted);box-shadow:var(--shadow)!important}
+.stat b{font-family:inherit!important;color:var(--ink);font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.toolbar-inner,.detail,.town-detail,.card,.scard,.fdetail,.tcase,.expand-card,.reacard,.step,.fstep,.tstep,.town-step,.node-list button,.search-results,.table,.scrollx,#tcodeSection table,.town-card,.kcard,.lcard{border-color:var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow)!important}
+.toolbar-inner,.detail,.town-detail,.card,.scard,.fdetail,.tcase,.expand-card,.reacard,.town-card{border-radius:20px}
+.step,.fstep,.tstep,.town-step,.node-list button{border-radius:16px}
+.box,.fcell,.tdetail{background:var(--surface2);border:1px solid var(--line);border-radius:16px}
+.search{background:var(--surface2);border:1px solid var(--line)}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.16)!important;background:var(--surface)}
+.search input{color:var(--ink)}.search input::placeholder{color:#A1A1AA}
+.btn,.pill,.ftab,.detail-actions button,.learn-tools button,.learn-tools select,.table-tools button,.tbtn,.crumb,.rel button{border-color:var(--line);background:var(--surface);color:var(--ink);transition:border-color .18s ease,background .18s ease,color .18s ease,transform .18s ease}
+.btn:hover,.pill:hover,.ftab:hover,.tbtn:hover,.crumb:hover,.rel button:hover{border-color:#D4D4D8;background:var(--surface2)}
+.btn.primary,.tbtn.on,.crumb.cur{background:#18181B;border-color:#18181B;color:#fff}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] .tbtn.on,html[data-theme="dark"] .crumb.cur{background:#FAFAFA;border-color:#FAFAFA;color:#18181B}
+.btn.active,.ftab.active,.detail-actions button.on,.learn-tools button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.pill.active,.fstep.active,.tstep.active,.reacard.active,.node-list button.sel,.town-step.active{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)!important;background:var(--surface2)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(37,99,235,.45);outline-offset:2px}
+.graph-card{background:radial-gradient(1100px 620px at 78% -10%,rgba(59,130,246,.26),transparent 60%),radial-gradient(900px 560px at 8% 108%,rgba(45,212,191,.13),transparent 55%),radial-gradient(700px 500px at 50% 55%,rgba(99,102,241,.12),transparent 65%),linear-gradient(165deg,#111827 0%,#0A0A0E 55%,#0A0A0E 100%);border:1px solid rgba(96,165,250,.22);border-radius:20px;box-shadow:0 24px 60px -28px rgba(10,10,14,.65),inset 0 1px 0 rgba(255,255,255,.08)!important}
+.graph-head,.rea-bar,.edge-bar{color:#E4E4E7}.graph-head b,.rea-bar b,.edge-bar b{color:#FAFAFA}
+.gbtn,.rbtn{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#F4F4F5}
+.gbtn:hover,.rbtn:hover{background:rgba(255,255,255,.12)}
+.gbtn.on,.rbtn.on{background:#FAFAFA;color:#18181B}
+.legend{background:rgba(19,19,24,.72);border-color:rgba(255,255,255,.14);color:#E4E4E7;border-radius:14px}
+.hint{background:rgba(19,19,24,.66);border-color:rgba(255,255,255,.14);color:#E4E4E7}
+.detail .cat{color:var(--blue)}.detail .en{color:var(--muted);font-size:12px}
+.chip{background:var(--surface2);border-color:var(--line);color:var(--ink)}
+.level,.town-progress,.progressline{background:var(--surface2)}
+.level i,.town-progress i,.progressline i{background:var(--blue)}
+.sstep .n{background:var(--blue)}
+.town-badge,.int-badge{background:#18181B;color:#fff}
+.town-badge.frozen,.tbtn.danger.on{background:#DC2626;border-color:#DC2626;color:#fff}
+.town-caption{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.town-caption b{color:var(--blue)}
+.town-hint,.int-hint{background:rgba(10,10,14,.78);color:#F4F4F5}
+#townRange{accent-color:var(--blue)}
+#interiorWrap{background:var(--surface2)}
+.flashcard{background:#0A0A0E;border-color:#26262E;border-radius:20px}
+.flashcard .fmeta{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;color:#60A5FA;letter-spacing:.12em}
+footer{color:var(--muted);border-top:1px solid var(--line)}
+.to-top{border-color:var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow)!important}
+html[data-theme="dark"] .search-results button{color:var(--ink)}
+html[data-theme="dark"] .table-tools input,html[data-theme="dark"] .table-tools select,html[data-theme="dark"] .learn-tools select{background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] th{background:var(--surface2)}
+html[data-theme="dark"] .webgl-fallback{background:#2A1A08;color:#FDBA74;border-color:#7C2D12}
+@media(max-width:640px){.top{padding-top:24px}h1{font-size:30px}.site-nav-inner{padding:12px 14px 8px;flex-wrap:nowrap;gap:10px}.site-brand{flex:none;font-size:15px}.site-nav-links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:auto}.site-nav-links::-webkit-scrollbar{display:none}.site-nav-links a,.theme-toggle{flex:none;padding:7px 10px;font-size:13px}.theme-toggle{order:-1}.site-crumb{padding:0 14px 10px}.graph-head{flex-wrap:wrap;gap:8px}.gbtn,.rbtn{padding:6px 10px;font-size:12px}}
+@media print{body{background:#fff;color:#000}.site-nav,.v2nav{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -435,6 +504,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[t
       <a href="/ai/sap-knowledge" class="cur" aria-current="page">知识</a>
       <a href="/ai/works">实验室</a>
       <a href="/notes">记录</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色模式">深色</button>
     </div>
   </div>
   <div class="site-crumb" aria-label="面包屑">
@@ -621,7 +691,7 @@ window.__fakeRenderer=function(kind,wrap){
   function poly(pts,fill,alpha){if(pts.length<3)return;ctx.globalAlpha=alpha==null?1:alpha;ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fill();ctx.globalAlpha=1}
   function shade(hex,f){var n=parseInt(hex.slice(1),16),r=Math.min(255,Math.round((n>>16&255)*f)),g=Math.min(255,Math.round((n>>8&255)*f)),b=Math.min(255,Math.round((n&255)*f));return 'rgb('+r+','+g+','+b+')'}
   function drawGalaxy(){
-    ctx.fillStyle='#0d0d0d';ctx.fillRect(0,0,W,H);
+    var bg=ctx.createRadialGradient(W*.72,H*.08,40,W*.5,H*.5,Math.max(W,H));bg.addColorStop(0,'#1a2450');bg.addColorStop(.55,'#0b1024');bg.addColorStop(1,'#0a0f1e');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
     // deterministic starfield
     ctx.fillStyle='rgba(169,198,216,.5)';
     for(var s=0;s<90;s++){var sx=((s*173)%997)/997*W,sy=((s*389)%991)/991*H;ctx.globalAlpha=.18+((s*37)%10)/22;ctx.fillRect(sx,sy,1.4,1.4)}
@@ -650,11 +720,14 @@ window.__fakeRenderer=function(kind,wrap){
       var r=Math.max(3.2,Math.min(17,(m.userData.size||.6)*(m.scale.x||1)*focal/Math.max(6,q[3])));
       var op=m.material&&m.material.opacity!=null?m.material.opacity:1;
       ctx.globalAlpha=Math.max(.14,op);
-      ctx.fillStyle=window.__hexCss(CATS[n.cat].hex);
-      ctx.beginPath();ctx.arc(q[0],q[1],r,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=Math.min(1,op+.25);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.stroke();
+      var hg=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],r*2.6);hg.addColorStop(0,window.__hexCss(CATS[n.cat].hex));hg.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=Math.max(.1,op*.45);ctx.fillStyle=hg;ctx.beginPath();ctx.arc(q[0],q[1],r*2.6,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=Math.max(.14,op);
+      var og=ctx.createRadialGradient(q[0]-r*.38,q[1]-r*.42,r*.08,q[0],q[1],r);og.addColorStop(0,'rgba(255,255,255,.95)');og.addColorStop(.32,window.__hexCss(CATS[n.cat].hex));og.addColorStop(1,'rgba(10,14,32,.92)');
+      ctx.fillStyle=og;ctx.beginPath();ctx.arc(q[0],q[1],r,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=Math.min(1,op+.25);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.65)';ctx.stroke();
       if(typeof selected!=='undefined'&&selected===n.id){
-        ctx.globalAlpha=1;ctx.lineWidth=2.4;ctx.strokeStyle='#eb5939';
+        ctx.globalAlpha=1;ctx.lineWidth=2.4;ctx.strokeStyle='#60A5FA';
         ctx.beginPath();ctx.arc(q[0],q[1],r+5,0,Math.PI*2);ctx.stroke();
         ctx.lineWidth=1.4;ctx.strokeStyle='rgba(255,255,255,.9)';
         ctx.beginPath();ctx.arc(q[0],q[1],r+9,0,Math.PI*2);ctx.stroke();
@@ -701,7 +774,7 @@ window.__fakeRenderer=function(kind,wrap){
       var tp=P(truck.position.x,0,truck.position.z);
       ctx.fillStyle='rgba(23,23,23,.18)';ctx.beginPath();ctx.ellipse(tp[0],tp[1]+3,24,6,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#ffffff';ctx.fillRect(tp[0]-22,tp[1]-24,30,20);
-      ctx.fillStyle='#eb5939';ctx.fillRect(tp[0]+8,tp[1]-18,13,14);
+      ctx.fillStyle='#2563EB';ctx.fillRect(tp[0]+8,tp[1]-18,13,14);
       ctx.fillStyle='#8fb6cc';ctx.fillRect(tp[0]-22,tp[1]-15,30,5);
       ctx.fillStyle='#171717';ctx.beginPath();ctx.arc(tp[0]-13,tp[1]-2,5,0,Math.PI*2);ctx.arc(tp[0]+13,tp[1]-2,5,0,Math.PI*2);ctx.fill();
     }
@@ -753,15 +826,15 @@ window.__dprCap=function(){return Math.min(window.devicePixelRatio||1,innerWidth
 var CATS={
  org:{label:"组织架构",color:"#8fb6cc",hex:0x8fb6cc},
  master:{label:"主数据",color:"#9db89a",hex:0x9db89a},
- p2p:{label:"采购 P2P",color:"#c9a86a",hex:0xc9a86a},
+ p2p:{label:"采购 P2P",color:"#BFA77A",hex:0xbfa77a},
  inv:{label:"库存管理",color:"#b3a6cc",hex:0xb3a6cc},
- iv:{label:"发票与定价",color:"#d29aa6",hex:0xd29aa6},
- config:{label:"配置与评估",color:"#c98a6b",hex:0xc98a6b},
+ iv:{label:"发票与定价",color:"#C99AA6",hex:0xc99aa6},
+ config:{label:"配置与评估",color:"#BE927A",hex:0xbe927a},
  cross:{label:"跨模块集成",color:"#7fa8c4",hex:0x7fa8c4},
  sd:{label:"销售 SD / O2C",color:"#86b3a8",hex:0x86b3a8},
  qm:{label:"质量 QM",color:"#a8b47e",hex:0xa8b47e},
  wm:{label:"仓储 WM/EWM",color:"#b99bb8",hex:0xb99bb8},
- report:{label:"报表分析",color:"#c9c4b8",hex:0xc9c4b8}
+ report:{label:"报表分析",color:"#B8BCC4",hex:0xb8bcc4}
 };
 var NODES=[
 {id:"company",label:"公司代码",en:"Company Code",cat:"org",t:["OX02"],tables:["T001"],level:1,desc:"财务核算的最小组织单元。MM 的评估范围、自动记账最终都落到公司代码层级。",tip:"先问评估是工厂级还是公司代码级，这决定库存价值怎么算。"},
@@ -771,27 +844,27 @@ var NODES=[
 {id:"pgrp",label:"采购组",en:"Purchasing Group",cat:"org",t:["OME4"],tables:["T024"],level:1,desc:"采购员/采购小组的分组，出现在 PR/PO 上，用于权限与报表统计。",tip:"采购组不是权限对象本身，别和角色权限混为一谈。"},
 {id:"material",label:"物料主数据",en:"Material Master",cat:"master",t:["MM01","MM02","MM03"],tables:["MARA","MARC","MBEW"],level:2,desc:"MM 的地基。基本、采购、MRP、会计、库存等视图分别被不同模块使用；物料类型与评估类决定能不能记价值、怎么记账。",tip:"排障先查视图有没有维护全：缺会计视图收货就会报错。"},
 {id:"vendor",label:"供应商主数据",en:"Business Partner / Vendor",cat:"master",t:["BP","XK01","MK01"],tables:["BUT000","LFA1","LFM1","LFB1"],level:2,desc:"S/4HANA 用 BP 统一管理供应商：一般数据、采购组织数据、公司代码数据三层。付款条件、对账科目在这里定。",tip:"ECC 的 XK01 在 S/4 里被 BP 取代，但概念仍是三层结构。"},
-{id:"inforec",label:"采购信息记录",en:"Purchasing Info Record",cat:"master",t:["ME11","ME12"],tables:["EINA","EINE"],level:2,desc:"物料+供应商的价格记忆：带出 PO 价格、税码、计划交货时间、最小起订量。",tip:"PO 价格带不出来，先查信息记录是否有效、条件是否过期。"},
+{id:"inforec",label:"采购信息记录",en:"Purchasing Info Record",cat:"master",t:["ME11","ME12"],tables:["EINA","EINE"],level:2,desc:"物料+供应商的价格记忆：带出 PO 价格、税码、计划交货时间、最小起订量。",tip:"PO 价格带不出来，先查信息记录是否有效、条件是否过期。",deep:[["业务流", "询价/报价或手工维护 → 信息记录存供应商+物料+采购组织的价格与条件 → PO 自动带价"], ["配置要点", "ME11/ME12 维护，价格有效期与阶梯价在条件里；货源清单决定是否强制用指定供应商"], ["实际场景", "同一物料多供应商多条记录，PO 选供应商后带对应价；价格过期是最常见的带价失败"], ["常见异常", "PO 价格和谈好的不一致：先查信息记录有效期与采购组织层级，再查定价程序"]]},
 {id:"sourcelist",label:"货源清单",en:"Source List",cat:"master",t:["ME01"],tables:["EORD"],level:1,desc:"规定某物料在某工厂只能/优先向谁采购，可锁定供应商、设有效期。",tip:"开了货源清单要求，MRP 自动建 PR 时会校验货源。"},
 {id:"quota",label:"配额安排",en:"Quota Arrangement",cat:"master",t:["MEQ1"],tables:["EQUP","EQUK"],level:2,desc:"同一物料多供应商按比例分配需求，如 A 60% / B 40%，系统自动拆分。",tip:"寻源不只比价，还要控比例：配额比例主要决定 MRP 寻源分配，手工建单时作参考/校验。"},
 {id:"pr",label:"采购申请 PR",en:"Purchase Requisition",cat:"p2p",t:["ME51N","ME52N","ME54N"],tables:["EBAN"],level:1,desc:"内部需求的起点：谁要、要什么、要多少、何时要。可由 MRP 自动生成，也可手工创建，在配置了释放策略时，审批释放后才能转 PO。",tip:"PR 审批用释放策略（Release Strategy），和 PO 共用一套逻辑。"},
 {id:"rfq",label:"询价 / 报价",en:"RFQ / Quotation",cat:"p2p",t:["ME41","ME47","ME49"],tables:["EKPO"],level:2,desc:"向多家供应商询价、录入报价、比价（ME49），选定后报价可更新信息记录并转 PO。",tip:"比价不只是最低价：交期、付款条件、历史绩效都要看。"},
-{id:"po",label:"采购订单 PO",en:"Purchase Order",cat:"p2p",t:["ME21N","ME22N","ME23N"],tables:["EKKO","EKPO"],level:1,desc:"P2P 的核心单据：对供应商的正式承诺。科目分配类别决定收货时费用/库存怎么记；订单类型与项目类别决定后续流程。",tip:"ME21N 带出价格失败的经验排查顺序：信息记录 → 框架协议 → 上一张 PO（非系统固定顺序，实际按定价程序与货源确定）。"},
+{id:"po",label:"采购订单 PO",en:"Purchase Order",cat:"p2p",t:["ME21N","ME22N","ME23N"],tables:["EKKO","EKPO"],level:1,desc:"P2P 的核心单据：对供应商的正式承诺。科目分配类别决定收货时费用/库存怎么记；订单类型与项目类别决定后续流程。",tip:"ME21N 带出价格失败的经验排查顺序：信息记录 → 框架协议 → 上一张 PO（非系统固定顺序，实际按定价程序与货源确定）。",deep:[["业务流", "PR/询价/框架协议 → ME21N 建 PO → 审批释放 → 供应商确认 → 收货/发票都引用 PO 号"], ["配置要点", "订单类型（OMEC）定编号范围与后续流程；项目类别定寄售/外包/第三方；科目分配类别定收货记库存还是费用"], ["实际场景", "价格带不出来先查信息记录与货源，再查定价程序；数量/价格在审批后改动会触发重新释放"], ["常见异常", "PO 已收货后改价：发票校验按新价还是旧价吵架——先看收货与发票进度，再决定改 PO 还是走贷项"]]},
 {id:"agreement",label:"框架协议",en:"Outline Agreement",cat:"p2p",t:["ME31K","ME31L"],tables:["EKKO"],level:2,desc:"合同（MK）与计划协议（LP）：长期价格与数量约定，PO/交货计划引用它执行。",tip:"合同超量、过期是上线后最常见的 PO 报错之一。"},
-{id:"release",label:"审批释放策略",en:"Release Strategy",cat:"p2p",t:["ME54N","ME28","CL24N"],tables:["T16FC"],level:3,desc:"按金额、采购组、物料组等特征值分级审批。分类系统（CT04/CL02）+ 特征值匹配是配置难点。",tip:"审批不触发，先查分类是否分配、特征值是否和单据完全一致。"},
-{id:"gr",label:"收货 GR",en:"Goods Receipt",cat:"inv",t:["MIGO","MB01"],tables:["MATDOC","MKPF","MSEG"],level:1,desc:"移动类型 101：货到入库，库存增加，同时生成物料凭证与会计凭证（库存科目借记、GR/IR 贷记）。",tip:"收货进质检/冻结/非限制，取决于 QM 与订单设置。"},
+{id:"release",label:"审批释放策略",en:"Release Strategy",cat:"p2p",t:["ME54N","ME28","CL24N"],tables:["T16FC"],level:3,desc:"按金额、采购组、物料组等特征值分级审批。分类系统（CT04/CL02）+ 特征值匹配是配置难点。",tip:"审批不触发，先查分类是否分配、特征值是否和单据完全一致。",deep:[["业务流", "PO/PR 金额或类型命中释放策略 → 审批人逐级释放 → 释放后才能发供应商/转单"], ["配置要点", "释放组+释放代码+特征值（金额/订单类型/采购组）在 SPRO 配置；FRGKE 状态标识释放进度"], ["实际场景", "审批后改数量/价格可能触发重新释放，取决于释放策略的变更容差设置"], ["常见异常", "PO 卡在审批没人放：查释放策略命中了哪级、审批人权限与代理设置，别绕过审批直接改单"]]},
+{id:"gr",label:"收货 GR",en:"Goods Receipt",cat:"inv",t:["MIGO","MB01"],tables:["MATDOC","MKPF","MSEG"],level:1,desc:"移动类型 101：货到入库，库存增加，同时生成物料凭证与会计凭证（库存科目借记、GR/IR 贷记）。",tip:"收货进质检/冻结/非限制，取决于 QM 与订单设置。",deep:[["业务流", "到货 → MIGO 101 收货 → 物料凭证+会计凭证 → 库存入非限制/质检/冻结 → 触发 QM 检验批"], ["配置要点", "移动类型 101 的科目修改码决定记账；容差键 B1 控制超量收货；质检库存由物料 QM 视图与检验类型决定"], ["实际场景", "借库存 BSX、贷 GR/IR WRX，金额按 PO 价；无 PO 收货（501）只记库存不挂 GR/IR"], ["常见异常", "数量录错不能改凭证：102 整单冲销重收；已被领料消耗先退料，否则报负库存"]]},
 {id:"gi",label:"发货 / 领料",en:"Goods Issue",cat:"inv",t:["MIGO","MB1A"],tables:["MATDOC","MSEG"],level:1,desc:"201 成本中心领料、261 生产订单领料、601 交货发货。库存减少并记入消耗/成本。",tip:"261 倒冲（Backflush）是 MM–PP 集成的关键动作。"},
 {id:"transfer",label:"转储",en:"Transfer Posting",cat:"inv",t:["MIGO","MB1B"],tables:["MATDOC","MSEG"],level:1,desc:"311 地点间转储、301 工厂间转储、309 物料转物料、状态转储（321 质检转非限制等）。",tip:"跨公司代码转储会产生会计凭证，STO 流程更完整。"},
 {id:"reservation",label:"预留",en:"Reservation",cat:"inv",t:["MB21","MB23"],tables:["RESB","RKPF"],level:2,desc:"为未来的领料先锁定库存：生产订单、成本中心、维护订单都可建预留，可用库存是否减少取决于 ATP 可用性检查范围（检查组/范围）。",tip:"可用库存对不上，先查未清预留 MB25。"},
 {id:"pi",label:"库存盘点",en:"Physical Inventory",cat:"inv",t:["MI01","MI04","MI07"],tables:["IKPF","ISEG"],level:2,desc:"建盘点凭证 → 录入实盘数 → 过账差异（701/702）。盘点期间可冻结过账。",tip:"差异过账直接影响财务，权限与审批要单独管控。"},
 {id:"batch",label:"批次管理",en:"Batch Management",cat:"inv",t:["MSC1N","MB56"],tables:["MCHA","MCHB"],level:2,desc:"按批次追踪库存与特性（生产日期、效期），支持批次追溯与召回。",tip:"批次主数据层级（物料级/工厂级）一旦定下很难改。"},
 {id:"special",label:"特殊库存",en:"Special Stock",cat:"inv",t:["MIGO","ME2O"],tables:["MSLB","MSKU"],level:3,desc:"寄售（K）、委外加工（O）、客户寄售（W）等：货在你处、所有权可能不在你处，记账逻辑完全不同。",tip:"委外：发料 541、收货 101、消耗结算，一套组合拳。"},
-{id:"miro",label:"发票校验 MIRO",en:"Invoice Verification",cat:"iv",t:["MIRO","MR8M"],tables:["RBKP","RSEG"],level:2,desc:"三单匹配的终点：PO、收货、发票核对，差异在容差内自动过账，超容差冻结待处理。生成应付账款。",tip:"冻结发票查 MRBR；量差/价差要分开裁决，别一律让财务调。"},
-{id:"pricing",label:"定价程序",en:"Pricing Procedure",cat:"iv",t:["M/08","MEK1"],tables:["PRCD_ELEMENTS","KONH","KONP"],level:3,desc:"条件类型（PB00 毛价、折扣、运费 FRA1 等）按步骤计算净价，决定 PO 价格构成与记账去向。",tip:"运费计入库存还是费用，由定价程序的科目键/应计键 + OBYC（如 FR1）决定。"},
+{id:"miro",label:"发票校验 MIRO",en:"Invoice Verification",cat:"iv",t:["MIRO","MR8M"],tables:["RBKP","RSEG"],level:2,desc:"三单匹配的终点：PO、收货、发票核对，差异在容差内自动过账，超容差冻结待处理。生成应付账款。",tip:"冻结发票查 MRBR；量差/价差要分开裁决，别一律让财务调。",deep:[["业务流", "供应商发票 → MIRO 引用 PO → 三单匹配（PO/收货/发票）→ 过账生成应付 → F110 付款"], ["配置要点", "容差键 PP/数量差异在 OMR6 按公司代码维护；重复发票检查在 OMRDC；税码决定进项税科目"], ["实际场景", "价差在容差内：V 价且库存覆盖足进库存均价，S 价或覆盖不足进价格差异 PRD"], ["常见异常", "冻结查 MRBR 分清价差/量差/日期；供应商开错价让对方贷项重开，别改 PO 价掩盖"]]},
+{id:"pricing",label:"定价程序",en:"Pricing Procedure",cat:"iv",t:["M/08","MEK1"],tables:["PRCD_ELEMENTS","KONH","KONP"],level:3,desc:"条件类型（PB00 毛价、折扣、运费 FRA1 等）按步骤计算净价，决定 PO 价格构成与记账去向。",tip:"运费计入库存还是费用，由定价程序的科目键/应计键 + OBYC（如 FR1）决定。",deep:[["业务流", "信息记录/合同价 → 条件记录 → 定价程序逐步算 PB00 毛价、折扣、运费 → PO 净价"], ["配置要点", "M/08 定步骤与科目键；PB00 自动寻价、PBXX 手工价；运费 FRA1 的应计键决定计入库存还是费用"], ["实际场景", "ME21N 条件页签点分析，看每个条件类型从哪条记录来、为何没带出——排障第一现场"], ["常见异常", "手工改价后 PB00 变 PBXX，审批与报表口径随之变；改价前先确认是不是信息记录过期"]]},
 {id:"movement",label:"移动类型",en:"Movement Type",cat:"config",t:["OMJJ","MIGO"],tables:["T156"],level:2,desc:"三位数字定义每一次库存移动的方向、价值更新与科目修饰符。101/201/261/311/701 是必背的一组。",tip:"复制标准移动类型改，而不是直接改标准——升级会被覆盖。"},
-{id:"valuation",label:"评估与自动记账 OBYC",en:"Valuation & Account Determination",cat:"config",t:["OMWM","OBYC","OMSK"],tables:["MBEW","T030"],level:3,desc:"评估类 → 价值修改码 → OBYC 事务码（BSX/WRX/DIF 等）→ 总账科目。MM–FI 集成的核心配置，也是顾问与操作员的分界线。",tip:"收货会计分录对不上，90% 在 OBYC 或评估类上找原因。"},
-{id:"mrp",label:"MRP 物料需求计划",en:"MRP",cat:"cross",t:["MD01N","MD01","MD02","MD04"],tables:["MDKP","MDTB"],level:2,desc:"按需求与库存算净需求，自动生成计划订单/PR。MRP 类型、批量、再订货点在物料主数据 MRP 视图维护。",tip:"MRP 跑完先看 MD04 例外信息，别直接批量转单。"},
-{id:"mmfi",label:"MM–FI 集成",en:"MM–FI Integration",cat:"cross",t:["OBYC","MR11"],tables:["ACDOCA","BKPF","BSEG"],level:3,desc:"有价值更新的库存移动同步生成会计凭证（转储/状态转移等例外）；GR/IR 清算科目是采购暂估的核心。",tip:"月结前必查 GR/IR 未清项，这是财务最盯 MM 的地方。"},
+{id:"valuation",label:"评估与自动记账 OBYC",en:"Valuation & Account Determination",cat:"config",t:["OMWM","OBYC","OMSK"],tables:["MBEW","T030"],level:3,desc:"评估类 → 价值修改码 → OBYC 事务码（BSX/WRX/DIF 等）→ 总账科目。MM–FI 集成的核心配置，也是顾问与操作员的分界线。",tip:"收货会计分录对不上，90% 在 OBYC 或评估类上找原因。",deep:[["业务流", "收货/发票/领料 → 评估类+价值修改码 → OBYC 事务码 BSX/WRX/PRD → 总账科目"], ["配置要点", "OMSK 评估类、OMWM 价值修改码（通常=工厂）、OBYC 自动记账；V 移动平均价与 S 标准价在会计视图选"], ["实际场景", "V 价：发票价差进库存均价；S 价：价差进 PRD 差异科目，月末物料账再分摊"], ["常见异常", "收货分录科目不对：先查物料评估类，再查 OBYC 对应事务码，别直接改会计凭证"]]},
+{id:"mrp",label:"MRP 物料需求计划",en:"MRP",cat:"cross",t:["MD01N","MD01","MD02","MD04"],tables:["MDKP","MDTB"],level:2,desc:"按需求与库存算净需求，自动生成计划订单/PR。MRP 类型、批量、再订货点在物料主数据 MRP 视图维护。",tip:"MRP 跑完先看 MD04 例外信息，别直接批量转单。",deep:[["业务流", "需求（销售订单/预测/预留）→ MRP 跑净需求 → 计划订单/PR → 转 PO 或生产订单"], ["配置要点", "MRP 类型（VB 再订货点/PD 净需求）、批量程序、安全库存、计划交货时间都在 MRP 视图；MRP 范围可按库存地点切"], ["实际场景", "MD04 看供需清单与例外信息；MD01N 实时跑、MD01 批处理，改主数据后先单物料 MD02 验证"], ["常见异常", "PR 反复生成又删除：多半需求日期或批量设置问题，先看例外信息再动参数"]]},
+{id:"mmfi",label:"MM–FI 集成",en:"MM–FI Integration",cat:"cross",t:["OBYC","MR11"],tables:["ACDOCA","BKPF","BSEG"],level:3,desc:"有价值更新的库存移动同步生成会计凭证（转储/状态转移等例外）；GR/IR 清算科目是采购暂估的核心。",tip:"月结前必查 GR/IR 未清项，这是财务最盯 MM 的地方。",deep:[["业务流", "库存移动 → 物料凭证 → 会计凭证同步生成；GR/IR 暂估在发票校验时清掉"], ["配置要点", "OBYC 决定科目，MR11 清 GR/IR 差额，MB5S 查收货/发票对照，FBL3N 查未清项账龄"], ["实际场景", "货到票未到 GR/IR 贷方挂账是正常暂估；票到价差按 V/S 价规则进库存或 PRD"], ["常见异常", "GR/IR 挂三个月：分清票在路上、供应商不开票、收货录错三类，分别催票/计提/MR11 清理"]]},
 {id:"mmpp",label:"MM–PP 集成",en:"MM–PP Integration",cat:"cross",t:["MD04","CO11N"],tables:["RESB"],level:2,desc:"BOM 展开 → MRP 需求 → 预留 → 261 领料/倒冲 → 完工入库 101。生产不断料靠这条线。",tip:"倒冲失败多半是库存地点或批次确定没配好。"},
 {id:"mmsd",label:"MM–SD 集成 · STO",en:"MM–SD / Stock Transport Order",cat:"cross",t:["ME21N","VL10B","VL31N","MB5T"],tables:["EKPO"],level:3,desc:"公司内/跨公司调拨用 STO + SD 交货单完成，带批次、序列号与在途库存管理。",tip:"普通 301 转储没有在途管理，正式项目优先用 STO。"},
 {id:"mmqm",label:"MM–QM 集成",en:"MM–QM Integration",cat:"cross",t:["QA32","QE51N","QA11"],tables:["QALS"],level:2,desc:"物料激活质检视图且检验类型 01 生效时，收货按 QM 控制码的库存过账设置进质检库存并生成检验批，QA11 使用决策后才转可用。",tip:"货到了却不能领用，先查是不是卡在质检库存。"},
@@ -943,7 +1016,7 @@ function selectNode(id,focus){
   +'<p>'+n.desc+'</p>'
   +'<div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">掌握深度 · '+lvl+'</div><div class="level"><i style="width:'+pct+'%"></i></div></div>'
   +'<div class="box"><h4>常用事务码 T-Code</h4><div class="chips">'+n.t.map(function(x){return '<span class="chip">'+x+'</span>'}).join('')+'</div><h4 style="margin-top:12px">关键表</h4><div class="chips">'+n.tables.map(function(x){return '<span class="chip">'+x+'</span>'}).join('')+'</div></div>'
-  +'<div class="box"><h4>💡 实战提示</h4><p>'+n.tip+'</p></div>'
+  +'<div class="box"><h4>💡 实战提示</h4><p>'+n.tip+'</p></div>'+(n.deep?'<div class="box"><h4>📖 深读 · 业务流→配置→场景→异常</h4>'+n.deep.map(function(r){return '<p style="margin:6px 0"><b>'+r[0]+'：</b>'+r[1]+'</p>'}).join('')+'</div>':'')
   +'<div><h4 style="margin:0 0 8px;font-size:13px">关联节点（点击跳转 · 标注边类型）</h4><div class="rel">'+Array.from(nb).map(function(x){var m=NODES.find(function(y){return y.id===x});var et=EDGES.find(function(e){return (e[0]===id&&e[1]===x)||(e[0]===x&&e[1]===id)});var tl=et?EDGE_TYPES[et[2]].label:'';return '<button data-id="'+x+'">'+m.label+'<span class="rel-type">'+tl+'</span></button>'}).join('')+'</div></div>'
   +'<a class="concept-link" href="/ai/sap-knowledge/nodes/'+n.id+'">打开概念页 →</a>';
   document.querySelectorAll('.rel button').forEach(function(b){b.onclick=function(){selectNode(b.dataset.id,true);}});
@@ -1021,13 +1094,13 @@ renderTrouble();
 
 // THREE
 var wrap=document.getElementById('wrap'),labelsEl=document.getElementById('labels');
-var scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x0d0d0d,0.012);
+var scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x0b1024,0.010);
 var camera=new THREE.PerspectiveCamera(55,wrap.clientWidth/wrap.clientHeight,0.1,200);function galaxyFitZ(){var a=wrap.clientWidth/Math.max(1,wrap.clientHeight);return a>=1.25?34:Math.min(56,34/Math.max(.6,a)*.94)}window.__galaxyFitZ=galaxyFitZ;camera.position.set(0,2,galaxyFitZ());
 var renderer=window.__makeRenderer('galaxy',wrap,{alpha:true});renderer.setPixelRatio(window.__dprCap());renderer.setSize(wrap.clientWidth||320,wrap.clientHeight||460);wrap.prepend(renderer.domElement);
 var group=new THREE.Group();scene.add(group);
 // stars
 (function(){var g=new THREE.BufferGeometry(),p=[];for(var i=0;i<350;i++){p.push((Math.random()-.5)*90,(Math.random()-.5)*60,(Math.random()-.5)*60-10);}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xa9c6d8,size:.14,transparent:true,opacity:.6})));})();
-scene.add(new THREE.AmbientLight(0xffffff,.75));var dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(10,18,20);scene.add(dl);
+scene.add(new THREE.AmbientLight(0xdbeafe,.55));var dl=new THREE.DirectionalLight(0xffffff,1.35);dl.position.set(10,18,20);scene.add(dl);var rimL=new THREE.PointLight(0x60a5fa,1.1,90);rimL.position.set(-22,-10,14);scene.add(rimL);var warmL=new THREE.PointLight(0xfbbf24,.55,80);warmL.position.set(20,-14,10);scene.add(warmL);
 
 function galaxyPos(){
   var cats=Object.keys(CATS),pos={};
@@ -1053,15 +1126,24 @@ function layerPos(){
 }
 var layouts={galaxy:galaxyPos(),flow:flowPos(),layer:layerPos()},curLayout='galaxy';
 var meshes={},labelDivs={};
+var __haloTex=(function(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');var g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(.28,'rgba(255,255,255,.38)');g.addColorStop(.62,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);var t=new THREE.CanvasTexture(c);return t;})();
+var __rimVert='varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+var __rimFrag='uniform vec3 uColor;uniform float uPow;uniform float uAlpha;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float f=pow(1.0-abs(dot(normalize(vN),V)),uPow);gl_FragColor=vec4(uColor,f*uAlpha);}';
+var __reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 NODES.forEach(function(n){
   var size=n.id==='po'||n.id==='material'||n.id==='gr'?0.95:0.55+ (neighbors(n.id).size)*0.055;
-  var m=new THREE.Mesh(new THREE.SphereGeometry(size,28,28),new THREE.MeshStandardMaterial({color:CATS[n.cat].hex,roughness:.35,metalness:.15,emissive:CATS[n.cat].hex,emissiveIntensity:.18}));
-  m.position.copy(layouts.galaxy[n.id]);m.userData={id:n.id,target:layouts.galaxy[n.id].clone(),size:size};group.add(m);meshes[n.id]=m;
+  var col=new THREE.Color(CATS[n.cat].hex);
+  var m=new THREE.Mesh(new THREE.SphereGeometry(size,36,36),new THREE.MeshPhysicalMaterial({color:col.clone().lerp(new THREE.Color(0xffffff),.06),roughness:.14,metalness:0,clearcoat:1,clearcoatRoughness:.18,transparent:true,opacity:.94,emissive:CATS[n.cat].hex,emissiveIntensity:.30}));
+  var rim=new THREE.Mesh(new THREE.SphereGeometry(size*1.14,36,36),new THREE.ShaderMaterial({vertexShader:__rimVert,fragmentShader:__rimFrag,uniforms:{uColor:{value:col.clone().lerp(new THREE.Color(0xffffff),.35)},uPow:{value:2.6},uAlpha:{value:.85}},transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.FrontSide}));
+  m.add(rim);
+  var halo=new THREE.Sprite(new THREE.SpriteMaterial({map:__haloTex,color:CATS[n.cat].hex,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
+  halo.scale.setScalar(size*3.9);m.add(halo);
+  m.position.copy(layouts.galaxy[n.id]);m.userData={id:n.id,target:layouts.galaxy[n.id].clone(),size:size,rim:rim,halo:halo,phase:(n.id.length*37%10)/10*Math.PI*2};group.add(m);meshes[n.id]=m;
   var d=document.createElement('div');d.className='label'+(size<0.75?' small':'');d.textContent=n.label;labelsEl.appendChild(d);labelDivs[n.id]=d;
   d.style.pointerEvents='none';
 });
 // edges as lines
-var lineMat=new THREE.LineBasicMaterial({color:0x8fb6cc,transparent:true,opacity:.42});
+var lineMat=new THREE.LineBasicMaterial({color:0x8fb6cc,transparent:true,opacity:.34});
 var edgeLines=EDGES.map(function(e){
   var g=new THREE.BufferGeometry().setFromPoints([meshes[e[0]].position,meshes[e[1]].position]);
   var l=new THREE.Line(g,lineMat.clone());l.material.color.set(EDGE_TYPES[e[2]].hex);group.add(l);return{line:l,a:e[0],b:e[1],type:e[2]};
@@ -1086,7 +1168,7 @@ document.getElementById('rotateBtn').onclick=function(e){autoRotate=!autoRotate;
 document.getElementById('btnReset').onclick=function(){group.rotation.set(0,0,0);camera.position.z=galaxyFitZ();highlightP2P=false;selected=null;activeCat='all';edgeFilter='all';renderPills();query='';var si=document.getElementById('search');if(si)si.value='';setLayout('galaxy');setRea('all');showOverview();updateHighlight();document.getElementById('btnP2P').classList.remove('active');try{history.replaceState(null,'',location.pathname)}catch(e){}};
 document.getElementById('btnP2P').onclick=function(e){highlightP2P=!highlightP2P;e.target.classList.toggle('active',highlightP2P);updateHighlight();};
 
-var ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+var ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),hoverId=null;
 function pick(e){
   var r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);
   var visibleMeshes=Object.values(meshes).filter(function(m){var n=NODES.find(function(x){return x.id===m.userData.id});return m.visible&&isVisible(n)});var hits=ray.intersectObjects(visibleMeshes);if(hits.length)return hits[0].object.userData.id;
@@ -1099,6 +1181,8 @@ function pick(e){
 var downX=0,downY=0;
 wrap.addEventListener('pointerdown',function(e){downX=e.clientX;downY=e.clientY;});
 wrap.addEventListener('pointerup',function(e){if(Math.hypot(e.clientX-downX,e.clientY-downY)<6){var id=pick(e);if(id)selectNode(id);}});
+var __hoverTick=0;wrap.addEventListener('pointermove',function(e){if(dragging||e.pointerType==='touch')return;var now=performance.now();if(now-__hoverTick<60)return;__hoverTick=now;hoverId=pick(e);wrap.style.cursor=hoverId?'pointer':'grab';});
+wrap.addEventListener('pointerleave',function(){hoverId=null;});
 
 var query='';
 document.getElementById('search').addEventListener('input',function(e){query=e.target.value.trim().toLowerCase();applyFilter();});
@@ -1112,18 +1196,20 @@ function updateHighlight(){
     var m=meshes[n.id],vis=isVisible(n),isSel=selected===n.id,isNb=nb.has(n.id);
     var inP2P=highlightP2P&&P2P.includes(n.id);
     m.visible=activeCat==='all'||n.cat===activeCat;
-    var targetOp=!vis?0.12:(selected&&!isSel&&!isNb?0.22:1);
+    var targetOp=!vis?0.14:(selected&&!isSel&&!isNb?0.30:0.94);
     m.material.transparent=true;m.material.opacity=targetOp;
-    m.material.emissiveIntensity=isSel?0.9:inP2P?0.75:0.18;
-    var s=isSel?1.45:inP2P?1.25:1;m.scale.setScalar(s);
+    m.material.emissiveIntensity=isSel?0.85:inP2P?0.7:0.34;
+    if(m.userData.halo)m.userData.halo.material.opacity=!vis?0.05:(isSel?0.95:(selected&&!isNb?0.16:0.5));
+    if(m.userData.rim)m.userData.rim.material.uniforms.uAlpha.value=!vis?0.12:(isSel?1.25:0.85);
+    m.userData.baseScale=isSel?1.45:inP2P?1.25:1;
     labelDivs[n.id].classList.toggle('dim',!vis||(selected&&!isSel&&!isNb));
     labelDivs[n.id].classList.toggle('sel',isSel);
   });
   edgeLines.forEach(function(e){
     var activeEdge=selected&&(e.a===selected||e.b===selected);
     var p2pEdge=highlightP2P&&P2P.includes(e.a)&&P2P.includes(e.b);
-    e.line.material.color.set(activeEdge||p2pEdge?0xeb5939:EDGE_TYPES[e.type].hex);
-    e.line.material.opacity=activeEdge||p2pEdge?0.95:selected?0.12:(e.type==='exception'?0.75:0.42);
+    e.line.material.color.set(activeEdge||p2pEdge?0x60a5fa:EDGE_TYPES[e.type].hex);
+    e.line.material.opacity=activeEdge||p2pEdge?0.95:selected?0.10:(e.type==='exception'?0.68:0.34);
     e.line.visible=(edgeFilter==='all'||e.type===edgeFilter)&&(activeCat==='all'||(NODES.find(function(n){return n.id===e.a}).cat===activeCat||NODES.find(function(n){return n.id===e.b}).cat===activeCat));
   });
 }
@@ -1133,7 +1219,12 @@ var v=new THREE.Vector3();
 function animate(){
   requestAnimationFrame(animate);
   if(autoRotate&&!dragging)group.rotation.y+=velY;
-  NODES.forEach(function(n){var m=meshes[n.id];m.position.lerp(m.userData.target,0.06);});
+  var __t=performance.now()/1000;
+  NODES.forEach(function(n){var m=meshes[n.id];m.position.lerp(m.userData.target,0.06);
+    var bs=m.userData.baseScale||1,hs=(hoverId===n.id&&selected!==n.id)?1.22:1;
+    var cur=m.scale.x||1;m.scale.setScalar(cur+(bs*hs-cur)*0.16);
+    if(!__reduced&&m.userData.halo){var base=(selected===n.id?0.95:0.5);if(m.visible&&m.material.opacity>0.5)m.userData.halo.material.opacity=base*(0.88+0.12*Math.sin(__t*1.4+m.userData.phase));}
+  });
   edgeLines.forEach(function(e){var pos=e.line.geometry.attributes.position;pos.setXYZ(0,meshes[e.a].position.x,meshes[e.a].position.y,meshes[e.a].position.z);pos.setXYZ(1,meshes[e.b].position.x,meshes[e.b].position.y,meshes[e.b].position.z);pos.needsUpdate=true;});
   renderer.render(scene,camera);
   // labels: priority (selected > neighbours > degree > front) + collision avoidance;
@@ -1236,10 +1327,10 @@ function curTownSteps(){return townFlow==='o2c'?TOWN_O2C:TOWN_STEPS;}
 function clampTownStep(){var m=curTownSteps().length-1;if(!(townStep>=0))townStep=0;if(townStep>m)townStep=m;}
 var BUILDINGS={
  supplier:{label:"供应商工厂",sub:"外部参与者 · Vendor",x:-13,z:-2,color:0x8fb6cc,roof:0x5f87a0,w:5,d:4,h:3.2,desc:"订单的起点与终点：接 PO、备货、发 ASN、开发票，最后收到付款。主数据在 BP / LFA1，价格记忆在信息记录 EINA/EINE。",t:["ME21N","ME2N","BP"],tables:["LFA1","EINA","EKKO"],lines:[["主数据","BP / LFA1 · 采购组织视图 LFM1"],["价格记忆","信息记录 EINA / EINE"],["在途承诺","PO 4500012389 · 100 PC"]]},
- purchasing:{label:"采购部",sub:"PR · PO · 释放策略",x:-5.5,z:3.5,color:0xc9a86a,roof:0xb45309,w:4,d:3.4,h:2.6,desc:"需求在这里变成承诺：建 PR、寻源比价、建 PO、走释放策略。前两张单据只形成承诺，不产生会计凭证。",t:["ME51N","ME21N","ME28"],tables:["EBAN","EKKO","EKPO"],lines:[["PR 流转","10001234 → 释放后转 PO"],["释放策略","T16FC · 按金额/采购组分级"],["常用报表","ME2N 查订单 · ME5A 查 PR"]]},
+ purchasing:{label:"采购部",sub:"PR · PO · 释放策略",x:-5.5,z:3.5,color:0xbfa77a,roof:0xb45309,w:4,d:3.4,h:2.6,desc:"需求在这里变成承诺：建 PR、寻源比价、建 PO、走释放策略。前两张单据只形成承诺，不产生会计凭证。",t:["ME51N","ME21N","ME28"],tables:["EBAN","EKKO","EKPO"],lines:[["PR 流转","10001234 → 释放后转 PO"],["释放策略","T16FC · 按金额/采购组分级"],["常用报表","ME2N 查订单 · ME5A 查 PR"]]},
  warehouse:{label:"中央仓库",sub:"收货 · 库存 · 月台",x:1.5,z:-2.5,color:0x8fb6cc,roof:0x5f87a0,w:5.5,d:4.5,h:3.6,desc:"卡车的目的地。101 收货让库存增加并生成物料凭证与会计凭证；库存按工厂 / 库存地点管理，质检、冻结、非限制状态要分清。",t:["MIGO","MMBE","MB51"],tables:["MKPF","MSEG","MARD"],lines:[["库存地点","0001 中央仓"],["库存口径","数量在库存地点 · 价值在工厂层"],["移动类型","101 收货 / 102 冲销 / 261 领料 / 311 转储"]]},
  workshop:{label:"生产车间",sub:"领料 261 · 报工 · 完工 101",x:4.5,z:4.5,color:0xb3a6cc,roof:0x8a7aa8,w:4.5,d:3.6,h:2.8,desc:"仓库的下游：按生产订单预留领料（261 / 倒冲），报工消耗产能，完工后成品 101 入库。MM–PP 集成的现场。",t:["CO01","CO11N","MIGO"],tables:["RESB","AUFK","MSEG"],lines:[["预留","RESB · 生产订单组件需求"],["领料","261 发料 / 倒冲自动扣料"],["完工","101 成品入库 · 订单结算 KO88"]]},
- finance:{label:"财务楼",sub:"MIRO · GR/IR · 付款",x:12,z:-2,color:0xd29aa6,roof:0xa86a76,w:4.5,d:4,h:4.6,desc:"三单匹配的终点：MIRO 把暂估转应付，F110 付款清账。发票价格或数量超容差会被冻结，财务楼亮红灯，用 MRBR 查与释放。",t:["MIRO","MRBR","F110"],tables:["RBKP","RSEG","BKPF"],lines:[["暂估科目","GR/IR 清算（WRX）"],["应付生成","MIRO 过账 → 应付未清项"],["冻结处理","MRBR 查冻结原因与手工释放"]]},
+ finance:{label:"财务楼",sub:"MIRO · GR/IR · 付款",x:12,z:-2,color:0xc99aa6,roof:0xa86a76,w:4.5,d:4,h:4.6,desc:"三单匹配的终点：MIRO 把暂估转应付，F110 付款清账。发票价格或数量超容差会被冻结，财务楼亮红灯，用 MRBR 查与释放。",t:["MIRO","MRBR","F110"],tables:["RBKP","RSEG","BKPF"],lines:[["暂估科目","GR/IR 清算（WRX）"],["应付生成","MIRO 过账 → 应付未清项"],["冻结处理","MRBR 查冻结原因与手工释放"]]},
  customer:{label:"销售 / 客户",sub:"O2C · 交货 · 开票",x:11,z:5.5,color:0x86b3a8,roof:0x5f8a7c,w:4,d:3.2,h:2.4,desc:"全景的另一条线：销售订单（VA01）→ 交货与 601 发货 → 开票（VF01）→ 收款（F-28）。默认不抢 P2P 主线，需要时从下方 O2C 单据流展开看。",t:["VA01","VL01N","VF01"],tables:["VBAK","LIKP","VBRK"],lines:[["销售订单","VA01 · 可用性检查"],["发货过账","601 PGI · 借成本贷库存"],["开票收款","VF01 开票 · F-28 收款核销"]]}
 };
 var TOWN_ANOM={
@@ -1461,7 +1552,7 @@ var park=M(new THREE.BoxGeometry(5.4,0.06,3.2),0xa8b3c2,{roughness:.9});park.pos
 for(var pi2=0;pi2<4;pi2++){var pl=M(new THREE.BoxGeometry(0.12,0.03,2.6),0xffffff);pl.position.set(9.2+pi2*1.25,0.09,1.6);pl.castShadow=false;tGroup.add(pl);}
 // P2P mainline glow
 var pathPts=[new THREE.Vector3(-13,0.18,-2),new THREE.Vector3(-5.5,0.18,-2),new THREE.Vector3(1.5,0.18,-2),new THREE.Vector3(7,0.18,-2),new THREE.Vector3(12,0.18,-2)];
-tGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pathPts),new THREE.LineBasicMaterial({color:0xeb5939})));
+tGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pathPts),new THREE.LineBasicMaterial({color:0x2563eb})));
 // street lamps
 [-14,-7,0,7,14].forEach(function(lx){
   var pole=M(new THREE.CylinderGeometry(0.06,0.08,2.3,8),0x5a5b5d,{roughness:.5,metalness:.4});pole.position.set(lx,1.15,-3.6);tGroup.add(pole);
@@ -1474,7 +1565,7 @@ tGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pathPts),new 
 });
 function makeSign(text,w){
   var cv=document.createElement('canvas');cv.width=512;cv.height=112;var cx=cv.getContext('2d');
-  cx.fillStyle='#ffffff';cx.fillRect(0,0,512,112);cx.strokeStyle='#b23a1e';cx.lineWidth=8;cx.strokeRect(6,6,500,100);
+  cx.fillStyle='#ffffff';cx.fillRect(0,0,512,112);cx.strokeStyle='#2563EB';cx.lineWidth=8;cx.strokeRect(6,6,500,100);
   cx.fillStyle='#171717';cx.font='700 52px "Noto Sans SC",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,256,60);
   var tex=new THREE.CanvasTexture(cv);
   var s=new THREE.Mesh(new THREE.PlaneGeometry(w,w*112/512),new THREE.MeshStandardMaterial({map:tex,roughness:.6}));
@@ -1528,7 +1619,7 @@ var tBody=M(new THREE.BoxGeometry(2.2,1.1,1.2),0xffffff,{roughness:.35});tBody.p
 var tStripe=M(new THREE.BoxGeometry(2.22,0.28,1.22),0x8fb6cc,{roughness:.4});tStripe.position.y=0.62;truck.add(tStripe);
 var tCab=M(new THREE.BoxGeometry(0.9,0.9,1.15),0x8fb6cc,{roughness:.35});tCab.position.set(1.45,0.75,0);truck.add(tCab);
 var tGlass=M(new THREE.BoxGeometry(0.3,0.45,1.0),0xd7e6ee,{roughness:.2});tGlass.position.set(1.82,0.92,0);truck.add(tGlass);
-var tCargo=M(new THREE.BoxGeometry(1.1,0.7,0.9),0xeb5939,{roughness:.55});tCargo.position.set(-0.3,1.75,0);truck.add(tCargo);
+var tCargo=M(new THREE.BoxGeometry(1.1,0.7,0.9),0x2563eb,{roughness:.55});tCargo.position.set(-0.3,1.75,0);truck.add(tCargo);
 var truckWheels=[];
 [[-0.8,-0.58],[0.8,-0.58],[-0.8,0.58],[0.8,0.58],[1.45,-0.58],[1.45,0.58]].forEach(function(p){var w=M(new THREE.CylinderGeometry(0.28,0.28,0.18,14),0x1e293b,{roughness:.6});w.rotation.x=Math.PI/2;w.position.set(p[0],0.28,p[1]);truck.add(w);truckWheels.push(w);});
 truck.position.set(-5.5,0,1.0);truck.rotation.y=Math.PI;tGroup.add(truck);
@@ -1573,7 +1664,7 @@ var PAPER_ROUTES={2:['purchasing','supplier'],5:['purchasing','supplier'],7:['su
 function bTop(k){var b=BUILDINGS[k];return new THREE.Vector3(b.x,b.h+1.3,b.z);}
 // payment coins
 var coins=[];
-for(var ci=0;ci<5;ci++){var c=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.1,18),new THREE.MeshStandardMaterial({color:0xeb5939,emissive:0xf59e0b,emissiveIntensity:.5,metalness:.6,roughness:.25}));c.rotation.x=Math.PI/2;c.visible=false;tGroup.add(c);coins.push(c);}
+for(var ci=0;ci<5;ci++){var c=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.1,18),new THREE.MeshStandardMaterial({color:0xf59e0b,emissive:0xf59e0b,emissiveIntensity:.5,metalness:.6,roughness:.25}));c.rotation.x=Math.PI/2;c.visible=false;tGroup.add(c);coins.push(c);}
 // drag / zoom / pick + camera focus
 var tDrag=false,tPx=0,tPy=0,tDownX=0,tDownY=0;
 tWrap.addEventListener('pointerdown',function(e){tDrag=true;tPx=e.clientX;tPy=e.clientY;tDownX=e.clientX;tDownY=e.clientY;tWrap.setPointerCapture(e.pointerId);});
@@ -1627,7 +1718,7 @@ function townAnimate(ts){
   }else paper.visible=false;
   // finance / warehouse glow + anomaly beacon
   var fin=tMeshes['finance'],wh=tMeshes['warehouse'];
-  fin.material.emissive.setHex(0xd29aa6);fin.material.emissiveIntensity=(townFlow==='o2c'?townStep>=5:townStep>=9)?0.5:0.08;
+  fin.material.emissive.setHex(0xc99aa6);fin.material.emissiveIntensity=(townFlow==='o2c'?townStep>=5:townStep>=9)?0.5:0.08;
   if(!townAnomaly)wh.material.emissive.setHex(0x8fb6cc);
   wh.material.emissiveIntensity=((townFlow==='o2c'&&(townStep===2||townStep===3))||(townFlow==='p2p'&&townStep===8))?0.55:0.08;
   if(townAnomaly){
@@ -1675,13 +1766,13 @@ var iGroup=new THREE.Group();iScene.add(iGroup);
 var iPick=[],convBoxes=[];
 function IB(geo,color,opt){var m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:.85},opt||{})));m.castShadow=true;m.receiveShadow=true;return m;}
 function iFloor(w,d,c){var f=IB(new THREE.BoxGeometry(w,0.3,d),c||0xd7dee9,{roughness:.95});f.position.y=-0.15;f.castShadow=false;iGroup.add(f);return f;}
-function iSign(text,w,opt){opt=opt||{};var cv=document.createElement('canvas');cv.width=512;cv.height=128;var x=cv.getContext('2d');x.fillStyle=opt.bg||'#ffffff';x.fillRect(0,0,512,128);if(opt.border!==false){x.strokeStyle=opt.bc||'#b23a1e';x.lineWidth=7;x.strokeRect(5,5,502,118);}x.fillStyle=opt.fg||'#171717';x.font='700 '+(opt.fs||44)+'px "Noto Sans SC",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,66);var m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(cv),roughness:.6}));m.castShadow=false;return m;}
-function iBoard(title,rows,w,h){var cv=document.createElement('canvas');cv.width=512;cv.height=384;var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,512,384);x.strokeStyle='#b23a1e';x.lineWidth=8;x.strokeRect(6,6,500,372);x.fillStyle='#171717';x.font='700 38px "Noto Sans SC",sans-serif';x.textAlign='center';x.fillText(title,256,52);x.font='500 25px "Noto Sans SC",sans-serif';x.textAlign='left';rows.forEach(function(r,i){x.fillStyle=i%2?'#5a5b5d':'#171717';x.fillText(r,30,118+i*54);});var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(cv),roughness:.6}));m.castShadow=false;return m;}
+function iSign(text,w,opt){opt=opt||{};var cv=document.createElement('canvas');cv.width=512;cv.height=128;var x=cv.getContext('2d');x.fillStyle=opt.bg||'#ffffff';x.fillRect(0,0,512,128);if(opt.border!==false){x.strokeStyle=opt.bc||'#2563EB';x.lineWidth=7;x.strokeRect(5,5,502,118);}x.fillStyle=opt.fg||'#171717';x.font='700 '+(opt.fs||44)+'px "Noto Sans SC",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,66);var m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(cv),roughness:.6}));m.castShadow=false;return m;}
+function iBoard(title,rows,w,h){var cv=document.createElement('canvas');cv.width=512;cv.height=384;var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,512,384);x.strokeStyle='#2563EB';x.lineWidth=8;x.strokeRect(6,6,500,372);x.fillStyle='#171717';x.font='700 38px "Noto Sans SC",sans-serif';x.textAlign='center';x.fillText(title,256,52);x.font='500 25px "Noto Sans SC",sans-serif';x.textAlign='left';rows.forEach(function(r,i){x.fillStyle=i%2?'#5a5b5d':'#171717';x.fillText(r,30,118+i*54);});var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(cv),roughness:.6}));m.castShadow=false;return m;}
 function hitBox(w,h,d,x,y,z,data){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({visible:false}));m.position.set(x,y,z);m.userData=data;iGroup.add(m);iPick.push(m);return m;}
 function regPick(mesh,data){mesh.userData=data;iPick.push(mesh);}
 function setCam(px,py,pz,lx,ly,lz){iCamGoal.set(px,py,pz);iLookGoal.set(lx,ly,lz);}
 function renderIntCard(c){
-  townDetail.innerHTML='<div><div class="cat" style="color:'+(c.color||'#b23a1e')+';font-size:11px;letter-spacing:.12em;font-weight:700">● '+c.cat+'</div><h2 style="margin-top:6px">'+c.title+'</h2>'+(c.en?'<div style="font-family:\'IBM Plex Mono\',monospace;font-size:12px;color:var(--muted)">'+c.en+'</div>':'')+'</div>'
+  townDetail.innerHTML='<div><div class="cat" style="color:'+(c.color||'#2563EB')+';font-size:11px;letter-spacing:.12em;font-weight:700">● '+c.cat+'</div><h2 style="margin-top:6px">'+c.title+'</h2>'+(c.en?'<div style="font-family:\'IBM Plex Mono\',monospace;font-size:12px;color:var(--muted)">'+c.en+'</div>':'')+'</div>'
   +'<p>'+c.desc+'</p>'
   +(c.rows?'<div class="box"><h4>'+(c.rowsTitle||'明细')+'</h4>'+linesTable(c.rows)+'</div>':'')
   +(c.note?'<div class="box"><h4>'+(c.noteTitle||'要点')+'</h4><p>'+c.note+'</p></div>':'')
@@ -1713,7 +1804,7 @@ function matCard(){
 }
 function palletCard(){
   var r=WH.racks[nav.rack],p=r.pallets[nav.pallet],m=MATS[p.mat],sm=STATUS_META[m.status];
-  return {cat:'仓库下钻 · 托盘',color:'#b23a1e',title:'托盘 '+p.id,en:'PALLET · 货架 '+r.id+' · '+r.zone,
+  return {cat:'仓库下钻 · 托盘',color:'#2563EB',title:'托盘 '+p.id,en:'PALLET · 货架 '+r.id+' · '+r.zone,
    desc:'一托 = 4 个纸箱，装的是同一种物料、同一个批次。托盘前面的色带就是库存状态：绿=非限制、黄=质检中、红=冻结。',
    rows:[['托盘号',p.id],['所装物料',m.name+'（'+m.no+'）'],['批次',m.batch],['纸箱数','4 箱'],['本托数量',m.qty],['库存状态','<span style="color:'+sm.css+';font-weight:700">● '+m.status+'</span>']],
    note:'点任意一个纸箱，把它打开看里面的物料实物。'};
@@ -1721,7 +1812,7 @@ function palletCard(){
 function rackCard(){
   var r=WH.racks[nav.rack];
   var names=r.pallets.map(function(p){return MATS[p.mat].name;}).filter(function(v,i,a){return a.indexOf(v)===i;}).join('、');
-  return {cat:'仓库下钻 · 货架',color:'#b23a1e',title:'货架 '+r.id+' · '+r.zone,en:'RACK '+r.id+' · 库存地点 0001 中央仓',
+  return {cat:'仓库下钻 · 货架',color:'#2563EB',title:'货架 '+r.id+' · '+r.zone,en:'RACK '+r.id+' · 库存地点 0001 中央仓',
    desc:'货架按物料分区存放：A 放原材料、B 放精密件、C 放包材。货位管理在 IM 层是「库存地点 + 批次」，上 EWM 后才细到仓位（Bin）。',
    rows:[['货架编号',r.id],['所属区域',r.zone],['托盘数',r.pallets.length+' 托'],['主要物料',names],['查询事务码','MB52 按库存地点查库存 · MMBE 看总览']],
    note:'点任意一托，放大看这一托的纸箱与状态色带。'};
@@ -1855,7 +1946,7 @@ function buildPurchasing(){
     var desk=IB(new THREE.BoxGeometry(3.4,0.14,1.7),0x92600f,{roughness:.6});desk.position.set(d[0],1.02,0.6);iGroup.add(desk);
     [[-1.5,-0.7],[1.5,-0.7],[-1.5,0.7],[1.5,0.7]].forEach(function(l){var leg=IB(new THREE.BoxGeometry(0.12,1,0.12),0x5f4306);leg.position.set(d[0]+l[0],0.5,0.6+l[1]);iGroup.add(leg);});
     for(var i=0;i<4;i++){var pp=IB(new THREE.BoxGeometry(0.95,0.045,1.3),0xffffff,{roughness:.55});pp.position.set(d[0]-0.5,1.12+i*0.05,0.6);pp.rotation.y=(i-1.5)*0.09;iGroup.add(pp);}
-    var st=IB(new THREE.BoxGeometry(0.5,0.35,0.5),di===0?0xc9a86a:0x8fb6cc,{roughness:.5});st.position.set(d[0]+0.95,1.27,0.6);iGroup.add(st);
+    var st=IB(new THREE.BoxGeometry(0.5,0.35,0.5),di===0?0xbfa77a:0x8fb6cc,{roughness:.5});st.position.set(d[0]+0.95,1.27,0.6);iGroup.add(st);
     var lb=iSign(d[1],2.4);lb.position.set(d[0],2.15,0.6);iGroup.add(lb);
     hitBox(3,1.9,1.9,d[0],1,0.6,{card:di===0?'prstack':'postack'});
   });
@@ -1890,7 +1981,7 @@ function buildFinance(){
   var books=[
     {key:'bsx',label:'库存科目 BSX',color:0x8fb6cc,x:-4.6,val:fmtY(L.stockVal)},
     {key:'wrx',label:'GR/IR 清算 WRX',color:0xd97706,x:0,val:fmtY(L.grir)},
-    {key:'ap',label:'应付账款',color:0xd29aa6,x:4.6,val:fmtY(L.ap)}
+    {key:'ap',label:'应付账款',color:0xc99aa6,x:4.6,val:fmtY(L.ap)}
   ];
   books.forEach(function(bk){
     var book=IB(new THREE.BoxGeometry(2.7,3.4,0.75),bk.color,{roughness:.5});book.position.set(bk.x,1.7,-2.6);iGroup.add(book);
@@ -1900,7 +1991,7 @@ function buildFinance(){
     hitBox(2.9,3.6,1.1,bk.x,1.8,-2.5,{card:'book_'+bk.key});
   });
   var cab=IB(new THREE.BoxGeometry(3.2,2.1,1.1),0xb91c1c,{roughness:.5});cab.position.set(4.9,1.05,2.2);cab.rotation.y=-0.35;iGroup.add(cab);
-  for(var i=0;i<3;i++){var dr=IB(new THREE.BoxGeometry(2.8,0.5,0.06),0x7f1d1d,{roughness:.45});dr.position.set(4.9-Math.sin(-0.35)*0.56,0.5+i*0.58,2.2+Math.cos(-0.35)*0.56);dr.rotation.y=-0.35;iGroup.add(dr);var hd=IB(new THREE.BoxGeometry(0.7,0.08,0.08),0xeb5939,{metalness:.6,roughness:.3});hd.position.copy(dr.position);hd.position.y-=0.05;hd.rotation.y=-0.35;iGroup.add(hd);}
+  for(var i=0;i<3;i++){var dr=IB(new THREE.BoxGeometry(2.8,0.5,0.06),0x7f1d1d,{roughness:.45});dr.position.set(4.9-Math.sin(-0.35)*0.56,0.5+i*0.58,2.2+Math.cos(-0.35)*0.56);dr.rotation.y=-0.35;iGroup.add(dr);var hd=IB(new THREE.BoxGeometry(0.7,0.08,0.08),0xdc2626,{metalness:.6,roughness:.3});hd.position.copy(dr.position);hd.position.y-=0.05;hd.rotation.y=-0.35;iGroup.add(hd);}
   var cs=iSign('冻结发票抽屉 · MRBR',3.6,{bc:'#dc2626',fg:'#991b1b'});cs.position.set(4.9,2.75,2.2);cs.rotation.y=-0.35;iGroup.add(cs);
   hitBox(3.4,2.4,1.4,4.9,1.2,2.2,{card:'mrbr'});
   var desk=IB(new THREE.BoxGeometry(3.6,0.14,1.6),0x7c4a2d,{roughness:.6});desk.position.set(-4.6,1,2.2);iGroup.add(desk);
@@ -1927,7 +2018,7 @@ function buildCustomer(){
 function intIntro(bid){
   var L=ledgerState();
   var C={
-   warehouse:{cat:'建筑内部 · 中央仓库',color:'#b23a1e',title:'中央仓库 · 内部',en:'STORAGE LOCATION 0001 · 货架区',desc:'仓库内部按物料分区：货架 A 原材料、货架 B 精密件、货架 C 包材。托盘数随小镇库存账变化——PO 4500012389 收货完成后，货架 A 旁会多出一托「本单新收货」。',rows:[['货架数','3 组（A / B / C）'],['托盘总数',whPalletCount()+' 托'],['当前库存账',L.stockQty+' PC · '+fmtY(L.stockVal)],['库存状态','非限制 / 质检 / 冻结 三色区分']],note:'点任意货架开始下钻：货架 → 托盘 → 纸箱 → 物料实物，一路点到底。'},
+   warehouse:{cat:'建筑内部 · 中央仓库',color:'#2563EB',title:'中央仓库 · 内部',en:'STORAGE LOCATION 0001 · 货架区',desc:'仓库内部按物料分区：货架 A 原材料、货架 B 精密件、货架 C 包材。托盘数随小镇库存账变化——PO 4500012389 收货完成后，货架 A 旁会多出一托「本单新收货」。',rows:[['货架数','3 组（A / B / C）'],['托盘总数',whPalletCount()+' 托'],['当前库存账',L.stockQty+' PC · '+fmtY(L.stockVal)],['库存状态','非限制 / 质检 / 冻结 三色区分']],note:'点任意货架开始下钻：货架 → 托盘 → 纸箱 → 物料实物，一路点到底。'},
    supplier:{cat:'建筑内部 · 供应商工厂',color:'#5f87a0',title:'供应商工厂 · 内部',en:'VENDOR PLANT · 产线与成品区',desc:'供应商按 PO 备货生产，成品码托后回传 ASN 发货通知，仓库凭 ASN 预约月台、准备收货。',rows:[['在产订单','SP-2026-118 · 原材料 A'],['待发托盘','2 托 · 对应 PO 4500012389'],['发货预告','ASN 8001234 · 今天 14:00 到达']],note:'点产线看在产订单进度；点待发托盘看 ASN 发货通知明细。'},
    purchasing:{cat:'建筑内部 · 采购部',color:'#b45309',title:'采购部 · 办公室',en:'PURCHASING OFFICE · 单据与评分板',desc:'桌上两堆单据是采购部的一天：左边 PR 待处理，右边 PO 待发放；墙上的评分板决定下次寻源先找谁。',rows:[['PR 单据堆','10001234 等 3 张待处理'],['PO 单据堆','4500012389 等 2 张'],['评分板','A 92 分 · B 85 分 · C 78 分']],note:'点单据堆看单据明细；点评分板看供应商绩效怎么算。'},
    workshop:{cat:'建筑内部 · 生产车间',color:'#7a6a9e',title:'生产车间 · 内部',en:'WORKSHOP · 组装线与工单看板',desc:'车间按生产订单领料组装：仓库里的螺丝和眼镜片在这里被 261 领走，装配成智能眼镜成品。眼镜片还在质检中，齐套检查正亮着黄灯。',rows:[['当前工单','WO-8801 · 智能眼镜 GL-200 × 50'],['齐套状态','螺丝齐套 · 眼镜片质检中'],['领料方式','261 按预留领料（RESB）']],note:'点工单看板看这张工单的 BOM 组件清单；点投料口看 261 领料怎么记账。'},
@@ -1946,7 +2037,7 @@ function intCard(key){
    score:{cat:'采购部 · 供应商评分板',color:'#b45309',title:'供应商绩效评分',en:'VENDOR EVALUATION · ME61 / ME63',desc:'评分不是印象分：价格、交期、质量、配合度按权重自动算分（事务码 ME61 维护、ME63 看结果），寻源时自动带出。',rows:[['供应商 A','92 分 · 交期准时率 96% · 质量合格率 99%'],['供应商 B','85 分 · 价格低 2% · 交期 9 天'],['供应商 C','78 分 · 交期 4 天 · 价格偏高'],['用途','比价选商（ME49）与配额安排的依据']],note:'小镇 P2P 第 4 步选了 A 家：不是最低价，而是综合分最高——这就是评分板的用处。'},
    wo:{cat:'生产车间 · 工单看板',color:'#7a6a9e',title:'生产订单 WO-8801 · 组件清单（BOM）',en:'PRODUCTION ORDER · AUFK / RESB · BOM 展开',desc:'这张工单把小镇串起来了：它要领的螺丝在仓库货架 A、眼镜片在货架 B——而眼镜片那托还在质检中，齐套检查因此亮黄灯。',rows:[['成品','智能眼镜 GL-200 · 50 副'],['组件 1','MAT-1001 螺丝 M4×12 · 4 PC/副 · 已齐套（货架 A）'],['组件 2','MAT-1002 眼镜片 · 2 PC/副 · 质检中未放行（货架 B）'],['组件 3','MAT-1004 周转容器 · 1 PC · 冻结待判定'],['预留','RESB 按工单生成 · 可用性影响取决于 ATP 检查范围']],note:'齐套检查（CO24 / MD04 例外信息）亮黄灯，是否阻断下达取决于配置（通常可警告放行）——缺的不是数量，是状态：等 QA11 使用决策放行那批镜片即可。'},
    hopper:{cat:'生产车间 · 投料口',color:'#7a6a9e',title:'261 领料 · 组件投进产线',en:'GOODS ISSUE 261 · MKPF / MSEG',desc:'组件从投料口进入产线：库存减少、成本进工单。倒冲模式下，这一步在报工时按 BOM 用量自动发生。',rows:[['移动类型','261 生产订单发料'],['分录','借：生产成本（订单）　贷：原材料库存'],['触发方式','手工 MIGO 领料 或 报工倒冲（Backflush）'],['失败常见因','库存地点错 / 批次未确定 / 质检库存未放行']],note:'领料失败先回仓库内景对状态：货在，但状态不对（质检/冻结）照样领不出来。'},
-   book_bsx:{cat:'财务楼 · 账本墙',color:'#b23a1e',title:'库存科目（BSX）明细',en:'STOCK ACCOUNT · OBYC 事务 BSX',desc:'有价值更新的库存移动过这本账（311 同工厂转储、541、状态转移等不记总账）：101 收货借记、261/601 出库贷记。它和总账里的库存科目必须分毫不差（MB5L 对账）。',rows:[['当前余额','借方 '+fmtY(L.stockVal)],['库存数量',L.stockQty+' PC · 移动平均价 ¥120/PC'],['本单影响','101 收货 +¥12,000（第 9 步）'],['对账事务码','MB5L 库存与总账对账']],note:'库存账实不一致，先 MB51 拉移动流水，再回 OBYC 查评估类与科目分配。'},
+   book_bsx:{cat:'财务楼 · 账本墙',color:'#2563EB',title:'库存科目（BSX）明细',en:'STOCK ACCOUNT · OBYC 事务 BSX',desc:'有价值更新的库存移动过这本账（311 同工厂转储、541、状态转移等不记总账）：101 收货借记、261/601 出库贷记。它和总账里的库存科目必须分毫不差（MB5L 对账）。',rows:[['当前余额','借方 '+fmtY(L.stockVal)],['库存数量',L.stockQty+' PC · 移动平均价 ¥120/PC'],['本单影响','101 收货 +¥12,000（第 9 步）'],['对账事务码','MB5L 库存与总账对账']],note:'库存账实不一致，先 MB51 拉移动流水，再回 OBYC 查评估类与科目分配。'},
    book_wrx:{cat:'财务楼 · 账本墙',color:'#b45309',title:'GR/IR 清算科目（WRX）明细',en:'GR/IR CLEARING · OBYC 事务 WRX',desc:'采购暂估的中转站：收货时贷记挂账，发票校验时借记清账。理想状态逐单清零，挂得越久月结越痛。',rows:[['当前余额',L.grir>0?'贷方 '+fmtY(L.grir):'¥0 · 已清零'],['未清项',L.grir>0?'PO 4500012389 · 收货未开票':'无'],['检查事务码','MB5S 收货/发票对照 · FBL3N 看未清项账龄'],['清理方式','等发票 MIRO 自然清 · 确认无票用 MR11']],note:'触发异常事件库「GR/IR 挂账」，这本账会挂上 ¥12,000 三个月未清的样子。'},
    book_ap:{cat:'财务楼 · 账本墙',color:'#a86a76',title:'应付账款明细',en:'ACCOUNTS PAYABLE · 供应商未清项',desc:'MIRO 过账后暂估转正式应付，挂在供应商公司代码视图的对账科目下，到期由 F110 付款运行批量清账。',rows:[['当前未清',fmtY(L.ap)],['来源凭证','发票 5105601234（MIRO）'],['付款条件','月结 30 天'],['付款事务码','F110 自动付款 · FBL1N 查供应商行项目']],note:'应付付不出去先查两件事：发票是否被冻结（红抽屉）、付款条件与到期日是否已到。'},
    mrbr:{cat:'财务楼 · 红色抽屉',color:'#dc2626',title:'冻结发票清单（MRBR）',en:'BLOCKED INVOICES · MRBR',desc:'被冻结的发票单独进这个红抽屉：账已经记了，但付款被拦住，等差异裁决后才能释放。',rows:townAnomaly==='freeze'?[['冻结发票','5105601234 · 1 张'],['冻结原因','价格差异：发票价 ¥132 vs PO 价 ¥120，超容差'],['处理路径','查因 → 供应商贷项或 PO 变更 → MRBR 手工释放']]:[['当前冻结','0 张'],['说明','小镇一切正常时抽屉是空的'],['试一试','触发异常事件库「发票冻结」，这里会出现 1 张待处理发票']],note:'MRBR 可按冻结原因筛选：价格差异、数量差异、日期差异分开裁决，别一律手工释放。'},
@@ -2077,7 +2168,7 @@ if(typeof THREE==="undefined"){document.body.classList.add("no-webgl");
 var searchInput=$("#search"),searchLabel=searchInput.closest(".search");
 var results=document.createElement("div");results.className="search-results";results.setAttribute("role","listbox");searchLabel.appendChild(results);
 var activeIdx=-1,currentMatches=[];function closeSearch(){results.className="search-results";results.innerHTML="";currentMatches=[];activeIdx=-1;searchInput.setAttribute("aria-expanded","false")}searchInput.setAttribute("aria-expanded","false");searchInput.setAttribute("aria-controls","searchResults");results.id="searchResults";
-function nodeHay(n){return [n.label,n.en,n.t.join(" "),n.tables.join(" "),n.desc,n.tip,CATS[n.cat].label,ALIAS[n.id]||"",VERSION[n.id]||"",FIORI[n.id]||""].join(" ").toLowerCase()}
+function nodeHay(n){return [n.label,n.en,n.t.join(" "),n.tables.join(" "),n.desc,n.tip,(n.deep?n.deep.flat().join(' '):''),CATS[n.cat].label,ALIAS[n.id]||"",VERSION[n.id]||"",FIORI[n.id]||""].join(" ").toLowerCase()}
 function matchReason(n,q){
  if(n.t.join(" ").toLowerCase().indexOf(q)>=0)return "T-Code";
  if(n.tables.join(" ").toLowerCase().indexOf(q)>=0)return "关键表";
@@ -2290,7 +2381,7 @@ syncAria();
    2D 兼容模式与 3D 同等可用：拖动平移、双指/滚轮/按钮缩放、点节点/建筑看真实详情卡；
    标签按优先级避让（选中 > 邻居 > 度数），放大后自动露出更多标签。 */
 (function(){
-var D={"n":[["company","公司代码","org"],["plant","工厂","org"],["sloc","库存地点","org"],["porg","采购组织","org"],["pgrp","采购组","org"],["material","物料主数据","master"],["vendor","供应商主数据","master"],["inforec","采购信息记录","master"],["sourcelist","货源清单","master"],["quota","配额安排","master"],["pr","采购申请 PR","p2p"],["rfq","询价 / 报价","p2p"],["po","采购订单 PO","p2p"],["agreement","框架协议","p2p"],["release","审批释放策略","p2p"],["gr","收货 GR","inv"],["gi","发货 / 领料","inv"],["transfer","转储","inv"],["reservation","预留","inv"],["pi","库存盘点","inv"],["batch","批次管理","inv"],["special","特殊库存","inv"],["miro","发票校验 MIRO","iv"],["pricing","定价程序","iv"],["movement","移动类型","config"],["valuation","评估与自动记账 OBYC","config"],["mrp","MRP 物料需求计划","cross"],["mmfi","MM–FI 集成","cross"],["mmpp","MM–PP 集成","cross"],["mmsd","MM–SD 集成 · STO","cross"],["mmqm","MM–QM 集成","cross"],["mmewm","MM–EWM 集成","cross"],["report","报表与分析","report"],["customer","客户主数据","cross"],["sdquote","询价 / 报价 SD","sd"],["so","销售订单 SO","sd"],["credit","信用管理","sd"],["delivery","外向交货","sd"],["pgi","发货过账 PGI","sd"],["billing","销售开票","sd"],["ar","应收与收款","sd"],["qmsetup","检验设置与检验类型","qm"],["qmplan","检验计划 / 特性","qm"],["qmlot","检验批","qm"],["qmresult","结果记录","qm"],["qmud","使用决策与库存处置","qm"],["qmnotif","质量通知单","qm"],["wmbound","IM 与 WM/EWM 边界","wm"],["wmstruct","仓库结构与仓位","wm"],["wminbound","内向交货与收货暂存","wm"],["wmputaway","上架策略","wm"],["wmhu","处理单元 HU","wm"],["wmtask","转储单 TO / 仓库任务","wm"],["wmpick","拣配与下架","wm"],["wmcount","仓库盘点与差异","wm"]],"e":[["company","plant","master"],["plant","sloc","master"],["plant","porg","master"],["porg","pgrp","master"],["plant","material","master"],["material","vendor","master"],["vendor","inforec","master"],["inforec","sourcelist","master"],["inforec","quota","master"],["material","mrp","master"],["mrp","pr","pre"],["pr","rfq","pre"],["rfq","po","pre"],["inforec","po","master"],["agreement","po","pre"],["pr","po","pre"],["po","release","pre"],["po","gr","pre"],["gr","gi","pre"],["gr","transfer","pre"],["reservation","gi","pre"],["material","batch","master"],["batch","gr","master"],["special","gr","pre"],["gr","miro","pre"],["po","miro","pre"],["pricing","po","master"],["pricing","miro","master"],["movement","gr","master"],["movement","gi","master"],["valuation","gr","integration"],["valuation","miro","integration"],["valuation","material","master"],["mrp","mmpp","integration"],["mmpp","gi","integration"],["mmfi","miro","integration"],["mmfi","valuation","integration"],["mmsd","transfer","integration"],["mmqm","gr","integration"],["mmewm","gr","integration"],["report","po","integration"],["report","gr","integration"],["report","miro","integration"],["quota","po","master"],["sourcelist","po","master"],["vendor","po","master"],["plant","mrp","master"],["sloc","transfer","master"],["pi","transfer","exception"],["pi","report","integration"],["customer","mmsd","integration"],["customer","report","integration"],["vendor","agreement","master"],["material","pi","master"],["inforec","pricing","master"],["batch","pi","master"],["sloc","gi","master"],["porg","vendor","master"],["customer","sdquote","master"],["sdquote","so","pre"],["so","credit","exception"],["so","delivery","pre"],["delivery","pgi","pre"],["pgi","billing","pre"],["billing","ar","pre"],["material","so","master"],["so","mrp","integration"],["pgi","gi","integration"],["pgi","valuation","integration"],["billing","mmfi","integration"],["ar","mmfi","integration"],["delivery","mmewm","integration"],["batch","delivery","master"],["report","so","integration"],["material","qmsetup","master"],["mmqm","qmsetup","integration"],["qmsetup","qmplan","master"],["qmsetup","qmlot","master"],["qmplan","qmlot","master"],["gr","qmlot","integration"],["batch","qmlot","master"],["qmlot","qmresult","pre"],["qmresult","qmud","pre"],["qmud","transfer","exception"],["qmud","qmnotif","exception"],["vendor","qmnotif","exception"],["qmnotif","report","integration"],["sloc","wmbound","master"],["mmewm","wmbound","integration"],["wmbound","wmstruct","master"],["plant","wmstruct","master"],["material","wmstruct","master"],["gr","wminbound","integration"],["qmlot","wminbound","integration"],["wminbound","wmputaway","pre"],["wmputaway","wmstruct","master"],["wmtask","wmputaway","pre"],["transfer","wmtask","integration"],["wmputaway","wmhu","pre"],["wmhu","delivery","integration"],["delivery","wmpick","pre"],["wmtask","wmpick","pre"],["wmpick","pgi","integration"],["batch","wmpick","master"],["wmcount","pi","exception"],["wmcount","wmstruct","master"],["report","wmcount","integration"]],"c":{"org":"#8fb6cc","master":"#9db89a","p2p":"#c9a86a","inv":"#b3a6cc","iv":"#d29aa6","config":"#c98a6b","cross":"#7fa8c4","sd":"#86b3a8","qm":"#a8b47e","wm":"#b99bb8","report":"#c9c4b8"},"b":[["供应商工厂",-13.0,-2.0,"#8fb6cc","#5f87a0",5.0,3.2,"supplier","外部参与者 · Vendor"],["采购部",-5.5,3.5,"#c9a86a","#b45309",4.0,2.6,"purchasing","PR · PO · 释放策略"],["中央仓库",1.5,-2.5,"#8fb6cc","#5f87a0",5.5,3.6,"warehouse","收货 · 库存 · 月台"],["生产车间",4.5,4.5,"#b3a6cc","#8a7aa8",4.5,2.8,"workshop","领料 261 · 报工 · 完工 101"],["财务楼",12.0,-2.0,"#d29aa6","#a86a76",4.5,4.6,"finance","MIRO · GR/IR · 付款"],["销售 / 客户",11.0,5.5,"#86b3a8","#5f8a7c",4.0,2.4,"customer","O2C · 交货 · 开票"]]};
+var D={"n":[["company","公司代码","org"],["plant","工厂","org"],["sloc","库存地点","org"],["porg","采购组织","org"],["pgrp","采购组","org"],["material","物料主数据","master"],["vendor","供应商主数据","master"],["inforec","采购信息记录","master"],["sourcelist","货源清单","master"],["quota","配额安排","master"],["pr","采购申请 PR","p2p"],["rfq","询价 / 报价","p2p"],["po","采购订单 PO","p2p"],["agreement","框架协议","p2p"],["release","审批释放策略","p2p"],["gr","收货 GR","inv"],["gi","发货 / 领料","inv"],["transfer","转储","inv"],["reservation","预留","inv"],["pi","库存盘点","inv"],["batch","批次管理","inv"],["special","特殊库存","inv"],["miro","发票校验 MIRO","iv"],["pricing","定价程序","iv"],["movement","移动类型","config"],["valuation","评估与自动记账 OBYC","config"],["mrp","MRP 物料需求计划","cross"],["mmfi","MM–FI 集成","cross"],["mmpp","MM–PP 集成","cross"],["mmsd","MM–SD 集成 · STO","cross"],["mmqm","MM–QM 集成","cross"],["mmewm","MM–EWM 集成","cross"],["report","报表与分析","report"],["customer","客户主数据","cross"],["sdquote","询价 / 报价 SD","sd"],["so","销售订单 SO","sd"],["credit","信用管理","sd"],["delivery","外向交货","sd"],["pgi","发货过账 PGI","sd"],["billing","销售开票","sd"],["ar","应收与收款","sd"],["qmsetup","检验设置与检验类型","qm"],["qmplan","检验计划 / 特性","qm"],["qmlot","检验批","qm"],["qmresult","结果记录","qm"],["qmud","使用决策与库存处置","qm"],["qmnotif","质量通知单","qm"],["wmbound","IM 与 WM/EWM 边界","wm"],["wmstruct","仓库结构与仓位","wm"],["wminbound","内向交货与收货暂存","wm"],["wmputaway","上架策略","wm"],["wmhu","处理单元 HU","wm"],["wmtask","转储单 TO / 仓库任务","wm"],["wmpick","拣配与下架","wm"],["wmcount","仓库盘点与差异","wm"]],"e":[["company","plant","master"],["plant","sloc","master"],["plant","porg","master"],["porg","pgrp","master"],["plant","material","master"],["material","vendor","master"],["vendor","inforec","master"],["inforec","sourcelist","master"],["inforec","quota","master"],["material","mrp","master"],["mrp","pr","pre"],["pr","rfq","pre"],["rfq","po","pre"],["inforec","po","master"],["agreement","po","pre"],["pr","po","pre"],["po","release","pre"],["po","gr","pre"],["gr","gi","pre"],["gr","transfer","pre"],["reservation","gi","pre"],["material","batch","master"],["batch","gr","master"],["special","gr","pre"],["gr","miro","pre"],["po","miro","pre"],["pricing","po","master"],["pricing","miro","master"],["movement","gr","master"],["movement","gi","master"],["valuation","gr","integration"],["valuation","miro","integration"],["valuation","material","master"],["mrp","mmpp","integration"],["mmpp","gi","integration"],["mmfi","miro","integration"],["mmfi","valuation","integration"],["mmsd","transfer","integration"],["mmqm","gr","integration"],["mmewm","gr","integration"],["report","po","integration"],["report","gr","integration"],["report","miro","integration"],["quota","po","master"],["sourcelist","po","master"],["vendor","po","master"],["plant","mrp","master"],["sloc","transfer","master"],["pi","transfer","exception"],["pi","report","integration"],["customer","mmsd","integration"],["customer","report","integration"],["vendor","agreement","master"],["material","pi","master"],["inforec","pricing","master"],["batch","pi","master"],["sloc","gi","master"],["porg","vendor","master"],["customer","sdquote","master"],["sdquote","so","pre"],["so","credit","exception"],["so","delivery","pre"],["delivery","pgi","pre"],["pgi","billing","pre"],["billing","ar","pre"],["material","so","master"],["so","mrp","integration"],["pgi","gi","integration"],["pgi","valuation","integration"],["billing","mmfi","integration"],["ar","mmfi","integration"],["delivery","mmewm","integration"],["batch","delivery","master"],["report","so","integration"],["material","qmsetup","master"],["mmqm","qmsetup","integration"],["qmsetup","qmplan","master"],["qmsetup","qmlot","master"],["qmplan","qmlot","master"],["gr","qmlot","integration"],["batch","qmlot","master"],["qmlot","qmresult","pre"],["qmresult","qmud","pre"],["qmud","transfer","exception"],["qmud","qmnotif","exception"],["vendor","qmnotif","exception"],["qmnotif","report","integration"],["sloc","wmbound","master"],["mmewm","wmbound","integration"],["wmbound","wmstruct","master"],["plant","wmstruct","master"],["material","wmstruct","master"],["gr","wminbound","integration"],["qmlot","wminbound","integration"],["wminbound","wmputaway","pre"],["wmputaway","wmstruct","master"],["wmtask","wmputaway","pre"],["transfer","wmtask","integration"],["wmputaway","wmhu","pre"],["wmhu","delivery","integration"],["delivery","wmpick","pre"],["wmtask","wmpick","pre"],["wmpick","pgi","integration"],["batch","wmpick","master"],["wmcount","pi","exception"],["wmcount","wmstruct","master"],["report","wmcount","integration"]],"c":{"org":"#8fb6cc","master":"#9db89a","p2p":"#BFA77A","inv":"#b3a6cc","iv":"#C99AA6","config":"#BE927A","cross":"#7fa8c4","sd":"#86b3a8","qm":"#a8b47e","wm":"#b99bb8","report":"#B8BCC4"},"b":[["供应商工厂",-13.0,-2.0,"#8fb6cc","#5f87a0",5.0,3.2,"supplier","外部参与者 · Vendor"],["采购部",-5.5,3.5,"#BFA77A","#b45309",4.0,2.6,"purchasing","PR · PO · 释放策略"],["中央仓库",1.5,-2.5,"#8fb6cc","#5f87a0",5.5,3.6,"warehouse","收货 · 库存 · 月台"],["生产车间",4.5,4.5,"#b3a6cc","#8a7aa8",4.5,2.8,"workshop","领料 261 · 报工 · 完工 101"],["财务楼",12.0,-2.0,"#C99AA6","#a86a76",4.5,4.6,"finance","MIRO · GR/IR · 付款"],["销售 / 客户",11.0,5.5,"#86b3a8","#5f8a7c",4.0,2.4,"customer","O2C · 交货 · 开票"]]};
 var EDGE_STYLE={pre:['#8fb6cc',.5,1.2],master:['#9db89a',.3,1],integration:['#b3a6cc',.45,1],exception:['#e0654f',.85,1.4]};
 var P2P2D={pr:1,po:1,gr:1,miro:1,mmfi:1};
 function notice(w,msg){
@@ -2432,7 +2523,7 @@ function galaxy2D(wrap){
       if(ef!=='all'&&e[2]!==ef)return;
       var a=S(pos[e[0]]),b=S(pos[e[1]]),st=EDGE_STYLE[e[2]]||EDGE_STYLE.pre;
       var hot=sel&&(e[0]===sel||e[1]===sel),p2p=p2pOn&&P2P2D[e[0]]&&P2P2D[e[1]];
-      x.strokeStyle=hot||p2p?'#eb5939':st[0];
+      x.strokeStyle=hot||p2p?'#60A5FA':st[0];
       x.globalAlpha=hot||p2p?.95:(sel?.1:st[1]);
       x.lineWidth=hot||p2p?2.2:st[2];
       x.setLineDash(e[2]==='exception'&&!hot?[5,4]:[]);
@@ -2446,7 +2537,7 @@ function galaxy2D(wrap){
       x.globalAlpha=dim?.16:1;
       x.fillStyle=D.c[n[2]];x.beginPath();x.arc(q[0],q[1],r,0,7);x.fill();
       x.lineWidth=1.2;x.strokeStyle='rgba(255,255,255,.6)';x.stroke();
-      if(n[0]===sel){x.globalAlpha=1;x.lineWidth=2.4;x.strokeStyle='#eb5939';
+      if(n[0]===sel){x.globalAlpha=1;x.lineWidth=2.4;x.strokeStyle='#60A5FA';
         x.beginPath();x.arc(q[0],q[1],r+5,0,7);x.stroke();
         x.lineWidth=1.3;x.strokeStyle='rgba(255,255,255,.9)';
         x.beginPath();x.arc(q[0],q[1],r+9,0,7);x.stroke();}
@@ -2576,7 +2667,7 @@ function town2D(town){
       poly([rB,rC,Ct,Bt],shade2(b[4],.7));
       poly([rA,rB,rC,rD],b[4]);
       if(b[7]===sel){
-        x.strokeStyle='#eb5939';x.lineWidth=2.6;x.beginPath();
+        x.strokeStyle='#60A5FA';x.lineWidth=2.6;x.beginPath();
         x.moveTo(rA[0],rA[1]);x.lineTo(rB[0],rB[1]);x.lineTo(rC[0],rC[1]);x.lineTo(rD[0],rD[1]);x.closePath();x.stroke();
         x.beginPath();x.moveTo(Dd[0],Dd[1]);x.lineTo(C[0],C[1]);x.lineTo(Ct[0],Ct[1]);x.stroke();
       }
@@ -2591,7 +2682,7 @@ function town2D(town){
     var tp=P(-10.8,-2);
     x.fillStyle='rgba(23,23,23,.18)';x.beginPath();x.ellipse(tp[0],tp[1]+3,24,6,0,0,7);x.fill();
     x.fillStyle='#ffffff';x.fillRect(tp[0]-22,tp[1]-24,30,20);
-    x.fillStyle='#eb5939';x.fillRect(tp[0]+8,tp[1]-18,13,14);
+    x.fillStyle='#2563EB';x.fillRect(tp[0]+8,tp[1]-18,13,14);
     x.fillStyle='#8fb6cc';x.fillRect(tp[0]-22,tp[1]-15,30,5);
     x.fillStyle='#171717';x.beginPath();x.arc(tp[0]-13,tp[1]-2,5,0,7);x.arc(tp[0]+13,tp[1]-2,5,0,7);x.fill();
     // building labels with simple vertical de-collision
@@ -2607,7 +2698,7 @@ function town2D(town){
       }
       placed.push({cx:cx,cy:cy,w:w,h:h});
       x.fillStyle=L.b[7]===sel?'#171717':'rgba(255,255,255,.95)';
-      x.strokeStyle=L.b[7]===sel?'#eb5939':'#d5d5d2';x.lineWidth=L.b[7]===sel?2:1;
+      x.strokeStyle=L.b[7]===sel?'#2563EB':'#d5d5d2';x.lineWidth=L.b[7]===sel?2:1;
       if(x.roundRect){x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,12);x.fill();x.stroke();}
       else{x.fillRect(cx-w/2,cy-h/2,w,h);x.strokeRect(cx-w/2,cy-h/2,w,h);}
       x.textAlign='center';x.textBaseline='middle';
@@ -2646,5 +2737,6 @@ function draw(){
 setTimeout(draw,2500);setTimeout(draw,6000);
 })();
 </script>
+<script>(function(){var b=document.getElementById('themeToggle');if(!b)return;function sync(){b.textContent=document.documentElement.dataset.theme==='dark'?'浅色':'深色';}sync();b.addEventListener('click',function(){var t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('sap-graph-theme',t);}catch(e){}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#0A0A0E':'#FAFAFA';sync();});})();</script>
 </body>
 </html>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import SiteFooter from "@/components/SiteFooter";
-import SiteNav from "@/components/SiteNav";
+import WorkbenchShell from "@/components/workbench/WorkbenchShell";
 import UmamiAnalytics from "@/components/UmamiAnalytics";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/metadata";
 import { siteUrl } from "@/lib/site-url";
@@ -12,6 +11,12 @@ import "./styles/prose.css";
 import "./styles/artifact.css";
 import "./styles/home.css";
 import "./styles/uipack.css";
+// Astryx 全站壳样式（2026-12-25 UI 推倒）：fonts→reset→astryx→theme
+import "@astryxdesign/theme-neutral/fonts.css";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
+import "@astryxdesign/theme-neutral/theme.css";
+import "./styles/workbench.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -59,11 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip-link" href="#main-content">
           跳到主要内容
         </a>
-        <SiteNav />
-        <main className="site-main" id="main-content">
-          {children}
-        </main>
-        <SiteFooter />
+        <WorkbenchShell>{children}</WorkbenchShell>
         {umami && <UmamiAnalytics src={umami.src} websiteId={umami.websiteId} />}
       </body>
     </html>

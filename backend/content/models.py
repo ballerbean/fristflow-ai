@@ -48,6 +48,21 @@ class Article(models.Model):
         ENGLISH = "english", "英语"
         PORTFOLIO = "portfolio", "作品集"
 
+    class ArchiveCategory(models.TextChoices):
+        """工作台文档归档类目（P1 统一归档，与旧 category 板块并存）。"""
+        SAP = "sap", "SAP"
+        AI = "ai", "AI"
+        ENGLISH = "english", "英语"
+        READING = "reading", "阅读"
+        LIFE = "life", "生活"
+        OTHER = "other", "其他"
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "手动"
+        OBSIDIAN = "obsidian", "Obsidian导入"
+        BRIEFING = "briefing", "晨报"
+        IMPORT = "import", "批量导入"
+
     class Kind(models.TextChoices):
         ARTICLE = "article", "文章"
         ARTIFACT = "artifact", "作品"
@@ -65,6 +80,13 @@ class Article(models.Model):
     title = models.CharField("标题", max_length=255)
     slug = models.SlugField("Slug", max_length=255, unique=True, allow_unicode=True, blank=True)
     category = models.CharField("板块", max_length=20, choices=Category.choices)
+    archive_category = models.CharField(
+        "归档类目", max_length=20, choices=ArchiveCategory.choices,
+        default=ArchiveCategory.OTHER, db_index=True,
+    )
+    source = models.CharField(
+        "来源", max_length=20, choices=Source.choices, default=Source.MANUAL
+    )
     kind = models.CharField(
         "内容类型", max_length=20, choices=Kind.choices, default=Kind.ARTICLE
     )
@@ -86,11 +108,12 @@ class Article(models.Model):
     )
     reviewed = models.BooleanField("已人工复核", default=False)
     sensitive_scan_passed = models.BooleanField("敏感扫描通过", default=False)
-    # 选择性发布双标记：默认双关，导入/新建内容绝不自动公开；
-    # 必须逐篇显式打开 is_public 并确认 desensitized 后才可能对外可见。
+    # 2026-12-25 Bean 拍板：新文档默认公开意图（is_public=True）；
+    # 但对外可见仍须 status=published + reviewed + 敏感扫描通过 + desensitized，
+    # 命中敏感规则阻止发布（状态机不拆）。
     is_public = models.BooleanField(
         "显式公开",
-        default=False,
+        default=True,
         help_text="作者显式决定对外公开；未打开时即使已发布也不进公开接口。",
     )
     desensitized = models.BooleanField(
