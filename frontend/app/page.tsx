@@ -9,7 +9,7 @@ const PICKS = [
   ["SAP 后勤知识图谱 · SAP小镇", "MM/SD/QM/WM 可玩图谱，9 个异常场景", "/sap", "图谱"],
   ["每日晨报系统", "AI 新闻 + SAP 深读 + 英语一课，每天 09:00", "/records/briefings", "系统"],
   ["接口 FS 五段式方法", "概述/逻辑/触发/字段/报文，脱敏方法论", "/ai/interface-integration", "方法"],
-  ["提示词档案馆", "可复用的提示词收藏与分类", "/prompt-atlas", "收藏"],
+  ["提示词图书馆", "可搜索、查看全文并一键复制", "/prompt-atlas/library", "收藏"],
 ];
 const SKILLS = ["SAP MM", "P2P 全流程", "接口 FS", "MM-FI 集成", "AI 工作流", "晨报系统", "知识图谱", "提示词工程"];
 export default function HomePage() {
@@ -55,7 +55,7 @@ export default function HomePage() {
             <div className="wb-card-stat">晨报每日运行</div>
             <ul className="wb-card-links">
               <li><Link href="/ai/works">AI 作品集<Icon name="arrow" size={16} /></Link></li>
-              <li><Link href="/prompt-atlas">提示词档案馆<Icon name="arrow" size={16} /></Link></li>
+              <li><Link href="/prompt-atlas/library">提示词图书馆<Icon name="arrow" size={16} /></Link></li>
               <li><Link href="/ai/x-picks">X 精选<Icon name="arrow" size={16} /></Link></li>
             </ul>
           </div></Card>
@@ -67,7 +67,7 @@ export default function HomePage() {
             <div className="wb-card-stat">SAP / AI / 英语 / 阅读</div>
             <ul className="wb-card-links">
               <li><Link href="/docs">全部文档<Icon name="arrow" size={16} /></Link></li>
-              <li><Link href="/records/briefings">晨报归档<Icon name="arrow" size={16} /></Link></li>
+              <li><Link href="/records/briefings">晨报报表<Icon name="arrow" size={16} /></Link></li>
             </ul>
           </div></Card>
         </Reveal>

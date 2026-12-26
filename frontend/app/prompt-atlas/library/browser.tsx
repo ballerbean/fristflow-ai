@@ -11,6 +11,7 @@ import {
   atlasCountByCat,
   type AtlasPrompt,
 } from "@/lib/prompt-atlas/data";
+import PromptCopy from "../prompt-copy";
 import styles from "./page.module.css";
 
 /** 「全部」用哨兵值表示，避免与任何分类 id / 难度名冲突。 */
@@ -54,6 +55,7 @@ function Browser({ params }: { params: QueryReader }) {
   const [cat, setCat] = useState<string>(() => initialCat(params));
   const [level, setLevel] = useState<string>(() => initialLevel(params));
   const [rawQuery, setRawQuery] = useState<string>(() => params.get("q") ?? "");
+  const [openId, setOpenId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const needle = rawQuery.trim().toLowerCase();
@@ -166,17 +168,30 @@ function Browser({ params }: { params: QueryReader }) {
             const category = atlasCategory(prompt.cat);
             return (
               <li className={styles.row} key={prompt.id}>
-                <Link className={styles.rowLink} href={`/prompt-atlas/${prompt.id}`}>
+                <button
+                  aria-expanded={openId === prompt.id}
+                  className={styles.rowLink}
+                  onClick={() => setOpenId(openId === prompt.id ? null : prompt.id)}
+                  type="button"
+                >
                   <span className={`u-meta ${styles.rowId}`}>{prompt.id}</span>
-                  <div className={styles.rowContent}>
-                    <h2 className={styles.rowTitle}>{prompt.title}</h2>
-                    <p className={styles.rowSummary}>{prompt.summary}</p>
-                  </div>
+                  <span className={styles.rowContent}>
+                    <span className={styles.rowTitle}>{prompt.title}</span>
+                    <span className={styles.rowSummary}>{prompt.summary}</span>
+                  </span>
                   <span className={styles.rowAside}>
                     <span className={styles.rowCategory}>{category?.name ?? prompt.cat}</span>
-                    <span className={styles.rowLevel}>{prompt.level}</span>
+                    <span className={styles.rowLevel}>{openId === prompt.id ? "收起" : "查看"}</span>
                   </span>
-                </Link>
+                </button>
+                {openId === prompt.id && (
+                  <div className={styles.promptBody}>
+                    <div className={styles.copyBar}><PromptCopy text={prompt.prompt} /></div>
+                    <pre className={styles.promptText}>{prompt.prompt}</pre>
+                    <p className={styles.promptTip}>心法：{prompt.tip}</p>
+                    <Link className={styles.promptDetail} href={`/prompt-atlas/${prompt.id}`}>打开详情页 →</Link>
+                  </div>
+                )}
               </li>
             );
           })}

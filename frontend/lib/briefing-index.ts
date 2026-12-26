@@ -8,8 +8,8 @@ import { isAbsolute, join, resolve } from "node:path";
  * 安全边界：
  * - 标题数据绝不静态 import 进前端 bundle，也不得被客户端组件引用；
  *   本模块只能由服务端组件（如 /records/briefings，已有 middleware 鉴权）调用。
- * - 私有文件里的飞书链接 / link_hash / quarantined 在解析时一律剥离，
- *   返回值只有日期/标题/状态/双标记，链接永不进页面 HTML。
+ * - link_hash / quarantined 解析时剥离；云文档/HTML 链接只允许登录区
+ *   页面（/records/briefings，middleware 鉴权）服务端渲染，绝不进公开页。
  * - 文件不存在、不可读或内容损坏时返回空索引（available=false），
  *   页面据此显示空/需登录提示，不抛错、不崩构建。
  * - 条目默认草稿、双标记关闭；双标记都打开才算可公开。
@@ -17,6 +17,10 @@ import { isAbsolute, join, resolve } from "node:path";
 export interface BriefingIndexEntry {
   date: string; title: string; status: string;
   is_public: boolean; desensitized: boolean;
+  /** 飞书云文档/HTML 链接：仅服务端、仅登录区页面渲染，绝不进公开页。 */
+  link: string; html_link: string;
+  /** 主题标签（如 SAP WM）与条目数：报表呈现用，缺失为空/0。 */
+  tags: readonly string[]; count: number;
 }
 
 export interface BriefingIndex {
@@ -24,13 +28,15 @@ export interface BriefingIndex {
   entries: readonly BriefingIndexEntry[];
   /** 私有数据文件存在且解析成功时为 true；缺失/损坏时 false。 */
   available: boolean;
+  /** 飞书多维表格链接：仅登录区渲染，存私有文件不进仓库。 */
+  base_url: string;
 }
 
 export function isPublishable(e: BriefingIndexEntry): boolean {
   return e.status === "published" && e.is_public && e.desensitized;
 }
 
-const EMPTY: BriefingIndex = { source: "", entries: [], available: false };
+const EMPTY: BriefingIndex = { source: "", entries: [], available: false, base_url: "" };
 
 /** 把私有文件的原始 JSON 收敛成安全条目：只保留白名单字段，类型不对的丢弃。 */
 export function parseBriefingIndex(raw: unknown): BriefingIndex {
@@ -48,12 +54,17 @@ export function parseBriefingIndex(raw: unknown): BriefingIndex {
       status: typeof r.status === "string" ? r.status : "draft",
       is_public: r.is_public === true,
       desensitized: r.desensitized === true,
+      link: typeof r.link === "string" && r.link.startsWith("https://") ? r.link : "",
+      html_link: typeof r.html_link === "string" && r.html_link.startsWith("https://") ? r.html_link : "",
+      tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === "string") : [],
+      count: typeof r.count === "number" && Number.isFinite(r.count) ? r.count : 0,
     });
   }
   return {
     source: typeof obj.source === "string" ? obj.source : "",
     entries,
     available: true,
+    base_url: typeof obj.base_url === "string" && obj.base_url.startsWith("https://") ? obj.base_url : "",
   };
 }
 

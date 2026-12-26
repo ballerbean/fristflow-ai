@@ -17,10 +17,10 @@ export const NAV_ZONES: readonly NavZone[] = [
     links: [ { href: "/sap", label: "SAP 总览" }, { href: SAP_GRAPH_HREF, label: "SAP小镇图谱", hard: true }, { href: "/ai/sap-knowledge", label: "SAP 知识专题" }, { href: "/ai/interface-integration", label: "接口集成" } ],
     matchPrefixes: ["/sap", "/ai/sap-knowledge", "/ai/interface-integration", "/ai/x-picks"] },
   { id: "ai", label: "AI 项目", latin: "AI", href: "/ai-projects", description: "晨报、管理室、技能包与 AI 作品。",
-    links: [ { href: "/ai-projects", label: "AI 项目总览" }, { href: "/ai/works", label: "AI 作品" }, { href: "/project", label: "项目" }, { href: "/prompt-atlas", label: "提示词档案馆" }, { href: "/tools", label: "工具箱" } ],
+    links: [ { href: "/ai-projects", label: "AI 项目总览" }, { href: "/ai/works", label: "AI 作品" }, { href: "/project", label: "项目" }, { href: "/prompt-atlas/library", label: "提示词图书馆" }, { href: "/tools", label: "工具箱" } ],
     matchPrefixes: ["/ai-projects", "/ai", "/project", "/prompt-atlas", "/tools"] },
   { id: "docs", label: "文档归档", latin: "DOCS", href: "/docs", description: "全部文档按类目标签归档。",
-    links: [ { href: "/docs", label: "全部文档" }, { href: "/notes", label: "学习记录" }, { href: "/records/briefings", label: "晨报归档" }, { href: "/english", label: "英语" }, { href: "/tags", label: "标签" } ],
+    links: [ { href: "/docs", label: "全部文档" }, { href: "/notes", label: "学习记录" }, { href: "/records/briefings", label: "晨报报表" }, { href: "/english", label: "英语" }, { href: "/tags", label: "标签" } ],
     matchPrefixes: ["/docs", "/notes", "/records", "/english", "/tags", "/data"] },
 ] as const;
 export function activeNavZoneId(pathname: string): NavZone["id"] | undefined {

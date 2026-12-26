@@ -104,7 +104,7 @@ describe("晨报索引草稿 + 搜索升级", () => {
     expect(middlewareConfig.matcher).toContain("/records/briefings/:path*");
     expect(middlewareConfig.matcher).toContain("/me/:path*");
   });
-  it("私有索引解析剥离链接、默认草稿未公开（合成夹具）", () => {
+  it("私有索引解析保留登录区链接、剥离 link_hash、默认草稿未公开（合成夹具）", () => {
     const parsed = parseBriefingIndex({
       source: "fixture",
       entries: [
@@ -120,16 +120,15 @@ describe("晨报索引草稿 + 搜索升级", () => {
     expect(parsed.entries).toHaveLength(2);
     for (const e of parsed.entries) {
       expect(isPublishable(e)).toBe(false);
-      expect(e).not.toHaveProperty("link");
       expect(e).not.toHaveProperty("link_hash");
     }
     expect(parsed.entries[1]).toMatchObject({ status: "draft", is_public: false, desensitized: false });
-    expect(JSON.stringify(parsed)).not.toContain("example.com");
+    expect(parsed.entries[0].link).toBe("https://example.com/a"); // 仅登录区报表渲染，公开页零泄漏另行验证
     expect(JSON.stringify(parsed)).not.toContain("隔离条目");
   });
   it("私有数据文件不存在时回退空索引不抛错（构建/页面兜底）", () => {
     const missing = loadBriefingIndex("/nonexistent/briefing_index.private.json");
-    expect(missing).toEqual({ source: "", entries: [], available: false });
+    expect(missing).toEqual({ source: "", entries: [], available: false, base_url: "" });
     expect(parseBriefingIndex(null).available).toBe(false);
     expect(parseBriefingIndex("垃圾").entries).toEqual([]);
   });

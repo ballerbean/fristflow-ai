@@ -346,3 +346,43 @@ body:has(.wb-shell[data-wb-theme="dark"]){background:#0F1011}
 }
 
 .wb-shell[data-wb-theme="dark"] .wb-brand-mark{color:#0F1011}
+/* 晨报报表（登录区） */
+.wb-report-stats{display:flex;gap:32px;flex-wrap:wrap;padding:18px 0;border-top:1px solid var(--wb-border);border-bottom:1px solid var(--wb-border);margin-bottom:16px}
+.wb-report-stats>div{display:flex;flex-direction:column;gap:2px;justify-content:center}
+.wb-report-stats span{font-size:12.5px;color:var(--wb-muted)}
+.wb-report-base{font-weight:650;color:var(--wb-accent)}
+.wb-report-months{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.wb-report-months a{padding:6px 12px;border:1px solid var(--wb-border);border-radius:999px;font-size:13px;color:var(--wb-secondary)}
+.wb-report-months a.is-active{background:var(--wb-ink);color:var(--wb-bg);border-color:var(--wb-ink);font-weight:600}
+.wb-report-title{font-weight:550;min-width:280px}
+.wb-report-links{white-space:nowrap}
+.wb-report-links a{color:var(--wb-accent);font-weight:600;margin-right:14px}
+
+/* ===== v7（2026-12-26）：旧功能页对齐 A 配色 =====
+   提示词图书馆 / AI 作品 / 工具等旧页用 globals 的纸面橙红 token，
+   在工作台壳内整体映射到 Linear 冷灰+靛蓝，深色同步跟随；
+   交互本体不动，只换色与面。 */
+.wb-shell{
+  --color-primary:var(--wb-ink); --color-secondary:var(--wb-secondary);
+  --color-secondary-strong:var(--wb-secondary); --color-surface-muted:var(--wb-raised);
+  --color-tertiary:var(--wb-accent); --color-accent:var(--wb-accent);
+  --color-accent-text:var(--wb-accent); --color-accent-dark:var(--wb-accent);
+  --color-accent-soft:var(--wb-accent-soft); --color-canvas:var(--wb-bg);
+  --color-surface-solid:var(--wb-surface); --color-ink-block:var(--wb-ink);
+  --color-hairline:var(--wb-border); --color-line-strong:var(--wb-muted);
+  --color-greige:var(--wb-muted); --color-ink-faint:var(--wb-muted);
+  --color-state-danger:#DC2626; --color-state-success:var(--wb-green);
+  --chapter-sky:var(--wb-accent); --chapter-pink:var(--wb-muted);
+  --chapter-lilac:var(--wb-accent); --chapter-mint:var(--wb-green);
+  --chapter-butter:var(--wb-muted);
+  --font-display:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+}
+.wb-shell .page{background:transparent;color:var(--wb-ink)}
+/* 晨报报表链接：明确可点的药丸按钮，新窗口打开（target 已在 JSX） */
+.wb-report-links a{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;margin:2px 8px 2px 0;
+  border:1px solid var(--wb-border);border-radius:999px;background:var(--wb-surface);
+  color:var(--wb-accent);font-weight:600;font-size:13px;transition:background .16s ease,border-color .16s ease}
+.wb-report-links a:hover{background:var(--wb-accent-soft);border-color:var(--wb-accent)}
+.wb-report-base{display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border:1px solid var(--wb-border);
+  border-radius:999px;background:var(--wb-surface);transition:background .16s ease,border-color .16s ease}
+.wb-report-base:hover{background:var(--wb-accent-soft);border-color:var(--wb-accent)}
